@@ -1,7 +1,15 @@
 #!/usr/bin/env python3
-"""Reconstruye un servicio existente conservando sus Compose, montajes y redes.
-Ejecutar desde su carpeta desplegada. No ejecuta down ni elimina volumenes.
-No imprime la configuracion/env de Compose. Python >=3.6; Docker Compose v2.
+"""Reconstruye el Panel desplegado conservando sus montajes y redes.
+
+Uso (desde la carpeta desplegada):
+    python3 scripts/actualizar-servicio-preservando.py CONTENEDOR [--compose-unico] [--comprobar] [--unir-entorno]
+
+--compose-unico  usa el docker-compose.yml del repositorio (recomendado).
+--comprobar      valida entorno, Compose y montajes sin recrear nada.
+--unir-entorno   pasa .env.tickets a .env (respaldo *.respaldo-FECHA) antes de continuar.
+
+Antes de construir revisa el .env con scripts/verificar-entorno.cjs (si hay Node en el host).
+No ejecuta down ni elimina volumenes. No imprime valores del entorno. Python >=3.6; Docker Compose v2.
 """
 import json
 import os
@@ -12,10 +20,14 @@ import time
 
 
 def ejecutar(args, capturar=True):
-    r = subprocess.run(args, stdout=subprocess.PIPE if capturar else None,
-                       stderr=subprocess.PIPE if capturar else None, universal_newlines=True)
+    operacion = ' '.join(a for a in args[1:3] if not a.startswith('-'))
+    try:
+        r = subprocess.run(args, stdout=subprocess.PIPE if capturar else None,
+                           stderr=subprocess.PIPE if capturar else None, universal_newlines=True)
+    except OSError:
+        raise RuntimeError('No se pudo ejecutar ' + args[0] + '.') from None
     if r.returncode:
-        raise RuntimeError('Fallo de Docker/Compose; revisar el servicio. No se imprimen variables de configuracion.')
+        raise RuntimeError('Fallo de Docker/Compose (' + operacion + '); revisar el servicio. No se imprimen variables de configuracion.')
     return r.stdout.strip() if capturar else ''
 
 
@@ -63,11 +75,71 @@ def restaurar_redes(contenedor, originales, actuales):
         ejecutar(args + [nombre, contenedor])
 
 
+def clave(linea):
+    m = re.match(r'^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=', linea)
+    return m.group(1) if m else None
+
+
+def unir_entorno(servicio):
+    """Pasa .env.tickets a .env como lo aplicaba Compose. No imprime valores."""
+    if not os.path.isfile('.env.tickets'):
+        print('ENTORNO: .env ya es el unico archivo.')
+        return
+    for ruta in ('.env', '.env.tickets'):
+        if os.path.islink(ruta):
+            raise RuntimeError(ruta + ' es un enlace; revisar antes de unir.')
+    base = open('.env', encoding='utf-8').read().splitlines() if os.path.isfile('.env') else []
+    privado = open('.env.tickets', encoding='utf-8').read().splitlines()
+    finales = {}
+    for linea in base + privado:  # en el contenedor, .env.tickets se aplicaba despues de .env
+        if clave(linea):
+            finales[clave(linea)] = linea
+    # Compose completaba con .env los puertos y la red; esos valores se conservan.
+    for linea in base:
+        if clave(linea) in ('APP_PORT', 'FRONT_PORT', 'TICKETS_VIVI_NETWORK', 'QA_GRAPHQL_ENDPOINT'):
+            finales[clave(linea)] = linea
+    # En el perfil qa, QA_GRAPHQL_ENDPOINT tenia prioridad sobre GRAPHQL_ENDPOINT.
+    if servicio == 'panel' and 'QA_GRAPHQL_ENDPOINT' in finales:
+        finales['GRAPHQL_ENDPOINT'] = 'GRAPHQL_ENDPOINT=' + finales.pop('QA_GRAPHQL_ENDPOINT').split('=', 1)[1]
+    salida, escritas = [], set()
+    for linea in base:
+        k = clave(linea)
+        if k and k in finales and k not in escritas:
+            salida.append(finales[k])
+            escritas.add(k)
+        elif not k:
+            salida.append(linea)
+    nuevas = [finales[k] for k in finales if k not in escritas]
+    if nuevas:
+        salida += ['', '# ── Antes en .env.tickets ───────────────────────────────'] + nuevas
+    fecha = time.strftime('%Y%m%d-%H%M%S')
+    if os.path.isfile('.env'):
+        os.rename('.env', '.env.respaldo-' + fecha)
+    descriptor = os.open('.env', os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(descriptor, 'w', encoding='utf-8') as archivo:
+        archivo.write('\n'.join(salida).rstrip() + '\n')
+    os.rename('.env.tickets', '.env.tickets.respaldo-' + fecha)
+    print('ENTORNO_UNIDO: .env.tickets -> .env; respaldos *.respaldo-' + fecha)
+
+
+def revisar_entorno():
+    """Ejecuta pnpm entorno:check (sin Node en el host solo avisa)."""
+    if os.path.isfile('.env.tickets'):
+        print('AVISO: .env.tickets funciona, pero ya no hace falta; usa --unir-entorno para pasarlo a .env.')
+    sys.stdout.flush()
+    try:
+        r = subprocess.run(['node', 'scripts/verificar-entorno.cjs'], universal_newlines=True)
+    except OSError:
+        print('AVISO: no hay Node en el host; no se reviso el .env.')
+        return
+    if r.returncode:
+        raise RuntimeError('El .env tiene errores (ver arriba); no se recrea.')
+
+
 def main(argv):
-    if not argv or len(argv) > 4 or len(set(argv[1:])) != len(argv[1:]) or any(flag not in ('--comprobar', '--habilitar-incidencias', '--compose-unico') for flag in argv[1:]):
-        raise RuntimeError('Uso: actualizar-servicio-preservando.py CONTENEDOR [--comprobar] [--habilitar-incidencias] [--compose-unico]')
+    if not argv or len(argv) > 4 or len(set(argv[1:])) != len(argv[1:]) or any(flag not in ('--comprobar', '--compose-unico', '--unir-entorno') for flag in argv[1:]):
+        raise RuntimeError('Uso: actualizar-servicio-preservando.py CONTENEDOR [--compose-unico] [--comprobar] [--unir-entorno]')
     contenedor = argv[0]
-    habilitar_incidencias = '--habilitar-incidencias' in argv
     unico = '--compose-unico' in argv
     labels = inspeccionar(contenedor, '.Config.Labels')
     directorio = labels.get('com.docker.compose.project.working_dir', '')
@@ -76,16 +148,13 @@ def main(argv):
     archivos = labels.get('com.docker.compose.project.config_files', '').split(',')
     if not directorio or os.path.realpath(directorio) != os.path.realpath(os.getcwd()) or not servicio or not proyecto:
         raise RuntimeError('El directorio/servicio o alguno de sus Compose no corresponde al despliegue; no se recrea.')
+    if '--unir-entorno' in argv:
+        unir_entorno(servicio)
+    revisar_entorno()
     if unico:
         archivos = [os.path.realpath('docker-compose.yml')]
     if any(not os.path.isfile(a) for a in archivos):
         raise RuntimeError('Un Compose anterior ya no existe. Revisa .env y usa --compose-unico.')
-    if habilitar_incidencias and not unico:
-        override = os.path.realpath('docker-compose.incidencias.yml')
-        if servicio != 'sistema-tickets-web' or not os.path.isfile(override):
-            raise RuntimeError('El servicio o el Compose de incidencias no corresponde; no se recrea.')
-        if override not in [os.path.realpath(a) for a in archivos]:
-            archivos.append(override)
     compose = ['docker', 'compose', '-p', proyecto]
     for archivo in archivos:
         compose += ['-f', archivo]
@@ -94,7 +163,8 @@ def main(argv):
     montajes = inspeccionar(contenedor, '.Mounts')
     redes = inspeccionar(contenedor, '.NetworkSettings.Networks')
     config = json.loads(ejecutar(compose + ['config', '--format', 'json']))
-    previstos = validar_montajes(config, servicio, montajes, habilitar_incidencias or unico)
+    # El Compose del repositorio agrega el volumen de incidencias si el contenedor aun no lo tenia.
+    previstos = validar_montajes(config, servicio, montajes, unico)
     if '--comprobar' in argv:
         print('CONFIGURACION_Y_MONTAJES_OK; no se modifico el servicio')
         return

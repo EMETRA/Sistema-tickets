@@ -45,6 +45,18 @@ Un solo archivo: copia `.env.example` como `.env`, reemplaza los valores `<…>`
 variables solo necesita `docker compose up -d`. Un `.env.tickets` de despliegues anteriores se sigue
 leyendo; `pnpm entorno:check` indica qué pasar a `.env` y qué variables ya se pueden borrar.
 
+### Actualizar un servidor ya desplegado
+
+```bash
+git pull --ff-only
+pnpm install --frozen-lockfile
+python3 scripts/actualizar-servicio-preservando.py <contenedor> --compose-unico --unir-entorno --comprobar
+python3 scripts/actualizar-servicio-preservando.py <contenedor> --compose-unico
+```
+
+`--unir-entorno` pasa un `.env.tickets` anterior a `.env` (con respaldo `*.respaldo-FECHA`); el
+actualizador revisa el `.env` con `pnpm entorno:check` antes de construir y conserva montajes y redes.
+
 Si cambias dependencias en `package.json`:
 
 ```bash

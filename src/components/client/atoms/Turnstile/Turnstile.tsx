@@ -49,9 +49,10 @@ function parseRemoteMessage(data: unknown): RemoteTurnstileMessage | null {
     return { type: "turnstile-token", token: msg.token };
 }
 
-function resolveEmbedOrigin(embedUrl: string, explicitOrigin?: string): string | null {
-    if (explicitOrigin) return explicitOrigin;
+/** Turnstile de panel-emetra (mismo valor en todos los ambientes). */
+const TURNSTILE_EMBED_URL = "https://panel-emetra.muniguate.com/app/turnstile";
 
+function resolveEmbedOrigin(embedUrl: string): string | null {
     try {
         return new URL(embedUrl).origin;
     } catch {
@@ -74,11 +75,8 @@ function buildIframeSrc(embedUrl: string, parentOrigin: string): string {
  * El token se recibe por postMessage con el contrato `{ type: "turnstile-token", token }`.
  */
 export const Turnstile: React.FC<TurnstileProps> = ({ onSuccess, onError, disabled = false, className }) => {
-    const embedUrl = process.env.NEXT_PUBLIC_TURNSTILE_EMBED_URL?.trim() ?? "";
-    const embedOrigin = useMemo(() => {
-        if (!embedUrl) return null;
-        return resolveEmbedOrigin(embedUrl, process.env.NEXT_PUBLIC_TURNSTILE_EMBED_ORIGIN?.trim());
-    }, [embedUrl]);
+    const embedUrl = TURNSTILE_EMBED_URL;
+    const embedOrigin = useMemo(() => resolveEmbedOrigin(embedUrl), [embedUrl]);
 
     const iframeRef = useRef<HTMLIFrameElement>(null);
     const disabledRef = useRef(disabled);

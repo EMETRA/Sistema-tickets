@@ -30,14 +30,20 @@ docker compose up
 
 ### Variables de entorno
 
-| Archivo | Plantilla | Contenido |
-| --- | --- | --- |
-| `.env` | `.env.example` | Compose (puertos, perfil QA) y variables **públicas** `NEXT_PUBLIC_*`. Se copia a la imagen y se lee al compilar: **sin secretos**. |
-| `.env.tickets` | `env.tickets.example` | Variables **privadas** del servidor: `GRAPHQL_ENDPOINT`, `TICKETS_PLATFORM_ENABLED`, `AUTH_RECOVERY_BASE_URL`, `TICKETS_PANEL_ERROR_TOKEN`. Excluido de la imagen; Compose lo carga al arrancar. |
+Un solo archivo: copia `.env.example` como `.env`, reemplaza los valores `<…>` y ejecuta
+`pnpm entorno:check` (no muestra valores).
 
-Copia cada plantilla, reemplaza los valores `<…>` y ejecuta `pnpm entorno:check` (no muestra valores):
-detecta plantillas sin llenar, secretos en `.env`, variables públicas en `.env.tickets` y variables
-que ya no se usan. Tras cambiar un `NEXT_PUBLIC_*`, reconstruye la imagen.
+| Variable | Obligatoria | Para qué |
+| --- | --- | --- |
+| `GRAPHQL_ENDPOINT` | Sí | GraphQL de api-tickets (dirección interna). |
+| `TICKETS_PLATFORM_ENABLED` | Sí | `true`/`false`, igual que en api-tickets. |
+| `AUTH_RECOVERY_BASE_URL` | No | Recuperación de contraseña (api-autenticacion). |
+| `TICKETS_PANEL_ERROR_TOKEN` | No | Enviar los errores del Panel a api-tickets. |
+| `APP_PORT` / `FRONT_PORT` | No | Puerto publicado (servicio normal / perfil qa). |
+
+`.env` no entra en la imagen: Compose lo entrega al contenedor al arrancar, así que un cambio de
+variables solo necesita `docker compose up -d`. Un `.env.tickets` de despliegues anteriores se sigue
+leyendo; `pnpm entorno:check` indica qué pasar a `.env` y qué variables ya se pueden borrar.
 
 Si cambias dependencias en `package.json`:
 

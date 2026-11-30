@@ -2,7 +2,7 @@ import { graphqlProof, legacyProof, completeLegacy } from "@/platform/legacy-pro
 import { getPlatformRuntime } from "@/platform/runtime";
 import { GraphQLClient } from "graphql-request";
 import { ErrorHandler } from "./errors";
-import { getEnvConfig, getGraphqlEndpoint } from "@/api/config/env";
+import { GRAPHQL_TIMEOUT_MS, getGraphqlEndpoint } from "@/api/config/env";
 import {
     confirmAdministrativeChange,
     describeGraphqlChange,
@@ -114,8 +114,6 @@ export async function graphqlRequest<TData = Record<string, unknown>>(
     try {
         const graphqlEndpoint = getGraphqlEndpoint();
 
-        const config = getEnvConfig();
-
         // Obtener token del header Authorization (en Route Handler)
         // Import dinámico para evitar marcar el módulo como Server Component
         const { headers } = await import("next/headers");
@@ -137,7 +135,7 @@ export async function graphqlRequest<TData = Record<string, unknown>>(
 
         // Realizar request con timeout
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), config.graphqlTimeoutMs);
+        const timeoutId = setTimeout(() => controller.abort(), GRAPHQL_TIMEOUT_MS);
 
         try {
             const data = await client.request<TData>({
@@ -180,8 +178,6 @@ export async function graphqlRequestClient<TData extends Record<string, unknown>
 ): Promise<TData> {
     try {
         const graphqlEndpoint = "/api/graphql";
-
-        const config = getEnvConfig();
         const { useAuthStore } = await import("@/store/useAuthStore");
         const token = useAuthStore.getState().token;
 
@@ -256,7 +252,7 @@ export async function graphqlRequestClient<TData extends Record<string, unknown>
 
                 xhr.onerror = () => reject(new Error("Network error"));
                 xhr.ontimeout = () => reject(new Error("Request timeout"));
-                xhr.timeout = config.graphqlTimeoutMs;
+                xhr.timeout = GRAPHQL_TIMEOUT_MS;
 
                 xhr.send(formData);
             });
@@ -264,7 +260,7 @@ export async function graphqlRequestClient<TData extends Record<string, unknown>
 
         // Regular fetch for non-file requests
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), config.graphqlTimeoutMs);
+        const timeoutId = setTimeout(() => controller.abort(), GRAPHQL_TIMEOUT_MS);
 
         let response: Response;
         try {

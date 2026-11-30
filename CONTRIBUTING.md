@@ -14,8 +14,8 @@ pnpm laboratorio      # Panel real + API simulado: http://127.0.0.1:3030/__labor
 
 El laboratorio no necesita Oracle, VPN ni `.env`: eliges un perfil ficticio y recorres el Panel
 ([guía](docs/redisenio/laboratorio-local.md)). Para trabajar contra un API real copia `.env.example`
-→ `.env` y `env.tickets.example` → `.env.tickets`, llena los `<…>` y ejecuta `pnpm dev`
-(`pnpm entorno:check` revisa los archivos sin mostrar valores).
+→ `.env` (un solo archivo, cuatro variables), llena los `<…>` y ejecuta `pnpm dev`
+(`pnpm entorno:check` lo revisa sin mostrar valores).
 
 ## 2. Dónde va cada cosa
 

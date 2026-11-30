@@ -378,7 +378,7 @@ export class ErrorHandler {
         if (typeof window === "undefined") return;
 
         // Solo en desarrollo
-        const isDev = process.env.NEXT_PUBLIC_ENV === "development" || process.env.NODE_ENV === "development";
+        const isDev = process.env.NODE_ENV === "development";
         if (!isDev) return;
 
         const errorInfo = this.parseError(error);

@@ -8,11 +8,14 @@ x-entorno-panel: &entorno-panel
     required: false
 
 services:
+  # Nombres fijos para los comandos: docker logs sistema-tickets-web (producción) o
+  # docker logs panel-vivi-qa (perfil qa). Las imágenes: sistema-tickets:prod / :qa.
   sistema-tickets-web:
     container_name: sistema-tickets-web
     build:
       context: .
       dockerfile: Dockerfile
+    image: sistema-tickets:prod
     restart: "no"
     ports:
       - "${APP_PORT:-3000}:${APP_PORT:-3000}"

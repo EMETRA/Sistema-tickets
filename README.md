@@ -57,6 +57,20 @@ python3 scripts/actualizar-servicio-preservando.py <contenedor> --compose-unico
 `--unir-entorno` pasa un `.env.tickets` anterior a `.env` (con respaldo `*.respaldo-FECHA`); el
 actualizador revisa el `.env` con `pnpm entorno:check` antes de construir y conserva montajes y redes.
 
+### Nombres y comandos frecuentes
+
+| Qué | Producción | Perfil qa |
+| --- | --- | --- |
+| Contenedor | `sistema-tickets-web` | `panel-vivi-qa` |
+| Servicio Compose | `sistema-tickets-web` | `panel` |
+| Imagen | `sistema-tickets:prod` | `sistema-tickets:qa` |
+
+```bash
+docker logs -f --tail 200 sistema-tickets-web     # registros
+docker exec -it sistema-tickets-web sh             # consola dentro del contenedor
+docker compose restart sistema-tickets-web         # reiniciar sin reconstruir
+```
+
 Si cambias dependencias en `package.json`:
 
 ```bash

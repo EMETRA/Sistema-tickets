@@ -15,6 +15,7 @@ import {
     getSystemsDummy,
 } from "@/api/graphql/queries/getStatistics";
 import styles from "./Statistics.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 export const Statistics = () => {
     const [systems, setSystems] = useState<Array<{ label: string; value: string }>>([]);
@@ -105,7 +106,7 @@ export const Statistics = () => {
             </div>
             <div className={styles.content}>
                 {isLoading ? (
-                    <div>Cargando estadisticas...</div>
+                    <Skeleton variant="cards" rows={4} label="Cargando estadisticas…" />
                 ) : error ? (
                     <div>{error}</div>
                 ) : (

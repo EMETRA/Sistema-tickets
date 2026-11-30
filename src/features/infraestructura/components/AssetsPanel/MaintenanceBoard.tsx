@@ -10,6 +10,7 @@ import { RecordEditor } from "@/features/registros/components/ResourceWorkspace/
 import { daysFromToday, latestByAsset, relativeDays } from "./assetDates";
 import common from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
 import styles from "./AssetsPanel.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 const TYPE: Record<string, [string, string]> = {
     PREVENTIVO: ["Preventivo", "info"],
@@ -115,7 +116,9 @@ export function MaintenanceBoard({
                     {error}
                 </p>
             )}
-            {rows === null && !error && <p className={common.muted}>Consultando mantenimientos…</p>}
+            {rows === null && !error && (
+                <Skeleton variant="cards" rows={3} label="Consultando mantenimientos…" />
+            )}
             {rows && (
                 <div className={styles.lanes}>
                     <div className={styles.lane} data-tone="danger">

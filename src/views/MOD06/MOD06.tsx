@@ -16,6 +16,7 @@ import styles from "./MOD06.module.scss";
 
 import { useModuleActions } from "@/components/client/organisms/ModuleAccessGate/ModuleAccessGate";
 import { AccessChoices } from "@/components/client/molecules/AccessChoices/AccessChoices";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 export default function MOD06() {
     const canEdit = useModuleActions().EDITAR;
@@ -137,7 +138,7 @@ export default function MOD06() {
                         </Button>
                     </div>
                 )}
-                {loading && <p role="status">Cargando catálogos…</p>}
+                {loading && <Skeleton variant="lines" rows={3} label="Cargando catálogos…" />}
                 {error && <p role="alert">{error}</p>}
                 {success && <p role="status">{success}</p>}
                 <fieldset

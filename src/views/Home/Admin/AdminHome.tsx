@@ -1,6 +1,6 @@
 "use client";
 
-import { HomeHeading, HomeState } from "../HomeHeading";
+import { HomeHeading } from "../HomeHeading";
 import React, { useEffect, useRef, useState } from "react";
 import { DashboardStatsBar } from "@/components/client/organisms/DashboardStatsBar";
 import { PerformanceChartPanel } from "@/components/client/organisms/PerformanceChartPanel";
@@ -22,6 +22,9 @@ import {
     useGetLastMovements,
     useGetLastTicket,
 } from "@/api/hooks";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
+import { StateNotice } from "@/components/client/molecules/StateNotice";
+import { Button } from "@/components/client/atoms/Button";
 
 export interface PerformancePoint {
     label: string;
@@ -154,7 +157,7 @@ const AdminHome: React.FC = () => {
         return (
             <div className={styles.mainContainer}>
                 <HomeHeading description="Consulta la atención de tickets y el desempeño del equipo." />
-                <HomeState loading message="Cargando información..." />
+                <Skeleton variant="cards" rows={4} label="Cargando información…" />
             </div>
         );
     }
@@ -163,14 +166,22 @@ const AdminHome: React.FC = () => {
         return (
             <div className={styles.mainContainer}>
                 <HomeHeading description="Consulta la atención de tickets y el desempeño del equipo." />
-                <HomeState
-                    message={error}
-                    onRetry={() => {
-                        refetchDashboardStats();
-                        refetchUserPerformance();
-                        refetchLastMovements();
-                        refetchLastTickets();
-                    }}
+                <StateNotice
+                    tone="error"
+                    title={error}
+                    helpTopic="inicio"
+                    actions={
+                        <Button
+                            onClick={() => {
+                                refetchDashboardStats();
+                                refetchUserPerformance();
+                                refetchLastMovements();
+                                refetchLastTickets();
+                            }}
+                        >
+                            Reintentar
+                        </Button>
+                    }
                 />
             </div>
         );

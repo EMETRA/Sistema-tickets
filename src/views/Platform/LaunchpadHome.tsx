@@ -17,6 +17,7 @@ import { areaAccent, areaName } from "@/config/app-areas";
 import { useCreateTicketDialog } from "@/store/useCreateTicketDialog";
 import { useCommandPalette } from "@/store/useCommandPalette";
 import styles from "./LaunchpadHome.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 type Summary = {
     tickets: {
@@ -332,7 +333,11 @@ export function LaunchpadHome() {
                         ))}
                     </dl>
                     <ul className={styles.tickets}>
-                        {tickets === null && <li className={styles.muted}>Consultando…</li>}
+                        {tickets === null && (
+                            <li aria-hidden="false">
+                                <Skeleton variant="lines" rows={3} label="Cargando…" />
+                            </li>
+                        )}
                         {tickets?.length === 0 && (
                             <li className={styles.muted}>No hay tickets en esta bandeja. ¡Todo al día!</li>
                         )}
@@ -371,7 +376,11 @@ export function LaunchpadHome() {
                         </Link>
                     </div>
                     <ol className={styles.agenda}>
-                        {activities === null && <li className={styles.muted}>Consultando…</li>}
+                        {activities === null && (
+                            <li aria-hidden="false">
+                                <Skeleton variant="lines" rows={3} label="Cargando…" />
+                            </li>
+                        )}
                         {activities?.length === 0 && (
                             <li className={styles.muted}>Sin actividades programadas.</li>
                         )}

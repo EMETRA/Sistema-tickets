@@ -8,7 +8,7 @@ import { Button } from "../../components/client/atoms/Button";
 import { Select } from "../../components/client/atoms/Select";
 import { Text } from "../../components/client/atoms/Text";
 
-import { PopUp } from "@/components/client/molecules/PopUp";
+import { ModalContent } from "@/components/client/molecules/ModalContent";
 import { useGetReporteAnuladosExcel } from "@/api/hooks/useGetReporteAnuladosExcel";
 
 import styles from "./MOD08.module.scss";
@@ -127,12 +127,12 @@ const MOD08: React.FC = () => {
                     Dirección de Informática · Municipalidad de Guatemala
                 </Text>
             </div>
-            <PopUp
+            <ModalContent
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 title="Excel generado correctamente"
                 description="El excel ha sido generado correctamente"
-                variant="success"
+                tone="success"
             />
         </div>
     );

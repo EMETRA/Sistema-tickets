@@ -2,7 +2,10 @@ import importlib.util
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
+import subprocess
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -12,6 +15,12 @@ spec.loader.exec_module(m)
 
 
 class Preservacion(unittest.TestCase):
+    def setUp(self):
+        # main() revisa el .env con Node; aquí se prueba solo Compose y montajes.
+        parche = patch.object(m, 'revisar_entorno')
+        parche.start()
+        self.addCleanup(parche.stop)
+
     def test_montajes_bind_y_volumen_conservan_origen_y_solo_lectura(self):
         config = {'services': {'api': {'volumes': [{'type': 'bind', 'source': '/srv/certs', 'target': '/app/certs', 'read_only': True}, {'type': 'volume', 'source': 'datos', 'target': '/app/uploads'}]}}, 'volumes': {'datos': {'name': 'api_datos'}}}
         actuales = [{'Type': 'bind', 'Source': '/srv/certs', 'Destination': '/app/certs', 'RW': False}, {'Type': 'volume', 'Name': 'api_datos', 'Destination': '/app/uploads', 'RW': True}]
@@ -68,3 +77,46 @@ class Preservacion(unittest.TestCase):
         for llamada in run.call_args_list:
             self.assertNotIn('down', llamada[0][0])
             self.assertNotIn('api-vivi_v2', ' '.join(llamada[0][0]))
+
+
+class Entorno(unittest.TestCase):
+    def setUp(self):
+        self.anterior = os.getcwd()
+        self.dir = tempfile.TemporaryDirectory()
+        os.chdir(self.dir.name)
+        self.addCleanup(self.dir.cleanup)
+        self.addCleanup(os.chdir, self.anterior)
+
+    def escribir(self, nombre, texto):
+        with open(nombre, 'w') as archivo:
+            archivo.write(texto)
+
+    def leer(self):
+        with open('.env') as archivo:
+            return dict(l.split('=', 1) for l in archivo.read().splitlines() if '=' in l and not l.startswith('#'))
+
+    def test_une_env_tickets_conservando_puertos_y_endpoint_de_qa(self):
+        self.escribir('.env', 'APP_PORT=3000\nFRONT_PORT=4011\nQA_GRAPHQL_ENDPOINT=http://qa/graphql\n')
+        self.escribir('.env.tickets', 'GRAPHQL_ENDPOINT=http://otro/graphql\nAPP_PORT=9999\nTICKETS_PANEL_ERROR_TOKEN=secreto-ficticio\n')
+        salida = io.StringIO()
+        with contextlib.redirect_stdout(salida):
+            m.unir_entorno('panel')
+        datos = self.leer()
+        self.assertEqual(datos['APP_PORT'], '3000')
+        self.assertEqual(datos['GRAPHQL_ENDPOINT'], 'http://qa/graphql')
+        self.assertNotIn('QA_GRAPHQL_ENDPOINT', datos)
+        self.assertEqual(os.stat('.env').st_mode & 0o777, 0o600)
+        self.assertFalse(os.path.exists('.env.tickets'))
+        self.assertNotIn('secreto-ficticio', salida.getvalue())
+
+    def test_fuera_de_qa_gana_el_graphql_endpoint_de_env_tickets(self):
+        self.escribir('.env', 'APP_PORT=3000\n')
+        self.escribir('.env.tickets', 'GRAPHQL_ENDPOINT=http://api/graphql\n')
+        with contextlib.redirect_stdout(io.StringIO()):
+            m.unir_entorno('sistema-tickets-web')
+        self.assertEqual(self.leer()['GRAPHQL_ENDPOINT'], 'http://api/graphql')
+
+    def test_env_con_errores_detiene_la_actualizacion(self):
+        with patch.object(m.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1)):
+            with self.assertRaises(RuntimeError):
+                m.revisar_entorno()

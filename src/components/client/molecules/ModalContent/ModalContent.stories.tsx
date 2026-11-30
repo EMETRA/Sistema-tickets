@@ -32,3 +32,38 @@ export const InteractiveExample = () => {
         </>
     );
 };
+
+/** Sin onConfirm: solo informa un resultado y ofrece «Cerrar». */
+export const Informativo = () => {
+    const [open, setOpen] = useState(false);
+    return (
+        <>
+            <Button onClick={() => setOpen(true)}>Abrir aviso</Button>
+            <ModalContent
+                isOpen={open}
+                onClose={() => setOpen(false)}
+                tone="success"
+                title="Excel generado correctamente"
+                description="El archivo se descargó en tu equipo."
+            />
+        </>
+    );
+};
+
+/** Compacta: Cancelar y Confirmar a la derecha, sin ícono. */
+export const Compacta = () => {
+    const [open, setOpen] = useState(false);
+    return (
+        <>
+            <Button onClick={() => setOpen(true)}>Abrir confirmación</Button>
+            <ModalContent
+                isOpen={open}
+                variant="compact"
+                onClose={() => setOpen(false)}
+                onConfirm={() => setOpen(false)}
+                title="Confirmar recepción"
+                description={"Se abrirá el expediente.\n\nNota: el caso pasará a revisión."}
+            />
+        </>
+    );
+};

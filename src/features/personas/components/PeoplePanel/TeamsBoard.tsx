@@ -8,6 +8,7 @@ import { RecordDetail } from "@/features/registros/components/ResourceWorkspace/
 import { RecordEditor } from "@/features/registros/components/ResourceWorkspace/RecordEditor";
 import common from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
 import styles from "./PeoplePanel.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 const ROLE: Record<string, string> = {
     JEFATURA: "Jefatura",
@@ -45,7 +46,7 @@ export function TeamsBoard({
     const teams = lists.pending ? null : (lists.data[0]?.items ?? []);
     const members = lists.data[1]?.items ?? [];
 
-    if (!teams) return <p className={common.muted}>Consultando equipos…</p>;
+    if (!teams) return <Skeleton variant="cards" rows={4} label="Consultando equipos…" />;
     return (
         <section className={styles.teams} aria-label="Equipos de trabajo">
             <div className={styles.bar}>

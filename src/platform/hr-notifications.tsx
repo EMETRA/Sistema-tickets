@@ -8,6 +8,7 @@ import { hrDate, HR_STATES, type HrNotice } from "./hr";
 import { Button } from "@/components/client/atoms/Button";
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
 import local from "@/views/Platform/HrWorkspace.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 type Inbox = { habilitado: boolean; items: HrNotice[]; pendientes: number };
 const Context = createContext({
     data: null as Inbox | null,
@@ -104,7 +105,7 @@ export function HrNotificationsPage() {
                         {error}
                     </p>
                 )}
-                {!data && !error && <p role="status">Consultando notificaciones…</p>}
+                {!data && !error && <Skeleton variant="list" rows={3} label="Consultando notificaciones…" />}
                 {data && !data.items.length && <p>No hay campañas de actualización para tu cuenta.</p>}
                 {data?.items.map((c) => (
                     <article key={c.id} className={local.campaign}>

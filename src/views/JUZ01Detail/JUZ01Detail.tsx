@@ -11,7 +11,7 @@ import { Button } from "@/components/client/atoms/Button";
 import { File } from "@/components/client/atoms/File";
 import { ButtonTab } from "@/components/client/atoms/ButtonTab";
 import { FormField } from "@/components/client/molecules/FormField";
-import { PopUp } from "@/components/client/molecules/PopUp";
+import { ModalContent } from "@/components/client/molecules/ModalContent";
 
 import styles from "./JUZ01Detail.module.scss";
 import { JUZ01DetailProps } from "./types";
@@ -37,6 +37,7 @@ import {
     type GestionInput,
 } from "@/api/graphql/juzgado";
 import { estadoCasoJuzgado, mapearCasoJuzgado } from "@/api/graphql/juzgado-vista";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 type Case = ReturnType<typeof mapearCasoJuzgado>;
 const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
@@ -275,7 +276,7 @@ const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
     if (isLoading) {
         return (
             <div className={classNames(styles.mainContainer, styles.loading)}>
-                <Text variant="body">Cargando caso...</Text>
+                <Skeleton variant="detail" label="Cargando caso…" />
             </div>
         );
     }
@@ -837,26 +838,17 @@ const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
                     </table>
                 )}
             </section>
-            <PopUp
+            <ModalContent
                 isOpen={showConfirmReceiptModal}
                 onClose={() => setShowConfirmReceiptModal(false)}
                 title="Confirmar recepción de denuncia"
                 description={`Confirma la recepción física de la papelería del caso ${currentCase.caseNumber}, placa ${currentCase.placa}, en ${sedeElegida?.nombre || "el juzgado seleccionado"}.${numeroInterno.trim() ? ` Referencia interna: ${numeroInterno.trim()}.` : ""} Se abrirá el expediente para su revisión por la autoridad autorizada.`}
-                actions={[
-                    {
-                        text: "Confirmar",
-                        color: "success",
-                        onClick: () => handleConfirmReceipt(),
-                    },
-                    {
-                        text: "Cancelar",
-                        color: "danger",
-                        onClick: () => setShowConfirmReceiptModal(false),
-                    },
-                ]}
+                variant="compact"
+                onConfirm={() => handleConfirmReceipt()}
+                confirmLabel="Confirmar"
             />
 
-            <PopUp
+            <ModalContent
                 isOpen={showSendResolutionModal}
                 onClose={() => setShowSendResolutionModal(false)}
                 title={
@@ -869,21 +861,12 @@ const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
                         ? `Esta acción hará que el denunciado sea exonerado de la denuncia.\n\nNota: El caso pasará a Archivado`
                         : `Esta acción hará que al denunciado se le coloque la Multa correspondiente.`
                 }
-                actions={[
-                    {
-                        text: "Confirmar",
-                        color: "success",
-                        onClick: () => handleSendResolution(),
-                    },
-                    {
-                        text: "Cancelar",
-                        color: "danger",
-                        onClick: () => setShowSendResolutionModal(false),
-                    },
-                ]}
+                variant="compact"
+                onConfirm={() => handleSendResolution()}
+                confirmLabel="Confirmar"
             />
 
-            <PopUp
+            <ModalContent
                 isOpen={!!errorSendResolution}
                 onClose={() => setErrorSendResolution(null)}
                 title="Error al enviar la resolución"
@@ -891,13 +874,10 @@ const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
                     errorSendResolution?.message ??
                     "Ocurrió un error al enviar la resolución. Por favor, inténtelo nuevamente."
                 }
-                actions={[
-                    {
-                        text: "Reintentar",
-                        color: "success",
-                        onClick: () => handleSendResolution(),
-                    },
-                ]}
+                variant="compact"
+                onConfirm={() => handleSendResolution()}
+                confirmLabel="Reintentar"
+                cancelLabel="Cerrar"
             />
         </div>
     );

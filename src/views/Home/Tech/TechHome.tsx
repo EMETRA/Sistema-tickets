@@ -1,6 +1,6 @@
 "use client";
 
-import { HomeHeading, HomeState } from "../HomeHeading";
+import { HomeHeading } from "../HomeHeading";
 import React, { useEffect, useRef } from "react";
 import { MyPerformanceChart } from "@/components/client/organisms/MyPerformanceChart";
 import { MyStatisticsPanel } from "@/components/client/organisms/MyStatisticsPanel";
@@ -17,6 +17,9 @@ import {
 } from "@/api/hooks";
 
 import styles from "./TechHome.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
+import { StateNotice } from "@/components/client/molecules/StateNotice";
+import { Button } from "@/components/client/atoms/Button";
 
 const TechHome: React.FC = () => {
     // Hooks para obtener datos del API
@@ -124,7 +127,7 @@ const TechHome: React.FC = () => {
         return (
             <div className={styles.mainContainer}>
                 <HomeHeading description="Consulta tus asignaciones, eventos y avance de tickets." />
-                <HomeState loading message="Cargando información..." />
+                <Skeleton variant="cards" rows={4} label="Cargando información…" />
             </div>
         );
     }
@@ -133,14 +136,22 @@ const TechHome: React.FC = () => {
         return (
             <div className={styles.mainContainer}>
                 <HomeHeading description="Consulta tus asignaciones, eventos y avance de tickets." />
-                <HomeState
-                    message={error}
-                    onRetry={() => {
-                        refetchUser();
-                        refetchTechnicianStats();
-                        refetchTechnicianEvents();
-                        refetchTechnicianLastTickets();
-                    }}
+                <StateNotice
+                    tone="error"
+                    title={error}
+                    helpTopic="inicio"
+                    actions={
+                        <Button
+                            onClick={() => {
+                                refetchUser();
+                                refetchTechnicianStats();
+                                refetchTechnicianEvents();
+                                refetchTechnicianLastTickets();
+                            }}
+                        >
+                            Reintentar
+                        </Button>
+                    }
                 />
             </div>
         );

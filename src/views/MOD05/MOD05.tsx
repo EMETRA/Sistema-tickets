@@ -9,7 +9,7 @@ import { Select } from "../../components/client/atoms/Select";
 import { Button } from "../../components/client/atoms/Button";
 import { Text } from "../../components/client/atoms/Text";
 
-import { PopUp } from "@/components/client/molecules/PopUp";
+import { ModalContent } from "@/components/client/molecules/ModalContent";
 
 import styles from "./MOD05.module.scss";
 
@@ -18,6 +18,7 @@ import {
     useGetReporteRhCamposDisponibles,
     useGetReporteRhExportExcel,
 } from "@/api/hooks";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 const MOD05: React.FC = () => {
     const [status, setStatus] = useState<string>("");
@@ -170,7 +171,7 @@ const MOD05: React.FC = () => {
                         No se pudo cargar el catálogo de campos.
                     </Text>
                 )}
-                {loadingCampos && <Text>Cargando campos disponibles...</Text>}
+                {loadingCampos && <Skeleton variant="lines" rows={4} label="Cargando campos disponibles…" />}
                 <div className={styles.fieldsSelection}>
                     {camposDisponibles.map((campo) => (
                         <Checkbox
@@ -199,14 +200,14 @@ const MOD05: React.FC = () => {
                     </Text>
                 )}
             </div>
-            <PopUp
+            <ModalContent
                 isOpen={isModalOpen}
                 onClose={() => {
                     setIsModalOpen(false);
                 }}
                 title="Excel generado correctamente"
                 description="El excel ha sido generado correctamente"
-                variant="success"
+                tone="success"
             />
         </div>
     );

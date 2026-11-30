@@ -23,6 +23,7 @@ import { MarkdownViewer } from "@/components/client/atoms/MarkdownViewer";
 import { TicketClassification } from "./TicketClassification";
 import { usePlatform } from "@/platform/context";
 import { WorkspaceIcon } from "@/components/client/atoms/WorkspaceIcon/WorkspaceIcon";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 const TicketDetailContent: React.FC<TicketDetailProps> = ({
     ticketId,
@@ -139,7 +140,7 @@ const TicketDetailContent: React.FC<TicketDetailProps> = ({
     const files = (
         <>
             {isTicketAttachmentsLoading ? (
-                <p role="status">Cargando archivos…</p>
+                <Skeleton variant="list" rows={2} label="Cargando archivos…" />
             ) : attachmentsError ? (
                 <div role="alert" className={styles.error}>
                     No se pudieron cargar los archivos.{" "}
@@ -252,9 +253,7 @@ const TicketDetailContent: React.FC<TicketDetailProps> = ({
                 </p>
             )}
             {isTicketLoading && !ticketData ? (
-                <div role="status" className={styles.card}>
-                    Cargando detalles del ticket…
-                </div>
+                <Skeleton variant="detail" label="Cargando detalles del ticket…" />
             ) : ticketError ? (
                 <div role="alert" className={styles.error}>
                     No fue posible consultar este ticket.{" "}
@@ -369,7 +368,13 @@ const TicketDetailContent: React.FC<TicketDetailProps> = ({
                             </dl>
                             <section className={styles.sideSection} aria-label="Clasificación del trabajo">
                                 <h3>Clasificación del trabajo</h3>
-                                {catalogLoading && <p role="status">Cargando catálogo de etiquetas…</p>}
+                                {catalogLoading && (
+                                    <Skeleton
+                                        variant="lines"
+                                        rows={2}
+                                        label="Cargando catálogo de etiquetas…"
+                                    />
+                                )}
                                 {catalogError && (
                                     <div role="alert">
                                         <p>No se pudo cargar el catálogo de etiquetas.</p>

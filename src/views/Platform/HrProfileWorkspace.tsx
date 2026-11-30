@@ -19,6 +19,7 @@ import styles from "@/components/client/templates/PlatformPage/PlatformPage.modu
 import local from "./HrWorkspace.module.scss";
 import { HrCollectionView, HrCollectionEditor } from "./HrCollections";
 import { HR_COLLECTIONS } from "@/platform/hr-extended";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 export const hrError = (e: unknown) =>
     (e instanceof Error ? e.message : "No se pudo completar la operación.") +
     (e instanceof PlatformError && e.reference ? " Referencia: " + e.reference : "");
@@ -213,7 +214,7 @@ function HrUpdateForm({ id, onSent }: { id: string; onSent: () => void }) {
                     {message}
                 </p>
             )}
-            {!data && !error && <p role="status">Cargando la campaña…</p>}
+            {!data && !error && <Skeleton variant="detail" label="Cargando la campaña…" />}
             {data && (
                 <>
                     <p>{data.campana.descripcion}</p>
@@ -421,7 +422,7 @@ export function HrProfileWorkspace({ campaignId }: { campaignId?: string }) {
                 <HrUpdateForm key={campaignId + String(userId)} id={campaignId} onSent={() => void load()} />
             ) : (
                 <>
-                    {!profile && !error && <p role="status">Cargando tus datos…</p>}
+                    {!profile && !error && <Skeleton variant="detail" label="Cargando tus datos…" />}
                     {profile && (
                         <>
                             <section className={styles.card} aria-label="Campañas para mí">

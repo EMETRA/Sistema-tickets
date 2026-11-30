@@ -4,18 +4,22 @@ import { AppsGrid } from "@/components/client/organisms/AppsGrid";
 import { useAppsCatalogContext } from "@/context/AppsCatalogContext";
 import { resolveIconFile } from "@/components/client/atoms/Icon/types";
 import { getMainApps } from "@/config/apps-catalog";
-import { HomeState } from "../Home/HomeHeading";
 import { AppsDirectory } from "@/components/client/organisms/AreaWorkspace";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
+import { StateNotice } from "@/components/client/molecules/StateNotice";
+import { Button } from "@/components/client/atoms/Button";
 
 export function Applications() {
     const router = useRouter();
     const { catalog, loading, error, refetch } = useAppsCatalogContext();
-    if (loading) return <HomeState loading message="Cargando aplicaciones…" />;
+    if (loading) return <Skeleton variant="cards" rows={6} label="Cargando aplicaciones…" />;
     if (error)
         return (
-            <HomeState
-                message="No se pudo cargar el catálogo de aplicaciones."
-                onRetry={() => void refetch()}
+            <StateNotice
+                tone="error"
+                title="No se pudo cargar el catálogo de aplicaciones."
+                helpTopic="inicio"
+                actions={<Button onClick={() => void refetch()}>Reintentar</Button>}
             />
         );
     if (catalog && Object.keys(catalog).length) return <AppsDirectory catalog={catalog} />;

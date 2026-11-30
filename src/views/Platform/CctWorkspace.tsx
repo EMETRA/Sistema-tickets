@@ -21,6 +21,7 @@ import { CctCepos } from "./CctCepos";
 import { CctCepoReport } from "./CctCepoReport";
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
 import local from "./CctWorkspace.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 function downloadCsv(rows: CctRow[]) {
     const url = URL.createObjectURL(new Blob([cctCsv(rows)], { type: "text/csv;charset=utf-8" })),
         a = document.createElement("a");
@@ -606,7 +607,9 @@ function Remisiones({ bootstrap, report = false }: { bootstrap: CctBootstrap; re
                         </Button>
                     </div>
                     <CctData row={selected} />
-                    {detailBusy && <p role="status">Cargando infracciones y pagos…</p>}
+                    {detailBusy && (
+                        <Skeleton variant="table" rows={4} label="Cargando infracciones y pagos…" />
+                    )}
                     {detailError && (
                         <p role="alert" className={styles.error}>
                             {detailError}
@@ -949,7 +952,7 @@ function CctWorkspace({ module }: { module: string }) {
                 </Button>
             </section>
         );
-    if (!bootstrap) return <p role="status">Preparando CCT…</p>;
+    if (!bootstrap) return <Skeleton variant="detail" label="Preparando CCT…" />;
     return (
         <div className={styles.page + " " + local.workspace}>
             <nav className={local.workspaceNav} aria-label="Áreas de CCT">

@@ -12,6 +12,7 @@ import { useState } from "react";
 import { useGetTeamMembers } from "@/api/hooks";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useGetDepartments } from "@/api/hooks/useGetDepartments";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 const LegacyTeam: React.FC = () => {
     const [cat, setCat] = useState("todos");
@@ -37,7 +38,7 @@ const LegacyTeam: React.FC = () => {
     } = useGetTeamMembers({ id_departamento: userDepartmentId }, isReady);
 
     if (loadingDepartments || isLoading) {
-        return <div className={style.mainContainer}>Cargando usuarios...</div>;
+        return <Skeleton variant="cards" rows={6} label="Cargando usuarios…" />;
     }
 
     const error = errorMembers ? "No fue posible cargar los usuarios" : "";
@@ -67,7 +68,7 @@ const LegacyTeam: React.FC = () => {
     });
 
     if (isLoading) {
-        return <div className={style.mainContainer}>Cargando usuarios...</div>;
+        return <Skeleton variant="cards" rows={6} label="Cargando usuarios…" />;
     }
 
     if (error) {

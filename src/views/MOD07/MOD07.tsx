@@ -8,6 +8,7 @@ import { SearchField } from "@/components/client/molecules/SearchField";
 
 import { useGetManualesCategorias, useGetManualesAgrupados } from "@/api/hooks";
 import type { ManualInfo } from "@/api/graphql/MOD07";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 const CATEGORIES_ICONS = {
     todos: "people-group-solid",
@@ -68,7 +69,9 @@ const MOD07: React.FC = () => {
 
                     {/* Categories */}
                     <div className={styles.categories}>
-                        {loadingCategorias && <Text>Cargando categorías...</Text>}
+                        {loadingCategorias && (
+                            <Skeleton variant="lines" rows={3} label="Cargando categorías…" />
+                        )}
                         {errorCategorias && (
                             <Text variant="caption" className={styles.errorText}>
                                 {errorCategorias.message}
@@ -94,7 +97,7 @@ const MOD07: React.FC = () => {
 
                     {/* Manuals list */}
                     <div className={styles.manualsList}>
-                        {loadingAgrupados && <Text>Cargando manuales...</Text>}
+                        {loadingAgrupados && <Skeleton variant="list" rows={4} label="Cargando manuales…" />}
                         {errorAgrupados && (
                             <Text variant="caption" className={styles.errorText}>
                                 {errorAgrupados.message}

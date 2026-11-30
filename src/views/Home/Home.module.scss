@@ -39,32 +39,3 @@
   font-size: 12px;
   color: var(--tickets-text-secondary);
 }
-.state {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  border: 1px solid var(--tickets-border);
-  border-radius: 14px;
-  padding: 24px;
-  background: var(--tickets-surface);
-  color: var(--tickets-text-muted);
-  color: var(--tickets-text-secondary);
-  p {
-    margin: 0 0 12px;
-    line-height: 1.6;
-  }
-  button {
-    border: 1px solid var(--tickets-border-strong);
-    border: 1px solid var(--tickets-border);
-    border-radius: 8px;
-    padding: 9px 14px;
-    background: var(--tickets-surface);
-    color: var(--tickets-info);
-    cursor: pointer;
-    font: inherit;
-  }
-  button:focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--tickets-primary) 35%, var(--tickets-surface));
-    outline-offset: 3px;
-  }
-}

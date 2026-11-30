@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { SystemLayout } from "./index";
 import { ProfileHeader } from "../../organisms/ProfileHeader";
-import { UserPerformance } from "../../organisms/UserPerformance";
 
 const meta: Meta<typeof SystemLayout> = {
     title: "Templates/SystemLayout",
@@ -76,9 +75,6 @@ export const ExamplePage: StoryObj<typeof SystemLayout> = {
                     switchValue="perfil"
                     onSwitchChange={() => {}}
                 />
-                <div style={{ padding: "32px" }}>
-                    <UserPerformance enteredTickets={150} solvedTickets={120} inProgressTickets={1} />
-                </div>
             </>
         ),
     },

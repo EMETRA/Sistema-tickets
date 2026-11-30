@@ -11,6 +11,7 @@ import { TicketDetail } from "@/features/tickets/components/TicketDetail";
 import { useAuthStore } from "@/store/useAuthStore";
 import type { TicketsTablePanelProps } from "./types";
 import styles from "./TicketsTablePanel.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 export const TicketsTablePanel: React.FC<TicketsTablePanelProps> = ({
     tickets,
@@ -25,6 +26,7 @@ export const TicketsTablePanel: React.FC<TicketsTablePanelProps> = ({
 }) => {
     const searchId = useId(),
         filtersId = useId();
+    const firstLoad = loading && !tickets.length;
     const [selectedFilter, setSelectedFilter] = useState("all");
     const [selectedStatus, setSelectedStatus] = useState("all");
     const [query, setQuery] = useState("");
@@ -254,95 +256,95 @@ export const TicketsTablePanel: React.FC<TicketsTablePanelProps> = ({
                     </button>
                 </div>
             )}
-            {loading && (
-                <p role="status" className={styles.notice}>
-                    Cargando tickets…
-                </p>
-            )}
-            <div className={styles.tableRegion}>
-                <table className={styles.table}>
-                    <thead>
-                        <tr>
-                            <th>Código</th>
-                            <th>Asunto</th>
-                            <th>Creado por</th>
-                            <th>Estado</th>
-                            <th>Asignado a</th>
-                            <th>Fecha</th>
-                            <th>
-                                <span className={styles.srOnly}>Acciones</span>
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {rows.map((ticket) => (
-                            <tr key={ticket.id}>
-                                <td>
-                                    <button
-                                        className={styles.code}
-                                        onClick={() => openTicket(ticket.id)}
-                                        aria-label={"Abrir ticket " + (ticket.code || ticket.id)}
-                                    >
-                                        {ticket.code || "#" + ticket.id}
-                                    </button>
-                                </td>
-                                <td>
-                                    <button
-                                        className={styles.subject}
-                                        onClick={() => openTicket(ticket.id)}
-                                        aria-label={"Ver detalle de " + ticket.title}
-                                    >
-                                        {ticket.title}
-                                    </button>
-                                </td>
-                                <td>
-                                    {ticket.user.name}
-                                    {ticket.user.department && <small>{ticket.user.department}</small>}
-                                </td>
-                                <td>
-                                    <TicketStateChip
-                                        label={ticket.status.label}
-                                        state={ticket.status.state}
-                                    />
-                                </td>
-                                <td>
-                                    {role === "ADMINISTRADOR" && onAssign ? (
-                                        <AssignedChip
-                                            assigned={!!ticket.assignedTo}
-                                            userName={ticket.assignedTo?.name}
-                                            avatarSrc={ticket.assignedTo?.avatarSrc}
-                                            avatarInitials={ticket.assignedTo?.initials}
-                                            onClick={() => {
-                                                if (!isAssigning) handleAssignClick(ticket.id);
-                                            }}
-                                        />
-                                    ) : (
-                                        ticket.assignedTo?.name || "Sin asignar"
-                                    )}
-                                </td>
-                                <td className={styles.date}>{ticket.date}</td>
-                                <td>
-                                    {onDelete &&
-                                        (role === "ADMINISTRADOR" ||
-                                            (role === "USUARIO" && !ticket.assignedTo)) &&
-                                        !["cancelado", "completado", "resuelto"].includes(
-                                            ticket.status.state,
-                                        ) && (
-                                            <button
-                                                className={styles.cancel}
-                                                aria-label={"Cancelar ticket " + ticket.title}
-                                                disabled={!!pendingCancellation || isAssigning}
-                                                onClick={() => handleDeleteClick(ticket.id)}
-                                            >
-                                                Cancelar
-                                            </button>
-                                        )}
-                                </td>
+            {/* Primera carga: skeleton en lugar de la tabla; al actualizar se conservan las filas. */}
+            {firstLoad ? (
+                <Skeleton variant="table" rows={6} label="Cargando tickets…" />
+            ) : (
+                <div className={styles.tableRegion}>
+                    <table className={styles.table}>
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Asunto</th>
+                                <th>Creado por</th>
+                                <th>Estado</th>
+                                <th>Asignado a</th>
+                                <th>Fecha</th>
+                                <th>
+                                    <span className={styles.srOnly}>Acciones</span>
+                                </th>
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody>
+                            {rows.map((ticket) => (
+                                <tr key={ticket.id}>
+                                    <td>
+                                        <button
+                                            className={styles.code}
+                                            onClick={() => openTicket(ticket.id)}
+                                            aria-label={"Abrir ticket " + (ticket.code || ticket.id)}
+                                        >
+                                            {ticket.code || "#" + ticket.id}
+                                        </button>
+                                    </td>
+                                    <td>
+                                        <button
+                                            className={styles.subject}
+                                            onClick={() => openTicket(ticket.id)}
+                                            aria-label={"Ver detalle de " + ticket.title}
+                                        >
+                                            {ticket.title}
+                                        </button>
+                                    </td>
+                                    <td>
+                                        {ticket.user.name}
+                                        {ticket.user.department && <small>{ticket.user.department}</small>}
+                                    </td>
+                                    <td>
+                                        <TicketStateChip
+                                            label={ticket.status.label}
+                                            state={ticket.status.state}
+                                        />
+                                    </td>
+                                    <td>
+                                        {role === "ADMINISTRADOR" && onAssign ? (
+                                            <AssignedChip
+                                                assigned={!!ticket.assignedTo}
+                                                userName={ticket.assignedTo?.name}
+                                                avatarSrc={ticket.assignedTo?.avatarSrc}
+                                                avatarInitials={ticket.assignedTo?.initials}
+                                                onClick={() => {
+                                                    if (!isAssigning) handleAssignClick(ticket.id);
+                                                }}
+                                            />
+                                        ) : (
+                                            ticket.assignedTo?.name || "Sin asignar"
+                                        )}
+                                    </td>
+                                    <td className={styles.date}>{ticket.date}</td>
+                                    <td>
+                                        {onDelete &&
+                                            (role === "ADMINISTRADOR" ||
+                                                (role === "USUARIO" && !ticket.assignedTo)) &&
+                                            !["cancelado", "completado", "resuelto"].includes(
+                                                ticket.status.state,
+                                            ) && (
+                                                <button
+                                                    className={styles.cancel}
+                                                    aria-label={"Cancelar ticket " + ticket.title}
+                                                    disabled={!!pendingCancellation || isAssigning}
+                                                    onClick={() => handleDeleteClick(ticket.id)}
+                                                >
+                                                    Cancelar
+                                                </button>
+                                            )}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
             {!loading && !rows.length && (
                 <div className={styles.empty}>
                     <strong>{tickets.length ? "No hay coincidencias" : "Todavía no hay tickets"}</strong>
@@ -353,22 +355,27 @@ export const TicketsTablePanel: React.FC<TicketsTablePanelProps> = ({
                     </p>
                 </div>
             )}
-            <footer className={styles.footer}>
-                <span>
-                    {filteredTickets.length} {filteredTickets.length === 1 ? "registro" : "registros"}
-                </span>
-                <nav aria-label="Paginación de tickets">
-                    <button disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>
-                        Anterior
-                    </button>
-                    <span aria-current="page">
-                        {currentPage + 1} de {pageCount}
+            {!firstLoad && (
+                <footer className={styles.footer}>
+                    <span>
+                        {filteredTickets.length} {filteredTickets.length === 1 ? "registro" : "registros"}
                     </span>
-                    <button disabled={currentPage >= pageCount - 1} onClick={() => setPage(currentPage + 1)}>
-                        Siguiente
-                    </button>
-                </nav>
-            </footer>
+                    <nav aria-label="Paginación de tickets">
+                        <button disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>
+                            Anterior
+                        </button>
+                        <span aria-current="page">
+                            {currentPage + 1} de {pageCount}
+                        </span>
+                        <button
+                            disabled={currentPage >= pageCount - 1}
+                            onClick={() => setPage(currentPage + 1)}
+                        >
+                            Siguiente
+                        </button>
+                    </nav>
+                </footer>
+            )}
             <ModalContent
                 isOpen={isDeleteModalOpen}
                 onClose={handleCancelDelete}

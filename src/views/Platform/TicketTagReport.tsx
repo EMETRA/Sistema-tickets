@@ -15,6 +15,7 @@ import {
 } from "@/platform/ticket-reports";
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
 import local from "./TicketTagReport.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 export function TicketTagReport() {
     const [selection, setSelection] = useState<TicketReportSelection>({
@@ -154,11 +155,7 @@ export function TicketTagReport() {
                     Actualizar
                 </Button>
             </div>
-            {loading && (
-                <p role="status" className={mx.caption}>
-                    Consultando tickets resueltos…
-                </p>
-            )}
+            {loading && <Skeleton variant="table" rows={6} label="Consultando tickets resueltos…" />}
             {error && (
                 <div role="alert" className={styles.error}>
                     <p>

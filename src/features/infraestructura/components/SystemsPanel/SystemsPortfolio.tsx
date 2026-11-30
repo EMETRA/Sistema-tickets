@@ -18,6 +18,7 @@ import { SystemDossier } from "./SystemDossier";
 import common from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
 import tiles from "../AssetsPanel/AssetsPanel.module.scss";
 import styles from "./SystemsPanel.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 const HEALTH: Record<string, string> = { ok: "Operativo", warn: "Revisar", down: "Sin datos" };
 const shortAgo = (days: number | null) =>
@@ -40,7 +41,7 @@ export function SystemsPortfolio({ onShowRecords }: { onShowRecords: () => void 
                 {error}
             </p>
         );
-    if (!data) return <p className={common.muted}>Consultando el portafolio de sistemas…</p>;
+    if (!data) return <Skeleton variant="cards" rows={4} label="Consultando el portafolio de sistemas…" />;
 
     const openIncidents = data.incidents.filter(isOpenIncident);
     const severe = openIncidents.filter((i) => (SEVERITY[String(i.datos.severidad)]?.[2] || 0) >= 3);

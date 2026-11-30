@@ -9,6 +9,7 @@ import {
 } from "@/features/registros/components/ResourceWorkspace/InventoryPicker";
 import common from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
 import styles from "./AssetsPanel.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 type Result = { items: InventoryItem[]; hayMas: boolean; message?: string };
 const ICONS: Record<string, string> = {
@@ -287,7 +288,7 @@ export function AssetInventory({
                     )}
                 </>
             )}
-            {busy && !result && <p className={styles.emptyList}>Consultando Activos Fijos…</p>}
+            {busy && !result && <Skeleton variant="table" rows={6} label="Consultando Activos Fijos…" />}
         </section>
     );
 }

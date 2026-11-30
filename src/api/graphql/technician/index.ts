@@ -10,7 +10,6 @@ export {
 } from "./technicianLastTickets";
 export { GET_TECHNICIAN_STATS_QUERY, type GetTechnicianStatsResponse } from "./technicianStats";
 export { GET_MY_ACTIVITY_QUERY, type GetMyActivityResponse } from "./myActivity";
-export { GET_ANNUAL_REPORT_QUERY, type GetAnnualReportResponse } from "./annualReport";
 
 // Types
 export type {

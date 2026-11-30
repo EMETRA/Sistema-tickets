@@ -25,6 +25,7 @@ import { RecordDetail } from "@/features/registros/components/ResourceWorkspace/
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
 import calendar from "./CalendarWorkspace.module.scss";
 import { CalendarRail } from "@/features/calendario/components/CalendarRail";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 type Scope = "EQUIPO" | "EMPRESA" | "PRIVADA";
 const scopeNames = {
@@ -259,11 +260,7 @@ export function CalendarWorkspace() {
                             </button>
                         </p>
                     )}
-                    {loading && (
-                        <p role="status" className={calendar.status}>
-                            Consultando actividades…
-                        </p>
-                    )}
+                    {loading && <Skeleton variant="block" label="Consultando actividades…" />}
                     {view === "week" && (
                         <WeeklyCalendar
                             days={days}

@@ -1,6 +1,4 @@
 "use client";
-import { StateNotice } from "@/components/client/molecules/StateNotice";
-import { Button } from "@/components/client/atoms/Button";
 import { useSyncExternalStore } from "react";
 import { useAuthStore } from "@/store/useAuthStore";
 import styles from "./Home.module.scss";
@@ -30,32 +28,5 @@ export function HomeHeading({ description }: { description: string }) {
             </div>
             {date && <span className={styles.date}>{date}</span>}
         </header>
-    );
-}
-
-export function HomeState({
-    loading,
-    message,
-    onRetry,
-    retryLabel = "Reintentar",
-}: {
-    loading?: boolean;
-    message: string;
-    onRetry?: () => void;
-    retryLabel?: string;
-}) {
-    if (!loading)
-        return (
-            <StateNotice
-                tone="error"
-                title={message}
-                helpTopic="inicio"
-                actions={onRetry ? <Button onClick={onRetry}>{retryLabel}</Button> : undefined}
-            />
-        );
-    return (
-        <div className={styles.state} role="status">
-            <p>{message}</p>
-        </div>
     );
 }

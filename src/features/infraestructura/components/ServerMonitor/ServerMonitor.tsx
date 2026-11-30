@@ -19,6 +19,7 @@ import {
 import { displayDate } from "@/helpers/displayDate";
 import common from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
 import styles from "./ServerMonitor.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 function Metric({
     label,
@@ -158,11 +159,7 @@ export function ServerMonitor({
                     {error} {snapshot && "Se conserva la última observación; no confirma el estado actual."}
                 </div>
             )}
-            {loading && (
-                <p role="status" className={common.muted}>
-                    Consultando observaciones…
-                </p>
-            )}
+            {loading && <Skeleton variant="block" label="Consultando observaciones…" />}
             {stale && (
                 <p role="status" className={styles.notice}>
                     El observador lleva más tiempo del permitido sin reportar. Estas mediciones no confirman

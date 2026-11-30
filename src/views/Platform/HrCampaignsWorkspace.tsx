@@ -22,6 +22,7 @@ import { HrDeliveryHistory } from "./HrDeliveryHistory";
 import { HrSubmission, hrError } from "./HrProfileWorkspace";
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
 import local from "./HrWorkspace.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 type List = { items: HrCampaign[]; offset: number; hayMas: boolean };
 export function HrCampaignsWorkspace() {
     const { data: platform } = usePlatform(),
@@ -517,7 +518,7 @@ export function HrCampaignsWorkspace() {
             </PopOver>
             <section className={styles.card} aria-label="Campañas publicadas">
                 <h3>Campañas publicadas</h3>
-                {!list && !error && <p role="status">Consultando campañas…</p>}
+                {!list && !error && <Skeleton variant="table" rows={4} label="Consultando campañas…" />}
                 {list && !list.items.length && <p>Aún no se han publicado campañas.</p>}
                 {list?.items.map((c) => (
                     <article className={local.campaign} key={c.id}>

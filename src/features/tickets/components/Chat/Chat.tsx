@@ -13,6 +13,7 @@ import { ChatProps } from "./types";
 import { useGetTicketMessages } from "@/api/hooks";
 import { useSendTicketMessage } from "@/api/hooks";
 import { useAuthStore } from "@/store/useAuthStore";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 const Chat: React.FC<ChatProps> = ({ ticketId, classname, onOpenFile }) => {
     const [viewedFile, setViewedFile] = useState<ViewedFile | null>(null);
@@ -69,7 +70,7 @@ const Chat: React.FC<ChatProps> = ({ ticketId, classname, onOpenFile }) => {
             )}
             <div className={styles.messagesContainer} ref={messagesContainerRef}>
                 {isTicketMessagesLoading ? (
-                    <p>Cargando mensajes...</p>
+                    <Skeleton variant="list" rows={3} label="Cargando mensajes…" />
                 ) : ticketMessages.length === 0 ? (
                     !messagesError && (
                         <p className={styles.empty}>Todavía no hay comentarios en este ticket.</p>

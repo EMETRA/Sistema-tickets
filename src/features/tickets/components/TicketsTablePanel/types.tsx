@@ -1,14 +1,11 @@
-import { Member } from "@/components/client/molecules/MemberSelect/types";
 import { ChipState } from "@/components/client/atoms/TicketStateChip/types";
 
-/**
- * Información de un usuario en el sistema
- * Extiende Member agregando el departamento
- */
-export interface User extends Member {
-    /**
-     * Departamento o área del usuario
-     */
+/** Persona relacionada con un ticket (creador o responsable). */
+export interface User {
+    id: string | number;
+    name: string;
+    avatarSrc?: string;
+    initials?: string;
     department?: string;
 }
 

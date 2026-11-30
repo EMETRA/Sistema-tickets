@@ -11,6 +11,7 @@ import { RecordEditor } from "./RecordEditor";
 import { displayDate } from "@/helpers/displayDate";
 import { RecordDetail } from "./RecordDetail";
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 // Filtros rápidos por estado (el API acepta ?estado=).
 const STATE_FILTERS: Record<string, [string, string][]> = {
     solicitudes: [
@@ -195,7 +196,7 @@ export function ResourceWorkspace({
                         </button>
                     </div>
                 ) : loading && def.actions.LEER ? (
-                    <p role="status">Cargando registros…</p>
+                    <Skeleton variant="table" rows={6} label="Cargando registros…" />
                 ) : def.actions.LEER ? (
                     <>
                         <div className={styles.tableRegion}>

@@ -4,7 +4,6 @@
 
 // Queries
 export { GET_REPORTE_ANULADOS_TIPOS_QUERY } from "./getReporteAnuladosTipos";
-export { GET_REPORTE_ANULADOS_RESULTADOS_QUERY } from "./getReporteAnuladosResultados";
 export { GET_REPORTE_ANULADOS_EXCEL_QUERY } from "./getReporteAnuladosExcel";
 
 // Types

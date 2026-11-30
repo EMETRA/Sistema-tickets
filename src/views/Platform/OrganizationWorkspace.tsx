@@ -8,6 +8,7 @@ import { OrganizationSync } from "./OrganizationSync";
 import { WorkspaceNavigation, useWorkspaceTab, type WorkspaceTab } from "./WorkspaceNavigation";
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
 import { PeopleDirectoryView, TeamsBoard } from "@/features/personas/components/PeoplePanel";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 function PeopleDirectory() {
     const query = usePlatformQuery<{ personal: OrganizationPerson[] }>("/organization/people");
     const people = query.data?.personal ?? null;
@@ -19,9 +20,7 @@ function PeopleDirectory() {
     ) : people ? (
         <PeopleDirectoryView people={people} onRefresh={() => void query.refetch()} />
     ) : (
-        <p role="status" className={styles.muted}>
-            Consultando el personal de RRHH…
-        </p>
+        <Skeleton variant="cards" rows={6} label="Consultando el personal de RRHH…" />
     );
 }
 function Responsibilities() {

@@ -4,6 +4,7 @@ import { queryErrorMessage, usePlatformQuery } from "@/platform/query";
 import { Button } from "@/components/client/atoms/Button";
 import { PlatformError } from "@/platform/client";
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 export type InventoryItem = {
     referencia: string;
     numeroInventario: string;
@@ -174,7 +175,7 @@ export function InventoryCatalog({
                     </Button>
                 </FilterContainer>
             )}
-            {busy && <p role="status">Consultando Activos Fijos…</p>}
+            {busy && <Skeleton variant="table" rows={4} label="Consultando Activos Fijos…" />}
             {error && (
                 <p role="alert" className={styles.error}>
                     {error}

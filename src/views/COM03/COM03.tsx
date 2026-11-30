@@ -3,13 +3,13 @@
 import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useGetPermisosNoticias } from "@/api/hooks";
-import { Text } from "@/components/client/atoms/Text";
 import { Title } from "@/components/client/atoms/Title";
 import { NewsResultCard } from "@/features/comunicacion/components/NewsResultCard";
 import NewsListView from "./NewsListView/NewsListView";
 import NewsFormView from "./NewsFormView/NewsFormView";
 import { permisosParaUI } from "./utils/permisos";
 import styles from "./COM03.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 /**
  * Pantallas sin permiso. TODO [COM03-FLUJO]: textos y diseño propuestos (no están en el Figma).
@@ -61,9 +61,7 @@ function COM03Content() {
     if (loadingPermisos) {
         return (
             <div className={styles.content}>
-                <Text variant="caption" className={styles.status}>
-                    Cargando noticias...
-                </Text>
+                <Skeleton variant="table" rows={5} label="Cargando noticias…" />
             </div>
         );
     }

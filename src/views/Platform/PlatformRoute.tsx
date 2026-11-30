@@ -17,14 +17,10 @@ import { MonitoringWorkspace } from "./MonitoringWorkspace";
 import { AuditWorkspace } from "./AuditWorkspace";
 import { AccessNavigation } from "@/components/client/molecules/AccessNavigation/AccessNavigation";
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 export function PlatformRoute({ section }: { section: string }) {
     const { data, loading, error, disabled, refresh } = usePlatform();
-    if (loading && !data)
-        return (
-            <p role="status" className={styles.card}>
-                Cargando tu espacio de trabajo…
-            </p>
-        );
+    if (loading && !data) return <Skeleton variant="detail" label="Cargando tu espacio de trabajo…" />;
     if (disabled)
         return (
             <section className={styles.card}>
@@ -53,7 +49,9 @@ export function PlatformRoute({ section }: { section: string }) {
     switch (section) {
         case "organizacion":
             return (
-                <Suspense fallback={<p role="status">Cargando personal y equipos…</p>}>
+                <Suspense
+                    fallback={<Skeleton variant="cards" rows={6} label="Cargando personal y equipos…" />}
+                >
                     <OrganizationWorkspace />
                 </Suspense>
             );
@@ -67,25 +65,19 @@ export function PlatformRoute({ section }: { section: string }) {
             return <AssignmentsWorkspace />;
         case "inventario":
             return (
-                <Suspense fallback={<p role="status">Cargando activos…</p>}>
+                <Suspense fallback={<Skeleton variant="table" rows={6} label="Cargando activos…" />}>
                     <AssetsWorkspace />
                 </Suspense>
             );
         case "red":
             return (
-                <Suspense fallback={<p role="status">Cargando red…</p>}>
+                <Suspense fallback={<Skeleton variant="table" rows={6} label="Cargando red…" />}>
                     <NetworkWorkspace />
                 </Suspense>
             );
         case "accesos":
             return (
-                <Suspense
-                    fallback={
-                        <p role="status" className={styles.card}>
-                            Consultando los accesos…
-                        </p>
-                    }
-                >
+                <Suspense fallback={<Skeleton variant="table" rows={6} label="Consultando los accesos…" />}>
                     <AccessWorkspace />
                 </Suspense>
             );

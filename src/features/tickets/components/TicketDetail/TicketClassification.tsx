@@ -7,6 +7,7 @@ import { platformCommand, PlatformError } from "@/platform/client";
 import { AdministrativeChangeCancelled } from "@/api/administrative-confirmation";
 import { TagInput } from "@/components/client/molecules/TagInput/TagInput";
 import styles from "./TicketClassification.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 type Tag = { id: string; nombre: string; color?: string | null };
 export function TicketClassification({
     ticketId,
@@ -229,7 +230,7 @@ export function TicketClassification({
                     )}
                 </div>
             )}
-            {loading && <p role="status">Consultando clasificación…</p>}
+            {loading && <Skeleton variant="lines" rows={2} label="Consultando clasificación…" />}
             {!loading && error && !applied && (
                 <div role="alert">
                     <p>{error}</p>

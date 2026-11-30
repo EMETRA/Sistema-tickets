@@ -5,6 +5,7 @@ import { platformFetch } from "@/platform/client";
 import type { CctPage, CctRow } from "@/platform/cct";
 import { CctPager, CctTable, cctError } from "./CctParts";
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 export function CctAgentAssignments({ agente }: { agente: CctRow }) {
     const [data, setData] = useState<CctPage | null>(null),
         [busy, setBusy] = useState(false),
@@ -49,7 +50,7 @@ export function CctAgentAssignments({ agente }: { agente: CctRow }) {
                 <p>Falta el tipo del agente en el catálogo para enlazar sus talonarios con certeza.</p>
             ) : (
                 <>
-                    {busy && <p role="status">Consultando talonarios…</p>}
+                    {busy && <Skeleton variant="table" rows={4} label="Consultando talonarios…" />}
                     {error && (
                         <div role="alert" className={styles.error}>
                             {error}

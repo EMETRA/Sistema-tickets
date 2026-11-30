@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getGraphqlEndpoint } from "@/api/config/env";
+import { getGraphqlEndpoint, GRAPHQL_PROXY_TIMEOUT_MS } from "@/api/config/env";
 import { queuePanelIncident } from "@/observability/server-incidents";
 
 export const runtime = "nodejs";
@@ -28,7 +28,6 @@ export async function POST(request: NextRequest) {
     try {
         const endpoint = getGraphqlEndpoint();
         if (endpoint === request.url) throw new Error("GRAPHQL_ENDPOINT apunta al propio proxy");
-        const timeout = Number(process.env.GRAPHQL_PROXY_TIMEOUT_MS || 60000);
         const response = await fetch(endpoint, {
             method: "POST",
             headers,
@@ -36,7 +35,7 @@ export async function POST(request: NextRequest) {
             duplex: "half",
             cache: "no-store",
             redirect: "error",
-            signal: AbortSignal.timeout(Number.isFinite(timeout) && timeout > 0 ? timeout : 60000),
+            signal: AbortSignal.timeout(GRAPHQL_PROXY_TIMEOUT_MS),
         } as RequestInit & { duplex: "half" });
         if (response.status >= 500) {
             const body = await response

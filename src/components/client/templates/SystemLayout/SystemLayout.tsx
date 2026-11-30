@@ -34,6 +34,7 @@ import { AdministrativeConfirmation } from "../../organisms/AdministrativeConfir
 import { useWorkspaceView } from "@/platform/presentation-context";
 import { WORKSPACE_VIEWS, workspaceViewNavigation } from "@/platform/presentation";
 import { WorkspaceViewSwitcher } from "../../organisms/WorkspaceViewSwitcher/WorkspaceViewSwitcher";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 export const SystemLayout = ({ children, className }: { children: React.ReactNode; className?: string }) => {
     const pathname = usePathname();
@@ -284,11 +285,7 @@ export const SystemLayout = ({ children, className }: { children: React.ReactNod
         (!appId || (!catalogLoading && canAccessAppPath(pathname ?? "/home", catalog)));
 
     if (!isHydrated || (appId && catalogLoading)) {
-        return (
-            <div className={styles.loading} role="status">
-                Cargando tu espacio de trabajo…
-            </div>
-        );
+        return <Skeleton variant="detail" label="Cargando tu espacio de trabajo…" />;
     }
 
     if (token && appId && catalogError && canAccessPath(currentRole, pathname ?? "/home")) {

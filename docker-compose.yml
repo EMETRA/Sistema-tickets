@@ -1,4 +1,6 @@
 # Compose 2.24 o posterior. El perfil qa se dirige al servicio panel.
+# Variables: un solo .env (ver .env.example). .env.tickets se sigue leyendo si existe,
+# para no romper despliegues anteriores; pnpm entorno:check avisa para unirlo a .env.
 x-entorno-panel: &entorno-panel
   - path: .env
     required: false
@@ -6,11 +8,14 @@ x-entorno-panel: &entorno-panel
     required: false
 
 services:
+  # Nombres fijos para los comandos: docker logs sistema-tickets-web (producción) o
+  # docker logs panel-vivi-qa (perfil qa). Las imágenes: sistema-tickets:prod / :qa.
   sistema-tickets-web:
     container_name: sistema-tickets-web
     build:
       context: .
       dockerfile: Dockerfile
+    image: sistema-tickets:prod
     restart: "no"
     ports:
       - "${APP_PORT:-3000}:${APP_PORT:-3000}"
@@ -31,7 +36,8 @@ services:
     env_file: *entorno-panel
     environment:
       NODE_ENV: production
-      GRAPHQL_ENDPOINT: "${QA_GRAPHQL_ENDPOINT:-http://api-tickets-vivi-qa:3003/graphql}"
+      # GRAPHQL_ENDPOINT llega desde .env (QA_GRAPHQL_ENDPOINT queda solo por compatibilidad).
+      GRAPHQL_ENDPOINT: "${GRAPHQL_ENDPOINT:-${QA_GRAPHQL_ENDPOINT:-http://api-tickets-vivi-qa:3003/graphql}}"
       APP_PORT: "3000"
     restart: unless-stopped
     init: true

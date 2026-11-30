@@ -1,0 +1,117 @@
+// Marcador de carga con el color del tema; el brillo se apaga con «reducir animaciones».
+.skeleton {
+  --sk-base: var(--tickets-neutral-soft);
+  --sk-shine: color-mix(in srgb, var(--tickets-surface) 70%, var(--tickets-neutral-soft));
+  width: 100%;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.shape {
+  display: grid;
+  gap: 10px;
+}
+
+%pieza {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--sk-base) 25%, var(--sk-shine) 50%, var(--sk-base) 75%);
+  background-size: 200% 100%;
+  animation: brillo 1.4s ease-in-out infinite;
+}
+
+.line {
+  @extend %pieza;
+  height: 12px;
+  &:last-child:not(:first-child) {
+    width: 60%;
+  }
+}
+
+.title {
+  @extend %pieza;
+  height: 22px;
+  width: 45%;
+}
+
+.block {
+  @extend %pieza;
+  height: 160px;
+  border-radius: var(--tickets-radius, 12px);
+}
+
+.tableHead {
+  @extend %pieza;
+  height: 32px;
+}
+
+.tableRow {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr 1fr;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--tickets-divider);
+  > span {
+    @extend %pieza;
+    height: 14px;
+  }
+}
+
+[data-variant="cards"] .shape {
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 14px;
+}
+
+.card {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--tickets-border);
+  border-radius: var(--tickets-radius, 12px);
+  background: var(--tickets-surface);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.avatar {
+  @extend %pieza;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+.text {
+  display: grid;
+  flex: 1;
+  gap: 8px;
+}
+
+@keyframes brillo {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  %pieza {
+    animation: none;
+  }
+}
+:global(:root[data-motion="reduce"]) %pieza {
+  animation: none;
+}

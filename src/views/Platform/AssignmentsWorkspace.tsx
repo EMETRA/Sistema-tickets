@@ -12,6 +12,7 @@ import type { PageResult } from "@/platform/types";
 import { displayDate } from "@/helpers/displayDate";
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
 import queue from "./QueueSummary.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 type Ticket = {
     id: number;
     codigo: string;
@@ -266,9 +267,7 @@ export function AssignmentsWorkspace() {
                     </section>
                 )}
                 {loading ? (
-                    <p role="status" className={styles.muted}>
-                        Consultando la bandeja…
-                    </p>
+                    <Skeleton variant="table" rows={6} label="Consultando la bandeja…" />
                 ) : (
                     <div className={styles.tableRegion}>
                         <table className={styles.table}>

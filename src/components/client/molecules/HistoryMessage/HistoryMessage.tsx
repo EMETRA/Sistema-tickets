@@ -10,6 +10,7 @@ import { useGetTicketHistory } from "@/api/hooks";
 import styles from "./HistoryMessage.module.scss";
 import { HistoryMessageProps } from "./types";
 import type { TicketHistorial } from "@/api/graphql";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 const HistoryMessage: React.FC<HistoryMessageProps> = ({
     ticketId,
@@ -157,7 +158,7 @@ const HistoryMessage: React.FC<HistoryMessageProps> = ({
                         No se pudo consultar el historial. Reintenta la consulta.
                     </p>
                 )}
-                {isHistoryLoading && <p role="status">Cargando historial…</p>}
+                {isHistoryLoading && <Skeleton variant="list" rows={3} label="Cargando historial…" />}
                 <div className={styles.tableRegion}>
                     <table>
                         <thead>
@@ -206,7 +207,7 @@ const HistoryMessage: React.FC<HistoryMessageProps> = ({
         <div className={`${styles.HistoryMessage} ${className}`}>
             <Title>Historial</Title>
             {isHistoryLoading ? (
-                <p>Cargando historial...</p>
+                <Skeleton variant="list" rows={3} label="Cargando historial…" />
             ) : historyItems.length === 0 ? (
                 <p>No hay historial disponible para este ticket.</p>
             ) : (

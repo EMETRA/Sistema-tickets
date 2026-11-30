@@ -7,7 +7,7 @@ import { Input } from "../../components/client/atoms/Input";
 import { Button } from "../../components/client/atoms/Button";
 import { Text } from "../../components/client/atoms/Text";
 
-import { PopUp } from "@/components/client/molecules/PopUp";
+import { ModalContent } from "@/components/client/molecules/ModalContent";
 
 import { useGetVisaNominaExportExcel } from "@/api/hooks";
 
@@ -169,12 +169,12 @@ const MOD04: React.FC = () => {
                     Dirección de Informática · Municipalidad de Guatemala
                 </Text>
             </div>
-            <PopUp
+            <ModalContent
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 title="Excel generado correctamente"
                 description="El excel ha sido generado correctamente"
-                variant="success"
+                tone="success"
             />
         </div>
     );

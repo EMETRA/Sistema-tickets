@@ -1,5 +1,8 @@
 # Sistema Tickets
-Aplicacion web para gestion de tickets
+Panel institucional de EMETRA: mesa de servicio (tickets), aplicaciones institucionales y herramientas de Informática y RRHH.
+
+**¿Primera vez en el proyecto?** Empieza por [CONTRIBUTING.md](CONTRIBUTING.md): cómo levantarlo en
+minutos con el laboratorio, dónde va cada cosa y qué revisar antes de un PR.
 
 ## Requisitos
 

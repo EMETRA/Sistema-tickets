@@ -4,12 +4,12 @@ El laboratorio ejecuta el **Panel real** contra un **API simulado local** con da
 
 ## Iniciar en tu Mac
 
-Usar Node 24 y pnpm 8.15.0, como el proyecto. Con conexión a Internet, actualizar la rama e instalar las dependencias una vez:
+Usar Node 20 (`.nvmrc`) y pnpm 8.15.0, como el proyecto. Con conexión a Internet, actualizar la rama e instalar las dependencias una vez:
 
 ```bash
 cd Sistema-tickets
 git fetch origin
-git switch feat/redisenar_sistema_tickets
+git switch Dev
 git pull --ff-only
 pnpm install --frozen-lockfile
 pnpm laboratorio

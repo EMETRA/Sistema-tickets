@@ -10,7 +10,6 @@ const cases = [
   ['MOD07/manualesDisponibles', '', 'manualesDisponibles', [{ id: 1, titulo: 'Manual ficticio' }]],
   ['MOD08/reporteAnuladosTipos', '', 'reporteAnuladosTipos', [{ codigo: 'RECIBOS_PAGO', etiqueta: 'Recibos' }]],
   ['MOD08/reporteAnuladosExcel', '?tipoReporte=RECIBOS_PAGO&fechaInicio=2026-11-01&fechaFin=2026-11-09', 'reporteAnuladosExportExcel', { filename: 'ejemplo.xls', mimeType: 'application/vnd.ms-excel', contentBase64: 'ZGF0b3M=' }],
-  ['MOD08/reporteAnuladosResultados', '?tipoReporte=RECIBOS_PAGO&fechaInicio=2026-11-01&fechaFin=2026-11-09', 'reporteAnuladosResultados', { total: 0, filas: [] }],
   ['MOD06/empresas', '', 'funcionesPorUsuarioEmpresas', [{ empresa: '97', nombre: 'Empresa ficticia' }]],
   ['MOD05/reporteRhEstatusOpciones', '', 'reporteRhEstatusOpciones', [{ codigo: 'ACTIVO', etiqueta: 'Activo' }]],
 ];

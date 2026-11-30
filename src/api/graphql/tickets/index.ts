@@ -10,15 +10,11 @@ export { GET_TICKETS_BY_USER_ID_QUERY } from "./getTicketsByUserId";
 // ========================================
 export { GET_TICKET_HISTORY_QUERY } from "./ticketHistory";
 export { GET_TICKET_ATTACHMENTS_QUERY } from "./ticketAttachments";
-export { GET_TICKET_TAGS_QUERY } from "./ticketTags";
 export { GET_TICKET_MESSAGES_QUERY } from "./ticketMessages";
 
 // ========================================
 // QUERIES - Catálogos (Categories, Priorities, Statuses, Tags)
 // ========================================
-export { GET_TICKET_CATEGORIES_QUERY } from "./ticketCategories";
-export { GET_TICKET_PRIORITIES_QUERY } from "./ticketPriorities";
-export { GET_TICKET_STATUSES_QUERY } from "./ticketStatuses";
 export { GET_TICKET_TAG_CATALOG_QUERY } from "./ticketTagCatalog";
 
 // ========================================
@@ -64,7 +60,3 @@ export type {
 // ========================================
 export { CREATE_TICKET_MUTATION } from "./createTicket";
 export { UPDATE_TICKET_MUTATION } from "./updateTicket";
-export { DELETE_TICKET_MUTATION } from "./deleteTicket";
-export { ADD_TAG_TO_TICKET_MUTATION } from "./addTagToTicket";
-export { CREATE_TICKET_TAG_MUTATION } from "./createTicketTag";
-export { REMOVE_TAG_FROM_TICKET_MUTATION } from "./removeTagFromTicket";

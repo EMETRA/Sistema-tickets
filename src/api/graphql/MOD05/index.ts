@@ -4,7 +4,6 @@
 
 export { GET_REPORTE_RH_CAMPOS_DISPONIBLES_QUERY } from "./getReporteRhCamposDisponibles";
 export { GET_REPORTE_RH_ESTATUS_OPCIONES_QUERY } from "./getReporteRhEstatusOpciones";
-export { GET_REPORTE_RH_RESULTADOS_QUERY } from "./getReporteRhResultados";
 export { GET_REPORTE_RH_EXPORT_EXCEL_QUERY } from "./getReporteRhExportExcel";
 
 export type {

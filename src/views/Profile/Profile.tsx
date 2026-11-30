@@ -9,9 +9,11 @@ import { MetricCard } from "@/components/client/molecules/MetricCard/MetricCard"
 import { useGetUserById } from "@/api/hooks/useGetUserById";
 import { useGetTicketsByUserId } from "@/api/hooks/useGetTicketsByUserId";
 import { useAuthStore } from "@/store/useAuthStore";
-import { HomeState } from "../Home/HomeHeading";
 import { InventoryCatalog } from "@/features/registros/components/ResourceWorkspace/InventoryPicker";
 import styles from "./Profile.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
+import { StateNotice } from "@/components/client/molecules/StateNotice";
+import { Button } from "@/components/client/atoms/Button";
 
 function ColleagueProfile({ userId }: { userId?: string }) {
     const { data: platform } = usePlatform();
@@ -28,9 +30,16 @@ function ColleagueProfile({ userId }: { userId?: string }) {
         }),
         [tickets.data],
     );
-    if (loading) return <HomeState loading message="Cargando el perfil…" />;
+    if (loading) return <Skeleton variant="detail" label="Cargando el perfil…" />;
     if (error || !user)
-        return <HomeState message="No se pudo cargar el perfil." onRetry={() => void refetch()} />;
+        return (
+            <StateNotice
+                tone="error"
+                title="No se pudo cargar el perfil."
+                helpTopic="inicio"
+                actions={<Button onClick={() => void refetch()}>Reintentar</Button>}
+            />
+        );
     return (
         <div className={styles.container}>
             <Link
@@ -79,11 +88,15 @@ function ColleagueProfile({ userId }: { userId?: string }) {
                             <h2>Solicitudes registradas</h2>
                             <p>Tickets creados por este colaborador.</p>
                             {tickets.loading ? (
-                                <HomeState loading message="Consultando solicitudes…" />
+                                <Skeleton variant="cards" rows={3} label="Consultando solicitudes…" />
                             ) : tickets.error ? (
-                                <HomeState
-                                    message="No se pudo consultar el reporte de solicitudes."
-                                    onRetry={() => void tickets.refetch()}
+                                <StateNotice
+                                    tone="error"
+                                    title="No se pudo consultar el reporte de solicitudes."
+                                    helpTopic="inicio"
+                                    actions={
+                                        <Button onClick={() => void tickets.refetch()}>Reintentar</Button>
+                                    }
                                 />
                             ) : (
                                 <div className={styles.metrics}>

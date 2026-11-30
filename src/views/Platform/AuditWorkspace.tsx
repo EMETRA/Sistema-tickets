@@ -7,6 +7,7 @@ import { Button } from "@/components/client/atoms/Button";
 import type { PageResult } from "@/platform/types";
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
 import { AuditFeed } from "./AuditFeed";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 type Audit = {
     id: string;
     actor: string;
@@ -76,7 +77,7 @@ export function AuditWorkspace() {
                     {error}
                 </p>
             ) : loading ? (
-                <p role="status">Consultando trazabilidad…</p>
+                <Skeleton variant="table" rows={8} label="Consultando trazabilidad…" />
             ) : (
                 <AuditFeed items={result.items} />
             )}

@@ -8,6 +8,7 @@ import { platformFetch } from "@/platform/client";
 import { usagePercent, uptime, type ServerSnapshot } from "@/platform/monitoring";
 import type { PageResult, PlatformRecord } from "@/platform/types";
 import styles from "./ServerFleet.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 type Server = { record: PlatformRecord; snapshot: ServerSnapshot | null };
 export type ServerHealth = "ok" | "warn" | "down";
@@ -76,7 +77,7 @@ export function ServerFleet({
                 </p>
             )}
             <div className={styles.grid}>
-                {servers === null && <p className={styles.muted}>Consultando servidores…</p>}
+                {servers === null && <Skeleton variant="cards" rows={3} label="Consultando servidores…" />}
                 {servers?.length === 0 && <p className={styles.muted}>No hay servidores registrados.</p>}
                 {servers?.map(({ record, snapshot }) => {
                     const m = snapshot?.metricas;

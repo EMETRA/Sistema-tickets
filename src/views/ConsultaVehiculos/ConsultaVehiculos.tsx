@@ -9,6 +9,7 @@ import { ErrorHandler } from "@/api/graphql/errors";
 import type { TipoUsoVehiculo, VehiculoMuni } from "@/api/graphql/apps/types";
 import { USO_VEHICULO_OPTIONS } from "./types";
 import styles from "./ConsultaVehiculos.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 const vehicle = [
     { key: "marca", label: "Marca" },
@@ -119,7 +120,7 @@ export default function ConsultaVehiculos() {
                 >
                     <h3>{result ? "Resultado de la consulta" : "Información del vehículo"}</h3>
                     {loading ? (
-                        <p role="status">Consultando SAT…</p>
+                        <Skeleton variant="detail" label="Consultando SAT…" />
                     ) : hasData ? (
                         <>
                             <p className={styles.reference}>{consulted}</p>

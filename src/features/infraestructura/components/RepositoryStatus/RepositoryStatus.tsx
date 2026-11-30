@@ -5,6 +5,7 @@ import { Button } from "@/components/client/atoms/Button";
 import { PlatformField } from "@/components/client/molecules/PlatformField/PlatformField";
 import { displayDate } from "@/helpers/displayDate";
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 type Snapshot = {
     disponible: boolean;
@@ -96,7 +97,7 @@ export function RepositoryStatus({ initialId = "" }: { initialId?: string }) {
                     comprobaciones y sus pull requests.
                 </p>
             )}
-            {loading && <p role="status">Consultando el repositorio…</p>}
+            {loading && <Skeleton variant="lines" rows={3} label="Consultando el repositorio…" />}
             {error && (
                 <p className={styles.error} role="alert">
                     {error}

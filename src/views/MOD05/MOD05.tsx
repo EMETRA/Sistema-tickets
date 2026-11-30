@@ -18,6 +18,7 @@ import {
     useGetReporteRhCamposDisponibles,
     useGetReporteRhExportExcel,
 } from "@/api/hooks";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 const MOD05: React.FC = () => {
     const [status, setStatus] = useState<string>("");
@@ -170,7 +171,7 @@ const MOD05: React.FC = () => {
                         No se pudo cargar el catálogo de campos.
                     </Text>
                 )}
-                {loadingCampos && <Text>Cargando campos disponibles...</Text>}
+                {loadingCampos && <Skeleton variant="lines" rows={4} label="Cargando campos disponibles…" />}
                 <div className={styles.fieldsSelection}>
                     {camposDisponibles.map((campo) => (
                         <Checkbox

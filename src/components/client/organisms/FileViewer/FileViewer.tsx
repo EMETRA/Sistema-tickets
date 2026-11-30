@@ -6,6 +6,7 @@ import { Button } from "@/components/client/atoms/Button";
 import { platformFetch, PlatformError } from "@/platform/client";
 import styles from "./FileViewer.module.scss";
 import { OfficePreview, type OfficeDocument } from "./OfficePreview";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 export type ViewedFile = { id: string; name: string };
 type Preview = { url: string; mime: string; text?: string };
 function FilePreview({ preview, name, onError }: { preview: Preview; name: string; onError: () => void }) {
@@ -134,7 +135,7 @@ export function FileViewer({
                 aria-label="Vista previa del archivo"
                 aria-busy={loading || officeLoading}
             >
-                {loading && <p role="status">Cargando archivo…</p>}
+                {loading && <Skeleton variant="block" label="Cargando archivo…" />}
                 {!loading && error && (
                     <div role="alert">
                         <p>{error}</p>
@@ -144,7 +145,9 @@ export function FileViewer({
                         </Button>
                     </div>
                 )}
-                {!loading && !error && officeLoading && <p role="status">Preparando vista previa…</p>}
+                {!loading && !error && officeLoading && (
+                    <Skeleton variant="block" label="Preparando vista previa…" />
+                )}
                 {!loading && !error && officeError && (
                     <div role="alert">
                         <p>{officeError}</p>

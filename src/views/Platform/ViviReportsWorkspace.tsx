@@ -20,6 +20,7 @@ import {
 } from "@/platform/vivi-reports";
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
 import local from "./ViviReportsWorkspace.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 type Kind = "users" | "activity";
 const formatDate = (value: string) => {
@@ -403,7 +404,7 @@ export function ViviReportsWorkspace() {
                     </Button>
                 </div>
             )}
-            {busy && <p role="status">Consultando datos de VIVI…</p>}
+            {busy && <Skeleton variant="table" rows={6} label="Consultando datos de VIVI…" />}
             {result && (
                 <section aria-label="Resultados del reporte" aria-busy={busy} className={local.results}>
                     <div className={styles.metrics}>
@@ -636,7 +637,7 @@ export function ViviReportsWorkspace() {
                             Cerrar ficha
                         </Button>
                     </header>
-                    {detailBusy && <p role="status">Cargando ficha…</p>}
+                    {detailBusy && <Skeleton variant="detail" label="Cargando ficha…" />}
                     {detailError && (
                         <div role="alert">
                             <p>{detailError}</p>

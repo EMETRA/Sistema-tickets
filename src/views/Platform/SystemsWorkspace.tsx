@@ -10,6 +10,7 @@ import { ResourceWorkspace } from "@/features/registros/components/ResourceWorks
 import { displayDate } from "@/helpers/displayDate";
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
 import { SystemsPortfolio } from "@/features/infraestructura/components/SystemsPanel";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 type Objects = {
     owner: string;
     consultadoEn: string;
@@ -203,7 +204,7 @@ export function SystemsWorkspace() {
                             </label>
                         )}
                     </section>
-                    {loading && <p role="status">Consultando objetos de Oracle…</p>}
+                    {loading && <Skeleton variant="table" rows={6} label="Consultando objetos de Oracle…" />}
                     {error && (
                         <p className={styles.error} role="alert">
                             {error}

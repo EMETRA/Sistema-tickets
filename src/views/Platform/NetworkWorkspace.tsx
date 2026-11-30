@@ -21,6 +21,7 @@ import {
     portsUsed,
 } from "@/features/infraestructura/components/NetworkPanel/networkStyle";
 import type { PageResult } from "@/platform/types";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 type Graph = {
     dispositivos: PlatformRecord[];
     conexiones: PlatformRecord[];
@@ -294,7 +295,7 @@ export function NetworkWorkspace() {
                             {error}
                         </p>
                     )}
-                    {loading && <p role="status">Cargando conexiones…</p>}
+                    {loading && <Skeleton variant="table" rows={5} label="Cargando conexiones…" />}
                     {!site && (
                         <p className={styles.card}>
                             Selecciona una ubicación para ver sus dispositivos, puertos y conexiones. Si aún

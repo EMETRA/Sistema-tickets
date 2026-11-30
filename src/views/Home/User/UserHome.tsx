@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { AppsGrid } from "@/components/client/organisms/AppsGrid";
 import { MetricCard } from "@/components/client/molecules/MetricCard/MetricCard";
-import { HomeHeading, HomeState } from "../HomeHeading";
+import { HomeHeading } from "../HomeHeading";
 import { InfoPanel } from "@/components/client/organisms/InfoPanel";
 import { ReportTable } from "@/components/client/organisms/ReportTable";
 
@@ -16,6 +16,9 @@ import { useAuthStore } from "@/store/useAuthStore";
 
 import styles from "./UserHome.module.scss";
 import { useRouter } from "next/navigation";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
+import { StateNotice } from "@/components/client/molecules/StateNotice";
+import { Button } from "@/components/client/atoms/Button";
 
 const UserHome: React.FC = () => {
     const router = useRouter();
@@ -89,7 +92,7 @@ const UserHome: React.FC = () => {
         return (
             <div className={styles.mainContainer}>
                 <HomeHeading description="Tus aplicaciones y actividad reciente." />
-                <HomeState loading message="Cargando información..." />
+                <Skeleton variant="cards" rows={4} label="Cargando información…" />
             </div>
         );
     }
@@ -97,10 +100,11 @@ const UserHome: React.FC = () => {
     if (catalogError) {
         return (
             <div className={styles.mainContainer}>
-                <HomeState
-                    message="No fue posible cargar las aplicaciones."
-                    onRetry={() => void refetchCatalog()}
-                    retryLabel="Reintentar aplicaciones"
+                <StateNotice
+                    tone="error"
+                    title="No fue posible cargar las aplicaciones."
+                    helpTopic="inicio"
+                    actions={<Button onClick={() => void refetchCatalog()}>Reintentar aplicaciones</Button>}
                 />
             </div>
         );
@@ -131,7 +135,7 @@ const UserHome: React.FC = () => {
             <div className={styles.dashboardContainer}>
                 <div className={styles.eventsAndPerformanceContainer}>
                     {loadingMyActivity ? (
-                        <HomeState loading message="Cargando actividad reciente..." />
+                        <Skeleton variant="list" rows={3} label="Cargando actividad reciente…" />
                     ) : activityError ? (
                         <div role="alert" className={styles.errorPanel}>
                             <p>No se pudo cargar la actividad reciente.</p>
@@ -143,7 +147,7 @@ const UserHome: React.FC = () => {
                         <InfoPanel type="my-activity" items={eventItems} className={styles.infoPanel} />
                     )}
                     {loadingStats ? (
-                        <HomeState loading message="Cargando reporte de tickets..." />
+                        <Skeleton variant="lines" rows={3} label="Cargando reporte de tickets…" />
                     ) : statsError ? (
                         <div role="alert" className={styles.errorPanel}>
                             <p>No se pudo cargar el reporte de tickets.</p>

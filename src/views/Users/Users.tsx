@@ -6,6 +6,7 @@ import { UsersGrid } from "@/components/client/organisms/UsersGrid";
 import { UserCardProps } from "@/components/client/molecules/UserCard";
 import { useEffect, useState, useRef } from "react";
 import { useGetTeamMembers } from "@/api/hooks";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 const Users: React.FC = () => {
     const [cat, setCat] = useState("todos");
@@ -51,7 +52,7 @@ const Users: React.FC = () => {
     });
 
     if (isLoading) {
-        return <div className={style.mainContainer}>Cargando usuarios...</div>;
+        return <Skeleton variant="table" rows={6} label="Cargando usuarios…" />;
     }
 
     if (error) {

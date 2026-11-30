@@ -15,6 +15,7 @@ import {
 import { guatemalaDay } from "@/platform/dates";
 import type { PageResult, PlatformRecord } from "@/platform/types";
 import styles from "./CalendarRail.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 type Scope = "EQUIPO" | "EMPRESA" | "PRIVADA";
 type OpsEvent = {
@@ -289,7 +290,11 @@ export function CalendarRail({
                         Operación de Informática <small>en este periodo</small>
                     </h3>
                     <ul className={styles.ops}>
-                        {ops === null && <li className={styles.none}>Consultando…</li>}
+                        {ops === null && (
+                            <li aria-hidden="false">
+                                <Skeleton variant="lines" rows={2} label="Cargando operaciones de hoy…" />
+                            </li>
+                        )}
                         {ops?.map((e) => (
                             <li key={e.id} data-tone={e.tone}>
                                 <Link href={e.href}>

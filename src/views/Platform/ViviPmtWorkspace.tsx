@@ -9,6 +9,7 @@ import { usePlatform } from "@/platform/context";
 import { platformCommand, platformFetch, PlatformError } from "@/platform/client";
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
 import local from "./ViviPmtWorkspace.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 type Caso = {
     ID: string;
     CODIGO_CASO: string;
@@ -107,7 +108,7 @@ function Evidencia({
                     </Button>
                 </div>
             ) : !url ? (
-                <p role="status">Cargando evidencia…</p>
+                <Skeleton variant="block" label="Cargando evidencia…" />
             ) : archivo.MIME.startsWith("video/") ? (
                 <video
                     controls
@@ -395,7 +396,7 @@ export function ViviPmtWorkspace() {
                             Consultar reportes
                         </Button>
                     </form>
-                    {busy && <p role="status">Consultando reportes…</p>}
+                    {busy && <Skeleton variant="table" rows={5} label="Consultando reportes…" />}
                     {!config && error && (
                         <Button variant="outlined" onClick={() => void load()}>
                             Reintentar consulta

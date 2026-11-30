@@ -19,6 +19,7 @@ import { PlatformField } from "@/components/client/molecules/PlatformField/Platf
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
 import access from "./AccessWorkspace.module.scss";
 import { PopOver } from "@/components/client/atoms/PopOver";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 type Named = { id: number; nombre: string; descripcion: string };
 // Mismas reglas que el API (platform.rbac.ts): nombre ≤ 100, descripción ≤ 255 (vacía = nombre).
 const accessSchema = z.object({
@@ -177,7 +178,7 @@ function AccessCatalog({ tab }: { tab: AccessTab }) {
                             <button onClick={() => setRevision((n) => n + 1)}>Reintentar</button>
                         </p>
                     ) : (
-                        <p role="status">Consultando el catálogo de accesos…</p>
+                        <Skeleton variant="table" rows={6} label="Consultando el catálogo de accesos…" />
                     )}
                 </div>
             </section>

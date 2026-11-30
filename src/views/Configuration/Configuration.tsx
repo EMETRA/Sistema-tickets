@@ -19,6 +19,7 @@ import { Permissions } from "@/components/client/organisms/PermissionsTable/type
 import { Roles } from "@/components/client/organisms/RolesTable/types";
 import { Enroll } from "@/components/client/organisms/EnrollTable/types";
 import styles from "./Configuration.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 // El catálogo heredado sigue siendo de demostración. Ningún identificador de
 // estas listas puede utilizarse en mutaciones de usuarios, roles o permisos.
@@ -61,7 +62,7 @@ const Configuration: React.FC = () => {
             {error ? (
                 <p role="alert">No se pudo cargar la vista de demostración.</p>
             ) : !data ? (
-                <p role="status">Cargando vista…</p>
+                <Skeleton variant="table" rows={5} label="Cargando vista…" />
             ) : (
                 <div className={styles.configContainer}>
                     <ConfigurationManagement

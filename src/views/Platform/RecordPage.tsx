@@ -7,6 +7,7 @@ import type { PlatformRecord } from "@/platform/types";
 import { RecordDetail } from "@/features/registros/components/ResourceWorkspace/RecordDetail";
 import { RecordEditor } from "@/features/registros/components/ResourceWorkspace/RecordEditor";
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 export function RecordPage({ type, id }: { type: string; id: string }) {
     const { data, loading, error } = usePlatform(),
         router = useRouter(),
@@ -18,7 +19,7 @@ export function RecordPage({ type, id }: { type: string; id: string }) {
     );
     const record = query.data ?? null;
     const failure = query.error ? queryErrorMessage(query.error) : "";
-    if (loading && !data) return <p role="status">Cargando ficha…</p>;
+    if (loading && !data) return <Skeleton variant="detail" label="Cargando ficha…" />;
     if (error || failure || !data?.definitions[type]?.actions?.LEER)
         return (
             <p className={styles.error} role="alert">

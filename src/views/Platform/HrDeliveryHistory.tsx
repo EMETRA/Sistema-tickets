@@ -5,6 +5,7 @@ import { Button } from "@/components/client/atoms/Button";
 import { hrDate, type HrCampaign, type HrDelivery } from "@/platform/hr";
 import { HrSubmission, hrError } from "./HrProfileWorkspace";
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 type Page = { items: HrDelivery[]; offset: number; hayMas: boolean };
 export function HrDeliveryHistory({ campaign, userId }: { campaign: HrCampaign; userId: number }) {
     const [open, setOpen] = useState(false),
@@ -29,7 +30,9 @@ export function HrDeliveryHistory({ campaign, userId }: { campaign: HrCampaign; 
                             </Button>
                         </p>
                     )}
-                    {!data && !error && <p role="status">Cargando envíos anteriores…</p>}
+                    {!data && !error && (
+                        <Skeleton variant="list" rows={3} label="Cargando envíos anteriores…" />
+                    )}
                     {data && !data.items.length && <p>No hay envíos anteriores.</p>}
                     {data?.items.map((d) => (
                         <details key={d.id}>

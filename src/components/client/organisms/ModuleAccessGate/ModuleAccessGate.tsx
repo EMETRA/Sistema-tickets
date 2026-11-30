@@ -7,7 +7,7 @@ import { platformFetch } from "@/platform/client";
 import { useAuthStore } from "@/store/useAuthStore";
 import { Button } from "@/components/client/atoms/Button";
 import Link from "next/link";
-import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 type Actions = {
     LEER: boolean;
     INSERTAR: boolean;
@@ -52,12 +52,7 @@ export function ModuleAccessGate({ moduleId, children }: { moduleId: string; chi
         : access.error
           ? { data: undefined, error: "No se pudo comprobar tu acceso al formulario." }
           : null;
-    if (!hydrated || !check)
-        return (
-            <p role="status" className={styles.card}>
-                Comprobando acceso al formulario…
-            </p>
-        );
+    if (!hydrated || !check) return <Skeleton variant="detail" label="Comprobando acceso al formulario…" />;
     if ("error" in check && check.error)
         return (
             <StateNotice

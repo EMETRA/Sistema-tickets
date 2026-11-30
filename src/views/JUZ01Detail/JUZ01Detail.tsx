@@ -37,6 +37,7 @@ import {
     type GestionInput,
 } from "@/api/graphql/juzgado";
 import { estadoCasoJuzgado, mapearCasoJuzgado } from "@/api/graphql/juzgado-vista";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 type Case = ReturnType<typeof mapearCasoJuzgado>;
 const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
@@ -275,7 +276,7 @@ const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
     if (isLoading) {
         return (
             <div className={classNames(styles.mainContainer, styles.loading)}>
-                <Text variant="body">Cargando caso...</Text>
+                <Skeleton variant="detail" label="Cargando caso…" />
             </div>
         );
     }

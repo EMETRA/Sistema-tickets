@@ -6,6 +6,7 @@ import { Button } from "@/components/client/atoms/Button";
 import { PlatformError } from "@/platform/client";
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
 import local from "./WorkerNotificationsWorkspace.module.scss";
+import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 const channels = {
     CORREO: "Multas",
@@ -393,11 +394,7 @@ export function WorkerNotificationsWorkspace() {
                     {error}
                 </p>
             )}
-            {pending && (
-                <p role="status" className={styles.muted}>
-                    Consultando…
-                </p>
-            )}
+            {pending && <Skeleton variant="table" rows={5} label="Cargando la cola de notificaciones…" />}
             {tab === "resumen" && summary && !error && (
                 <div className={local.sections}>
                     <section className={styles.card}>

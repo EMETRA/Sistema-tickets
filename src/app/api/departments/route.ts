@@ -1,3 +1,4 @@
+import { falloModulo } from "@/api/graphql/module-response";
 // src/app/api/departments/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
@@ -15,11 +16,6 @@ export async function GET(_request: NextRequest) {
         const typed = result as unknown as GetDepartmentsResponse;
         return NextResponse.json(typed);
     } catch (error) {
-        const message = error instanceof Error ? error.message : "Error desconocido";
-        const statusCode = error instanceof Error && error.message.includes("401") ? 401 : 500;
-        return NextResponse.json(
-            { error: message, timestamp: new Date().toISOString() },
-            { status: statusCode },
-        );
+        return falloModulo(error, "departments");
     }
 }

@@ -1,3 +1,4 @@
+import { falloModulo } from "@/api/graphql/module-response";
 import { NextRequest, NextResponse } from "next/server";
 import { graphqlRequest } from "@/api/graphql/client";
 import { GET_TICKET_MESSAGES_QUERY, type GetTicketMessagesResponse } from "@/api/graphql/tickets";
@@ -32,15 +33,6 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
 
         return NextResponse.json(typedResult);
     } catch (error) {
-        const message = error instanceof Error ? error.message : "Error desconocido";
-        const statusCode = error instanceof Error && error.message.includes("401") ? 401 : 500;
-
-        return NextResponse.json(
-            {
-                error: message,
-                timestamp: new Date().toISOString(),
-            },
-            { status: statusCode },
-        );
+        return falloModulo(error, "ticket/[id]/messages");
     }
 }

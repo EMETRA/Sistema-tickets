@@ -65,7 +65,7 @@ Los casos agrupan variantes de una misma finalidad (por ejemplo consultar, crear
 flowchart TD
   cola["Reportes pendientes o reserva vencida"] --> reserva{"Reserva propia y vigente"}
   reserva -->|No| conflicto["Actualizar o tomar otro reporte"]
-  reserva -->|Sí| revisar["Verificar evidencia, fn_obtenerFecha, lugar y placa"]
+  reserva -->|Sí| revisar["Verificar evidencia, fecha, lugar y placa"]
   revisar --> decision{"Decisión fundamentada"}
   decision -->|Descartar| archivo["Archivar y auditar; sin multa"]
   decision -->|Imponer| tx["SP institucional, causa PMT y recibo: un COMMIT"]
@@ -462,11 +462,11 @@ flowchart TD
   control -->|No| rechazo["Informar la excepción descrita; no completar la operación"]
   paso1["Revisar asignación y confirmar la acción requerida"]
   control -->|Sí| paso1
-  paso2["Agregar ETIQUETAS desde el input de selección"]
+  paso2["Agregar etiquetas desde el input de selección"]
   paso1 --> paso2
   paso3["Ejecutar transición permitida"]
   paso2 --> paso3
-  paso4["Exigir fn_obtenerEtiqueta antes de resolver"]
+  paso4["Exigir etiqueta antes de resolver"]
   paso3 --> paso4
 ```
 
@@ -779,7 +779,7 @@ flowchart TD
   control{"Entrada y autorización válidas"}
   inicio --> control
   control -->|No| rechazo["Informar la excepción descrita; no completar la operación"]
-  paso1["Leer fn_obtenerInstantanea y fn_obtenerFecha de actualización"]
+  paso1["Leer snapshot y fecha de actualización"]
   control -->|Sí| paso1
   paso2["Seleccionar contenedor y métricas"]
   paso1 --> paso2
@@ -826,7 +826,7 @@ flowchart TD
   control{"Entrada y autorización válidas"}
   inicio --> control
   control -->|No| rechazo["Informar la excepción descrita; no completar la operación"]
-  paso1["Consultar fuentes y filtrar PROPIETARIO o esquema"]
+  paso1["Consultar fuentes y filtrar owner o esquema"]
   control -->|Sí| paso1
   paso2["Elegir repositorio, rama u objeto real"]
   paso1 --> paso2
@@ -881,7 +881,7 @@ flowchart TD
   paso1 --> paso2
   paso3["Abrir registros que forman el indicador"]
   paso2 --> paso3
-  paso4["Consultar reporte por técnico y fn_obtenerEtiqueta o auditoría"]
+  paso4["Consultar reporte por técnico y etiqueta o auditoría"]
   paso3 --> paso4
 ```
 
@@ -930,7 +930,7 @@ flowchart TD
   control -->|Sí| paso1
   paso2["Buscar registros dentro del alcance"]
   paso1 --> paso2
-  paso3["Mostrar ESTADOS de carga, ausencia y error"]
+  paso3["Mostrar estados de carga, ausencia y error"]
   paso2 --> paso3
   paso4["Navegar a ficha o ayuda sin perder contexto"]
   paso3 --> paso4

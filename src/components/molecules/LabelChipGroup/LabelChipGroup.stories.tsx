@@ -1,96 +1,96 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { LabelChipGroup } from "./index";
-import type { LabelOption } from "./types";
+import { GrupoChipEtiqueta } from "./index";
+import type { OpcionEtiqueta } from "./types";
 
-const meta: Meta<typeof LabelChipGroup> = {
+const META: Meta<typeof GrupoChipEtiqueta> = {
     title: "Molecules/LabelChipGroup",
-    component: LabelChipGroup,
+    component: GrupoChipEtiqueta,
     tags: ["autodocs"],
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-const ALL_OPTIONS: LabelOption[] = [
+const TODAS_OPCIONES: OpcionEtiqueta[] = [
     { value: "bug", label: "Bug", color: "#ffffff", backgroundColor: "#e53935" },
     { value: "maintenance", label: "Mantenimiento", color: "#ffffff", backgroundColor: "#FB8C00" },
     { value: "feature", label: "Feature", color: "#ffffff", backgroundColor: "#43A047" },
     { value: "urgent", label: "Urgente", color: "#ffffff", backgroundColor: "#E53935" },
 ];
 
-const INITIAL_LABELS: LabelOption[] = [
+const ETIQUETAS_INICIALES: OpcionEtiqueta[] = [
     { value: "bug", label: "Bug", color: "#ffffff", backgroundColor: "#e53935" },
     { value: "maintenance", label: "Mantenimiento", color: "#ffffff", backgroundColor: "#FB8C00" },
 ];
 
-export const UserReadonly: Story = {
+export const UsuarioSoloLectura: Historia = {
     args: {
         role: "USUARIO",
-        labels: INITIAL_LABELS,
-        availableOptions: ALL_OPTIONS,
+        labels: ETIQUETAS_INICIALES,
+        availableOptions: TODAS_OPCIONES,
     },
 };
 
-export const UserReadonlyEmpty: Story = {
+export const UsuarioVacioSoloLectura: Historia = {
     args: {
         role: "USUARIO",
         labels: [],
-        availableOptions: ALL_OPTIONS,
+        availableOptions: TODAS_OPCIONES,
     },
 };
 
-export const TechEditable: Story = {
+export const TecnicoEditable: Historia = {
     render: () => {
-        const [labels, setLabels] = useState<LabelOption[]>(INITIAL_LABELS);
+        const [v_etiquetas, fn_asignarEtiquetas] = useState<OpcionEtiqueta[]>(ETIQUETAS_INICIALES);
         return (
-            <LabelChipGroup
+            <GrupoChipEtiqueta
                 role="TECNICO"
-                labels={labels}
-                availableOptions={ALL_OPTIONS}
-                onChange={setLabels}
+                labels={v_etiquetas}
+                availableOptions={TODAS_OPCIONES}
+                onChange={fn_asignarEtiquetas}
             />
         );
     },
 };
 
-export const TechEditableEmpty: Story = {
+export const TecnicoVacioEditable: Historia = {
     render: () => {
-        const [labels, setLabels] = useState<LabelOption[]>([]);
+        const [v_etiquetas, fn_asignarEtiquetas] = useState<OpcionEtiqueta[]>([]);
         return (
-            <LabelChipGroup
+            <GrupoChipEtiqueta
                 role="TECNICO"
-                labels={labels}
-                availableOptions={ALL_OPTIONS}
-                onChange={setLabels}
+                labels={v_etiquetas}
+                availableOptions={TODAS_OPCIONES}
+                onChange={fn_asignarEtiquetas}
             />
         );
     },
 };
 
-export const AdminEditable: Story = {
+export const AdministradorEditable: Historia = {
     render: () => {
-        const [labels, setLabels] = useState<LabelOption[]>(INITIAL_LABELS);
+        const [v_etiquetas, fn_asignarEtiquetas] = useState<OpcionEtiqueta[]>(ETIQUETAS_INICIALES);
         return (
-            <LabelChipGroup
+            <GrupoChipEtiqueta
                 role="ADMINISTRADOR"
-                labels={labels}
-                availableOptions={ALL_OPTIONS}
-                onChange={setLabels}
+                labels={v_etiquetas}
+                availableOptions={TODAS_OPCIONES}
+                onChange={fn_asignarEtiquetas}
             />
         );
     },
 };
 
-export const AllLabelsSelected: Story = {
+export const TodasEtiquetasSeleccionadas: Historia = {
     render: () => {
-        const [labels, setLabels] = useState<LabelOption[]>(ALL_OPTIONS);
+        const [v_etiquetas, fn_asignarEtiquetas] = useState<OpcionEtiqueta[]>(TODAS_OPCIONES);
         return (
-            <LabelChipGroup
+            <GrupoChipEtiqueta
                 role="TECNICO"
-                labels={labels}
-                availableOptions={ALL_OPTIONS}
-                onChange={setLabels}
+                labels={v_etiquetas}
+                availableOptions={TODAS_OPCIONES}
+                onChange={fn_asignarEtiquetas}
             />
         );
     },

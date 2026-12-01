@@ -1,20 +1,20 @@
-import type { NewsFormSection, NewsSectionField } from "../NewsForm/types";
+import type { SeccionFormularioNoticias, CampoSeccionNoticias } from "../NewsForm/types";
 
 /**
  * Props del componente NewsContentSection
  */
-export interface NewsContentSectionProps {
+export interface PropsSeccionContenidoNoticias {
     /**
      * Posición de la sección (0-based); se muestra como "Sección N"
      */
     index: number;
 
-    section: NewsFormSection;
+    section: SeccionFormularioNoticias;
 
     /**
      * Errores de la sección
      */
-    errors?: Partial<Record<NewsSectionField, string>>;
+    errors?: Partial<Record<CampoSeccionNoticias, string>>;
 
     /**
      * Tipos aceptados para la imagen de la sección (atributo accept)
@@ -25,7 +25,7 @@ export interface NewsContentSectionProps {
     canMoveDown: boolean;
     canRemove: boolean;
 
-    onChange: (field: NewsSectionField, value: string) => void;
+    onChange: (field: CampoSeccionNoticias, value: string) => void;
     onImageChange: (file: File | null) => void;
     /**
      * Agrega un video de YouTube como recurso de la sección (reemplaza la imagen).

@@ -2,56 +2,56 @@
 import { useMemo, useSyncExternalStore } from "react";
 
 /** Módulos de aplicaciones visitados recientemente (solo en este navegador). */
-export type RecentModule = { path: string; title: string; area: string; at: number };
-const RECENTS_KEY = "panel-recientes";
+export type ModuloReciente = { path: string; title: string; area: string; at: number };
+const CLAVE_RECIENTES = "panel-recientes";
 
-export function readRecents(): RecentModule[] {
+export function fn_leerRecientes(): ModuloReciente[] {
     try {
-        const raw = JSON.parse(localStorage.getItem(RECENTS_KEY) || "[]");
-        return Array.isArray(raw) ? raw.slice(0, 8) : [];
+        const v_crudo = JSON.parse(localStorage.getItem(CLAVE_RECIENTES) || "[]");
+        return Array.isArray(v_crudo) ? v_crudo.slice(0, 8) : [];
     } catch {
         return [];
     }
 }
 
-export function rememberModule(entry: Omit<RecentModule, "at">) {
+export function fn_recordarModulo(entry: Omit<ModuloReciente, "at">) {
     try {
-        const next = [
+        const v_siguiente = [
             { ...entry, at: Date.now() },
-            ...readRecents().filter((r) => r.path !== entry.path),
+            ...fn_leerRecientes().filter((r) => r.path !== entry.path),
         ].slice(0, 8);
-        localStorage.setItem(RECENTS_KEY, JSON.stringify(next));
-        window.dispatchEvent(new Event(RECENTS_KEY));
+        localStorage.setItem(CLAVE_RECIENTES, JSON.stringify(v_siguiente));
+        window.dispatchEvent(new Event(CLAVE_RECIENTES));
     } catch {
         /* almacenamiento no disponible: se omite sin afectar la navegación */
     }
 }
 
-const snapshot = () => {
+const fn_obtenerInstantanea = () => {
     try {
-        return localStorage.getItem(RECENTS_KEY) || "[]";
+        return localStorage.getItem(CLAVE_RECIENTES) || "[]";
     } catch {
         return "[]";
     }
 };
-const subscribe = (notify: () => void) => {
-    window.addEventListener(RECENTS_KEY, notify);
+const fn_suscribir = (notify: () => void) => {
+    window.addEventListener(CLAVE_RECIENTES, notify);
     window.addEventListener("storage", notify);
     return () => {
-        window.removeEventListener(RECENTS_KEY, notify);
+        window.removeEventListener(CLAVE_RECIENTES, notify);
         window.removeEventListener("storage", notify);
     };
 };
 
 /** Recientes como estado de React (se actualizan al abrir módulos, también en otras pestañas). */
-export function useRecents(): RecentModule[] {
-    const raw = useSyncExternalStore(subscribe, snapshot, () => "[]");
+export function useRecientes(): ModuloReciente[] {
+    const v_crudo = useSyncExternalStore(fn_suscribir, fn_obtenerInstantanea, () => "[]");
     return useMemo(() => {
         try {
-            const parsed = JSON.parse(raw);
-            return Array.isArray(parsed) ? parsed.slice(0, 8) : [];
+            const v_interpretado = JSON.parse(v_crudo);
+            return Array.isArray(v_interpretado) ? v_interpretado.slice(0, 8) : [];
         } catch {
             return [];
         }
-    }, [raw]);
+    }, [v_crudo]);
 }

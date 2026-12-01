@@ -1,11 +1,11 @@
 import React from "react";
-import { IconProps } from "./types";
-import { getIconSrc } from "./iconRegistry";
+import { PropsIcono } from "./types";
+import { fn_obtenerOrigenIcono } from "./iconRegistry";
 import styles from "./Icon.module.scss";
 import classNames from "classnames";
 import Image from "next/image";
 
-export const Icon = ({
+export const Icono = ({
     name,
     variant = "action",
     size = 24,
@@ -14,17 +14,17 @@ export const Icon = ({
     color,
     backgroundColor,
     raw = false,
-}: IconProps) => {
-    const src = getIconSrc(name);
-    const isCustom = !!(color || backgroundColor);
+}: PropsIcono) => {
+    const v_origen = fn_obtenerOrigenIcono(name);
+    const v_esPersonalizado = !!(color || backgroundColor);
 
     return (
         <div
             className={classNames(
                 styles.container,
                 { [styles.hasBg]: backgroundColor },
-                !isCustom && styles[variant],
-                !isCustom && { [styles.active]: active },
+                !v_esPersonalizado && styles[variant],
+                !v_esPersonalizado && { [styles.active]: active },
                 className,
             )}
             style={
@@ -38,13 +38,13 @@ export const Icon = ({
             }
         >
             {raw ? (
-                <Image src={src} width={size} height={size} alt={name} />
+                <Image src={v_origen} width={size} height={size} alt={name} />
             ) : (
                 <div
                     className={styles.iconMask}
                     style={{
-                        maskImage: `url(${src})`,
-                        WebkitMaskImage: `url(${src})`,
+                        maskImage: `url(${v_origen})`,
+                        WebkitMaskImage: `url(${v_origen})`,
                     }}
                 />
             )}
@@ -52,4 +52,4 @@ export const Icon = ({
     );
 };
 
-export default Icon;
+export default Icono;

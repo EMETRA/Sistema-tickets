@@ -1,15 +1,15 @@
-﻿'use client';
+'use client';
 
 import { useCallback, useState } from 'react';
-import { graphqlRequestClient } from '@/compartido/api/graphql/client';
-import { ErrorHandler } from '@/compartido/api/graphql/errors';
-import { LOGIN_MUTATION } from '@/features/sesion/servicios/graphql/login';
-import { type LoginInput, type LoginResponse } from '@/features/sesion/servicios/graphql/types';
+import { fn_obtenerClienteSolicitudGraphql } from '@/compartido/api/graphql/client';
+import { ManejadorError } from '@/compartido/api/graphql/errors';
+import { MUTACION_INICIAR_SESION } from '@/features/sesion/servicios/graphql/login';
+import { type EntradaInicioSesion, type RespuestaInicioSesion } from '@/features/sesion/servicios/graphql/types';
 
 /**
  * Estado del login
  */
-export interface LoginState {
+export interface EstadoInicioSesion {
     loading: boolean;
     error: string | null;
     success: boolean;
@@ -33,8 +33,8 @@ export interface LoginState {
  * };
  * `
  */
-export function useLogin() {
-    const [state, setState] = useState<LoginState>({
+export function useIniciarSesion() {
+    const [v_estado, fn_asignarEstado] = useState<EstadoInicioSesion>({
         loading: false,
         error: null,
         success: false,
@@ -48,79 +48,79 @@ export function useLogin() {
      * @returns Promesa con el resultado del login (token, refresh_token, expires_in)
      * @throws Error si hay problema en el login
      */
-    const login = useCallback(async (
+    const fn_iniciarSesion = useCallback(async (
         email: string,
         clave: string,
         captchaToken?: string
-    ): Promise<LoginResponse | null> => {
-        setState({ loading: true, error: null, success: false });
+    ): Promise<RespuestaInicioSesion | null> => {
+        fn_asignarEstado({ loading: true, error: null, success: false });
 
         // 👇 Validate before try/catch, set error and return null directly
         if (!email || !clave) {
-            setState({ loading: false, error: 'Email y contraseña son requeridos', success: false });
+            fn_asignarEstado({ loading: false, error: 'Email y contraseña son requeridos', success: false });
             return null;
         }
 
         if (!email.includes('@')) {
-            setState({ loading: false, error: 'Email inválido', success: false });
+            fn_asignarEstado({ loading: false, error: 'Email inválido', success: false });
             return null;
         }
 
         if (clave.trim().length === 0) {
-            setState({ loading: false, error: 'Contraseña no puede estar vacía', success: false });
+            fn_asignarEstado({ loading: false, error: 'Contraseña no puede estar vacía', success: false });
             return null;
         }
 
         // El captcha es opcional en el backend (`captchaToken?` en LoginInput): solo se envía si llega.
         // TODO: Turnstile desactivado en el login (indicación de Elías y Feyser, 2026-10-07).
-        const input: LoginInput = {
+        const v_entrada: EntradaInicioSesion = {
             email: email.trim().toLowerCase(),
             clave,
             ...(captchaToken ? { captchaToken } : {}),
         };
 
         try {
-            const variables = { input };
-            const request = (query: string) =>
-                graphqlRequestClient<{ login: LoginResponse }>(query, { variables });
-            let response: { login: LoginResponse };
+            const v_variables = { input: v_entrada };
+            const fn_solicitar = (query: string) =>
+                fn_obtenerClienteSolicitudGraphql<{ login: RespuestaInicioSesion }>(query, { variables: v_variables });
+            let v_respuesta: { login: RespuestaInicioSesion };
             try {
-                response = await request(LOGIN_MUTATION);
+                v_respuesta = await fn_solicitar(MUTACION_INICIAR_SESION);
             } catch (error) {
-                const errors = (error as { graphQLErrors?: { message?: string; extensions?: { code?: string } }[] }).graphQLErrors;
-                if (!errors?.length || !errors.every(item =>
+                const v_errores = (error as { graphQLErrors?: { message?: string; extensions?: { code?: string } }[] }).graphQLErrors;
+                if (!v_errores?.length || !v_errores.every(item =>
                     item.extensions?.code === "GRAPHQL_VALIDATION_FAILED" &&
                     item.message?.includes('Cannot query field "requiereActivacion" on type "AuthPayload"')))
                     throw error;
-                response = await request(LOGIN_MUTATION.replace("requiereActivacion", ""));
+                v_respuesta = await fn_solicitar(MUTACION_INICIAR_SESION.replace("requiereActivacion", ""));
             }
 
-            if (!response?.login?.token && response?.login?.requiereActivacion !== true) {
-                setState({ loading: false, error: 'No se recibió token de autenticación', success: false });
+            if (!v_respuesta?.login?.token && v_respuesta?.login?.requiereActivacion !== true) {
+                fn_asignarEstado({ loading: false, error: 'No se recibió token de autenticación', success: false });
                 return null;
             }
 
-            setState({ loading: false, error: null, success: true });
-            return response.login;
+            fn_asignarEstado({ loading: false, error: null, success: true });
+            return v_respuesta.login;
 
         } catch (err: unknown) {
-            const errorMessage = ErrorHandler.getUserMessage(err);
-            let userError = errorMessage || 'Error al iniciar sesión';
+            const v_mensajeError = ManejadorError.getUserMessage(err);
+            let v_errorUsuario = v_mensajeError || 'Error al iniciar sesión';
 
-            if (ErrorHandler.isAuthError(err)) {
-                userError = 'Email o contraseña incorrectos';
+            if (ManejadorError.isAuthError(err)) {
+                v_errorUsuario = 'Email o contraseña incorrectos';
             } else if (err instanceof Error && err.message.includes('Email')) {
-                userError = err.message;
+                v_errorUsuario = err.message;
             }
 
-            setState({ loading: false, error: userError, success: false });
+            fn_asignarEstado({ loading: false, error: v_errorUsuario, success: false });
             return null; // 👈 no throw
         }
     }, []);
 
     return {
-        loading: state.loading,
-        error: state.error,
-        login,
+        loading: v_estado.loading,
+        error: v_estado.error,
+        login: fn_iniciarSesion,
     };
 }

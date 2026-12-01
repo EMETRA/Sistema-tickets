@@ -16,7 +16,7 @@
  * - urlVisualizacion
  * - urlVisualizacionAbsoluta
  */
-export const GET_MANUAL_QUERY = `
+export const CONSULTA_OBTENER_MANUAL = `
   query Manual($manualId: Int!) {
     manual(id: $manualId) {
       categoria

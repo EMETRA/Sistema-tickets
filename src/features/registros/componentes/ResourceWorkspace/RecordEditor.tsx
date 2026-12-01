@@ -1,41 +1,41 @@
 "use client";
 import { z } from "zod";
-import { esquemaDatos, texto } from "@/compartido/plataforma/forms";
-import type { Field } from "@/compartido/plataforma/types";
+import { fn_crearEsquemaDatos, fn_crearEsquemaTexto } from "@/compartido/plataforma/forms";
+import type { Campo } from "@/compartido/plataforma/types";
 import { useQueryClient } from "@tanstack/react-query";
-import { platformKey } from "@/compartido/plataforma/query";
+import { fn_obtenerClavePlataforma } from "@/compartido/plataforma/query";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/atoms/Button";
-import { PlatformField } from "@/components/molecules/PlatformField/PlatformField";
-import { MeetingPlaceField } from "@/features/calendario/componentes/MeetingFields/MeetingFields";
-import { resourceDefinition } from "@/compartido/plataforma/resources";
-import { usePlatform } from "@/compartido/plataforma/context";
-import { InventoryPicker, inventoryClass } from "./InventoryPicker";
-import { platformCommand, platformFetch } from "@/compartido/plataforma/client";
-import type { PlatformRecord } from "@/compartido/plataforma/types";
+import { Boton } from "@/components/atoms/Button";
+import { CampoPlataforma } from "@/components/molecules/PlatformField/PlatformField";
+import { CampoLugarReunion } from "@/features/calendario/componentes/MeetingFields/MeetingFields";
+import { fn_obtenerDefinicionRecurso } from "@/compartido/plataforma/resources";
+import { usePlataforma } from "@/compartido/plataforma/context";
+import { SelectorInventario, fn_obtenerClaseInventario } from "./InventoryPicker";
+import { fn_obtenerComandoPlataforma, fn_consultarPlataforma } from "@/compartido/plataforma/client";
+import type { RegistroPlataforma } from "@/compartido/plataforma/types";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 import sheet from "./RecordSheet.module.scss";
-import { statusLabel } from "@/compartido/utilidades/statusTone";
-import { WorkspaceIcon } from "@/components/atoms/WorkspaceIcon/WorkspaceIcon";
-import { PLATFORM_SECTIONS } from "@/compartido/plataforma/navigation";
+import { fn_obtenerEtiquetaEstado } from "@/compartido/utilidades/statusTone";
+import { IconoEspacio } from "@/components/atoms/WorkspaceIcon/WorkspaceIcon";
+import { SECCIONES_PLATAFORMA } from "@/compartido/plataforma/navigation";
 /** Valida nombre y datos con zod; devuelve { campo: mensaje } (vacío si todo está bien). */
-function validateRecord(values: { nombre: string; datos: Record<string, unknown> }, fields: Field[]) {
-    const result = z
+function fn_validarRegistro(values: { nombre: string; datos: Record<string, unknown> }, fields: Campo[]) {
+    const v_resultado = z
         .object({
-            nombre: texto("Nombre", { requerido: true, max: 200, bytes: 200 }),
-            datos: esquemaDatos(fields),
+            nombre: fn_crearEsquemaTexto("Nombre", { requerido: true, max: 200, bytes: 200 }),
+            datos: fn_crearEsquemaDatos(fields),
         })
         .safeParse(values);
-    if (result.success) return {};
-    const problems: Record<string, string> = {};
-    for (const issue of result.error.issues) {
-        const key = issue.path[0] === "datos" ? String(issue.path[1]) : String(issue.path[0]);
-        problems[key] ??= issue.message;
+    if (v_resultado.success) return {};
+    const v_problemas: Record<string, string> = {};
+    for (const issue of v_resultado.error.issues) {
+        const v_clave = issue.path[0] === "datos" ? String(issue.path[1]) : String(issue.path[0]);
+        v_problemas[v_clave] ??= issue.message;
     }
-    return problems;
+    return v_problemas;
 }
 
-export function RecordEditor({
+export function EditorRegistro({
     type,
     record,
     initial,
@@ -45,148 +45,159 @@ export function RecordEditor({
     onSaved,
 }: {
     type: string;
-    record?: PlatformRecord;
+    record?: RegistroPlataforma;
     initial?: Record<string, unknown>;
     initialName?: string;
     initialTeamId?: string;
     onClose: () => void;
-    onSaved: (record: PlatformRecord) => void;
+    onSaved: (record: RegistroPlataforma) => void;
 }) {
-    const queryClient = useQueryClient();
-    const { data: context } = usePlatform(),
-        def = resourceDefinition(type, context!.definitions[type]),
-        availableTeams = context!.teams.filter(
+    const v_clienteConsulta = useQueryClient();
+    const { data: v_contexto } = usePlataforma(),
+        v_definicion = fn_obtenerDefinicionRecurso(type, v_contexto!.definitions[type]),
+        v_equiposDisponibles = v_contexto!.teams.filter(
             (t) =>
-                context!.actor.admin ||
-                !["calendario", "accesos"].includes(def.group) ||
-                context!.memberships.some((m) => m.equipoId === t.id && m.funcion === "JEFATURA"),
+                v_contexto!.actor.admin ||
+                !["calendario", "accesos"].includes(v_definicion.group) ||
+                v_contexto!.memberships.some((m) => m.equipoId === t.id && m.funcion === "JEFATURA"),
         ),
-        dialog = useRef<HTMLDialogElement>(null),
-        busyRef = useRef(false);
-    const [searchInventory, setSearchInventory] = useState(false);
-    const [nombre, setNombre] = useState(record?.nombre || initialName || ""),
-        [equipoId, setEquipo] = useState(record?.equipoId || initialTeamId || availableTeams[0]?.id || ""),
-        [visibilidad, setVisibility] = useState(
+        v_dialogo = useRef<HTMLDialogElement>(null),
+        v_refOcupada = useRef(false);
+    const [v_buscaInventario, fn_asignarBuscaInventario] = useState(false);
+    const [v_nombre, fn_asignarNombre] = useState(record?.nombre || initialName || ""),
+        [v_equipoId, fn_asignarEquipoId] = useState(
+            record?.equipoId || initialTeamId || v_equiposDisponibles[0]?.id || "",
+        ),
+        [v_visibilidad, fn_asignarVisibilidad] = useState(
             record?.visibilidad || (type === "solicitudes" ? "PRIVADA" : "EQUIPO"),
         ),
-        [estado, setEstado] = useState(
-            record?.estado || def.states?.[0] || (type === "solicitudes" ? "PENDIENTE" : "ACTIVO"),
+        [v_estado, fn_asignarEstado] = useState(
+            record?.estado || v_definicion.states?.[0] || (type === "solicitudes" ? "PENDIENTE" : "ACTIVO"),
         ),
-        [datos, setDatos] = useState<Record<string, unknown>>(
+        [v_datos, fn_asignarDatos] = useState<Record<string, unknown>>(
             record?.datos || {
                 ...(type === "dispositivos" ? { x: 120, y: 100 } : {}),
                 ...initial,
             },
         ),
-        [busy, setBusy] = useState(false),
-        [error, setError] = useState(""),
+        [v_estaOcupado, fn_asignarEstaOcupado] = useState(false),
+        [v_error, fn_asignarError] = useState(""),
         // Mensajes por campo (validación zod con las mismas reglas que el API).
-        [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+        [v_erroresCampo, fn_asignarErroresCampo] = useState<Record<string, string>>({});
     useEffect(() => {
-        dialog.current?.showModal();
+        v_dialogo.current?.showModal();
     }, []);
-    const fields = def.fields.filter(
+    const v_campos = v_definicion.fields.filter(
         (f) =>
-            (f.key !== "activoId" || context!.definitions.activos?.actions.LEER) &&
+            (f.key !== "activoId" || v_contexto!.definitions.activos?.actions.LEER) &&
             !["x", "y", "planoX", "planoY", "inventarioReferencia"].includes(f.key),
     );
-    const fromHr = ["equipos", "miembros"].includes(type) && !!record?.datos._rrhh;
-    async function changeField(key: string, value: unknown) {
-        setDatos((p) => ({ ...p, [key]: value }));
-        if (fieldErrors[key]) setFieldErrors(({ [key]: _omit, ...rest }) => rest);
+    const v_esDesdeRrhh = ["equipos", "miembros"].includes(type) && !!record?.datos._rrhh;
+    async function fn_cambiarCampo(key: string, value: unknown) {
+        fn_asignarDatos((p) => ({ ...p, [key]: value }));
+        if (v_erroresCampo[key]) fn_asignarErroresCampo(({ [key]: _omit, ...rest }) => rest);
         if (type === "dispositivos" && key === "activoId" && value) {
             try {
-                const asset = await platformFetch<PlatformRecord>("/records/activos/" + value);
-                setNombre(asset.nombre);
-                setDatos((p) => ({
+                const v_activo = await fn_consultarPlataforma<RegistroPlataforma>(
+                    "/records/activos/" + value,
+                );
+                fn_asignarNombre(v_activo.nombre);
+                fn_asignarDatos((p) => ({
                     ...p,
-                    numeroInventario: asset.datos.numeroInventario,
-                    inventarioReferencia: asset.datos.inventarioReferencia,
-                    serie: asset.datos.serie,
-                    modelo: asset.datos.modelo,
+                    numeroInventario: v_activo.datos.numeroInventario,
+                    inventarioReferencia: v_activo.datos.inventarioReferencia,
+                    serie: v_activo.datos.serie,
+                    modelo: v_activo.datos.modelo,
                 }));
             } catch {
-                setError("No se pudo cargar la ficha vinculada. Reintenta antes de guardar.");
+                fn_asignarError("No se pudo cargar la ficha vinculada. Reintenta antes de guardar.");
             }
         }
     }
-    async function save(event: React.SubmitEvent<HTMLFormElement>) {
+    async function fn_guardar(event: React.SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (busyRef.current) return;
-        const problems = validateRecord({ nombre, datos }, fields);
-        setFieldErrors(problems);
-        const firstInvalid = Object.keys(problems)[0];
-        if (firstInvalid) {
-            setError("Revisa los campos marcados antes de guardar.");
-            dialog.current
-                ?.querySelector<HTMLElement>(`[data-field="${firstInvalid}"] :is(input, select, textarea)`)
+        if (v_refOcupada.current) return;
+        const v_problemas = fn_validarRegistro({ nombre: v_nombre, datos: v_datos }, v_campos);
+        fn_asignarErroresCampo(v_problemas);
+        const v_primeroInvalido = Object.keys(v_problemas)[0];
+        if (v_primeroInvalido) {
+            fn_asignarError("Revisa los campos marcados antes de guardar.");
+            v_dialogo.current
+                ?.querySelector<HTMLElement>(
+                    `[data-field="${v_primeroInvalido}"] :is(input, select, textarea)`,
+                )
                 ?.focus();
             return;
         }
-        busyRef.current = true;
-        setBusy(true);
-        setError("");
+        v_refOcupada.current = true;
+        fn_asignarEstaOcupado(true);
+        fn_asignarError("");
         try {
-            const saved = await platformCommand<PlatformRecord>(
+            const v_guardado = await fn_obtenerComandoPlataforma<RegistroPlataforma>(
                 "/records/" + type + (record ? "/" + record.id : ""),
                 record ? "PATCH" : "POST",
                 {
                     ...(record ? { version: record.version } : {}),
                     data: {
-                        nombre,
-                        equipoId: ["equipos", "modulos"].includes(type) ? null : equipoId,
-                        visibilidad,
-                        estado,
-                        datos,
+                        nombre: v_nombre,
+                        equipoId: ["equipos", "modulos"].includes(type) ? null : v_equipoId,
+                        visibilidad: v_visibilidad,
+                        estado: v_estado,
+                        datos: v_datos,
                     },
                 },
-                context!.actor.admin,
-                (record ? "Actualizar " : "Registrar ") + def.singular,
+                v_contexto!.actor.admin,
+                (record ? "Actualizar " : "Registrar ") + v_definicion.singular,
             );
             // La ficha abierta y las listas se actualizan con lo guardado.
-            queryClient.setQueryData(platformKey("/records/" + type + "/" + saved.id), saved);
-            void queryClient.invalidateQueries({ queryKey: ["platform"] });
-            onSaved(saved);
+            v_clienteConsulta.setQueryData(
+                fn_obtenerClavePlataforma("/records/" + type + "/" + v_guardado.id),
+                v_guardado,
+            );
+            void v_clienteConsulta.invalidateQueries({ queryKey: ["platform"] });
+            onSaved(v_guardado);
         } catch (e) {
-            setError(
+            fn_asignarError(
                 e instanceof Error
                     ? e.message
                     : "No se pudo guardar. Conserva los datos e intenta nuevamente.",
             );
         } finally {
-            busyRef.current = false;
-            setBusy(false);
+            v_refOcupada.current = false;
+            fn_asignarEstaOcupado(false);
         }
     }
-    const sectionIcon =
-        PLATFORM_SECTIONS.find((s) => s.id === def.group)?.iconName || "table-cells-large-solid";
+    const v_iconoSeccion =
+        SECCIONES_PLATAFORMA.find((s) => s.id === v_definicion.group)?.iconName || "table-cells-large-solid";
     return (
         <dialog
-            ref={dialog}
+            ref={v_dialogo}
             className={`${styles.dialog} ${sheet.sheet}`}
             aria-labelledby="record-editor-title"
             onCancel={(e) => {
                 e.preventDefault();
-                if (!busy) onClose();
+                if (!v_estaOcupado) onClose();
             }}
         >
             {
                 <header className={sheet.head}>
                     <span className={sheet.icon} aria-hidden="true">
-                        <WorkspaceIcon name={sectionIcon} size={20} />
+                        <IconoEspacio name={v_iconoSeccion} size={20} />
                     </span>
                     <div className={sheet.titles}>
                         <p className={sheet.kind}>{record ? "Editar" : "Nuevo registro"}</p>
                         <h2 id="record-editor-title">
-                            {record ? record.nombre : "Registrar " + def.singular.toLowerCase()}
+                            {record ? record.nombre : "Registrar " + v_definicion.singular.toLowerCase()}
                         </h2>
-                        <p className={sheet.sub}>{def.singular} · Los campos con * son obligatorios.</p>
+                        <p className={sheet.sub}>
+                            {v_definicion.singular} · Los campos con * son obligatorios.
+                        </p>
                     </div>
                     <button
                         type="button"
                         className={sheet.close}
                         onClick={onClose}
-                        disabled={busy}
+                        disabled={v_estaOcupado}
                         aria-label="Cerrar formulario"
                     >
                         ×
@@ -194,29 +205,36 @@ export function RecordEditor({
                 </header>
             }
             {!record &&
-                !datos.inventarioReferencia &&
-                def.actions.LEER &&
+                !v_datos.inventarioReferencia &&
+                v_definicion.actions.LEER &&
                 ["activos", "dispositivos"].includes(type) && (
                     <section className={styles.card} style={{ margin: "14px 22px 0" }}>
-                        {!searchInventory ? (
-                            <Button type="button" variant="outlined" onClick={() => setSearchInventory(true)}>
+                        {!v_buscaInventario ? (
+                            <Boton
+                                type="button"
+                                variant="outlined"
+                                onClick={() => fn_asignarBuscaInventario(true)}
+                            >
                                 Buscar un bien en Activos Fijos
-                            </Button>
+                            </Boton>
                         ) : (
-                            <InventoryPicker
+                            <SelectorInventario
                                 type={type}
                                 onSelect={(item) => {
-                                    setNombre(
+                                    fn_asignarNombre(
                                         item.descripcion.slice(0, 200) || "Bien " + item.numeroInventario,
                                     );
-                                    const clase = inventoryClass(item.descripcion, type === "dispositivos");
-                                    setDatos((p) => ({
+                                    const v_clase = fn_obtenerClaseInventario(
+                                        item.descripcion,
+                                        type === "dispositivos",
+                                    );
+                                    fn_asignarDatos((p) => ({
                                         ...p,
                                         inventarioReferencia: item.referencia,
                                         numeroInventario: item.numeroInventario,
                                         serie: item.serie,
                                         modelo: item.modelo,
-                                        ...(clase ? { clase } : {}),
+                                        ...(v_clase ? { clase: v_clase } : {}),
                                         ...(type === "activos" ? { detalle: item.descripcion } : {}),
                                     }));
                                 }}
@@ -224,13 +242,14 @@ export function RecordEditor({
                         )}
                     </section>
                 )}
-            {typeof datos.inventarioReferencia === "string" && (
+            {typeof v_datos.inventarioReferencia === "string" && (
                 <p role="status" className={sheet.callout} style={{ margin: "14px 22px 0" }}>
-                    Vinculado al bien institucional {String(datos.numeroInventario)}. Revisa el tipo sugerido,
-                    la instalación y el responsable técnico; en red confirma también los puertos reales.
+                    Vinculado al bien institucional {String(v_datos.numeroInventario)}. Revisa el tipo
+                    sugerido, la instalación y el responsable técnico; en red confirma también los puertos
+                    reales.
                 </p>
             )}
-            <form onSubmit={save} className={sheet.form}>
+            <form onSubmit={fn_guardar} className={sheet.form}>
                 <div>
                     <section>
                         <div className={sheet.formBody}>
@@ -238,20 +257,20 @@ export function RecordEditor({
                                 Nombre *
                                 <input
                                     className={styles.control}
-                                    value={nombre}
+                                    value={v_nombre}
                                     onChange={(e) => {
-                                        setNombre(e.target.value);
-                                        if (fieldErrors.nombre)
-                                            setFieldErrors(({ nombre: _omit, ...rest }) => rest);
+                                        fn_asignarNombre(e.target.value);
+                                        if (v_erroresCampo.nombre)
+                                            fn_asignarErroresCampo(({ nombre: _omit, ...rest }) => rest);
                                     }}
                                     maxLength={200}
                                     required
-                                    disabled={busy}
-                                    aria-invalid={!!fieldErrors.nombre}
+                                    disabled={v_estaOcupado}
+                                    aria-invalid={!!v_erroresCampo.nombre}
                                 />
-                                {fieldErrors.nombre && (
+                                {v_erroresCampo.nombre && (
                                     <span role="alert" className={styles.error}>
-                                        {fieldErrors.nombre}
+                                        {v_erroresCampo.nombre}
                                     </span>
                                 )}
                             </label>
@@ -261,13 +280,13 @@ export function RecordEditor({
                                     <select
                                         className={styles.control}
                                         aria-label="Equipo de trabajo"
-                                        value={equipoId}
-                                        onChange={(e) => setEquipo(e.target.value)}
+                                        value={v_equipoId}
+                                        onChange={(e) => fn_asignarEquipoId(e.target.value)}
                                         required
-                                        disabled={busy || fromHr}
+                                        disabled={v_estaOcupado || v_esDesdeRrhh}
                                     >
                                         <option value="">Seleccionar…</option>
-                                        {availableTeams.map((t) => (
+                                        {v_equiposDisponibles.map((t) => (
                                             <option key={t.id} value={t.id}>
                                                 {t.nombre}
                                             </option>
@@ -275,30 +294,30 @@ export function RecordEditor({
                                     </select>
                                 </label>
                             )}
-                            {fields.map((field) =>
+                            {v_campos.map((field) =>
                                 type === "actividades" && field.key === "lugar" ? (
-                                    <MeetingPlaceField
+                                    <CampoLugarReunion
                                         key={field.key}
-                                        value={datos.lugar}
-                                        disabled={busy}
-                                        onChange={(value) => void changeField("lugar", value)}
+                                        value={v_datos.lugar}
+                                        disabled={v_estaOcupado}
+                                        onChange={(value) => void fn_cambiarCampo("lugar", value)}
                                     />
                                 ) : (
-                                    <PlatformField
+                                    <CampoPlataforma
                                         key={field.key}
                                         field={field}
-                                        value={datos[field.key]}
+                                        value={v_datos[field.key]}
                                         disabled={
-                                            busy ||
+                                            v_estaOcupado ||
                                             (field.key === "numeroInventario" &&
-                                                !!datos.inventarioReferencia) ||
-                                            (fromHr && field.key === "unidadRh") ||
+                                                !!v_datos.inventarioReferencia) ||
+                                            (v_esDesdeRrhh && field.key === "unidadRh") ||
                                             (type === "miembros" &&
                                                 Boolean(record) &&
                                                 field.key === "usuarioId")
                                         }
-                                        onChange={(value) => void changeField(field.key, value)}
-                                        error={fieldErrors[field.key]}
+                                        onChange={(value) => void fn_cambiarCampo(field.key, value)}
+                                        error={v_erroresCampo[field.key]}
                                     />
                                 ),
                             )}
@@ -307,22 +326,22 @@ export function RecordEditor({
                                     ¿Quién puede verla?
                                     <select
                                         className={styles.control}
-                                        value={visibilidad}
-                                        onChange={(e) => setVisibility(e.target.value)}
-                                        disabled={busy}
+                                        value={v_visibilidad}
+                                        onChange={(e) => fn_asignarVisibilidad(e.target.value)}
+                                        disabled={v_estaOcupado}
                                     >
                                         <option value="EQUIPO">Mi equipo · la ve todo el equipo</option>
                                         <option value="PRIVADA">Personal · solo la veo yo</option>
-                                        {context!.actor.admin && (
+                                        {v_contexto!.actor.admin && (
                                             <option value="EMPRESA">Toda la empresa</option>
                                         )}
                                     </select>
                                     {/* En el API, agregar participantes no les da acceso: la visibilidad decide quién la ve. */}
-                                    {visibilidad !== "EMPRESA" &&
-                                        Array.isArray(datos.participantes) &&
-                                        datos.participantes.length > 0 && (
+                                    {v_visibilidad !== "EMPRESA" &&
+                                        Array.isArray(v_datos.participantes) &&
+                                        v_datos.participantes.length > 0 && (
                                             <small className={styles.muted} role="note">
-                                                {visibilidad === "PRIVADA"
+                                                {v_visibilidad === "PRIVADA"
                                                     ? "Solo tú la verás en el calendario. Las personas que agregues no la verán: compárteles el enlace o la invitación."
                                                     : "La verá tu equipo. Si agregas a alguien de otro equipo, no aparecerá en su calendario: compártele el enlace o la invitación."}
                                             </small>
@@ -334,15 +353,18 @@ export function RecordEditor({
                                     Estado
                                     <select
                                         className={styles.control}
-                                        value={estado}
-                                        onChange={(e) => setEstado(e.target.value)}
-                                        disabled={busy}
+                                        value={v_estado}
+                                        onChange={(e) => fn_asignarEstado(e.target.value)}
+                                        disabled={v_estaOcupado}
                                     >
                                         {[
-                                            ...new Set([...(def.states || ["ACTIVO", "INACTIVO"]), estado]),
+                                            ...new Set([
+                                                ...(v_definicion.states || ["ACTIVO", "INACTIVO"]),
+                                                v_estado,
+                                            ]),
                                         ].map((s) => (
                                             <option key={s} value={s}>
-                                                {statusLabel(s)}
+                                                {fn_obtenerEtiquetaEstado(s)}
                                             </option>
                                         ))}
                                     </select>
@@ -352,40 +374,40 @@ export function RecordEditor({
                     </section>
                     <aside className={styles.card} hidden>
                         <h3>Resumen</h3>
-                        {fromHr && (
+                        {v_esDesdeRrhh && (
                             <p className={styles.muted}>
                                 La unidad se actualiza desde RRHH. Puedes revisar las responsabilidades y los
                                 ajustes del equipo sin perder su origen institucional.
                             </p>
                         )}
-                        {["activos", "dispositivos"].includes(type) && !datos.inventarioReferencia && (
+                        {["activos", "dispositivos"].includes(type) && !v_datos.inventarioReferencia && (
                             <p className={styles.error}>
                                 Número ingresado manualmente. Selecciona el bien de su tarjeta para vincularlo
                                 al inventario institucional.
                             </p>
                         )}
-                        <p>{nombre || def.singular}</p>
+                        <p>{v_nombre || v_definicion.singular}</p>
                         <p className={styles.muted}>
-                            {context!.teams.find((t) => t.id === equipoId)?.nombre ||
+                            {v_contexto!.teams.find((t) => t.id === v_equipoId)?.nombre ||
                                 "Administración institucional"}
                         </p>
                         <p className={styles.muted}>
-                            El cambio se registrará a nombre de {context!.actor.nombre}. El historial
+                            El cambio se registrará a nombre de {v_contexto!.actor.nombre}. El historial
                             conservará la fecha y el resultado de la operación.
                         </p>
-                        {context!.actor.admin && (
+                        {v_contexto!.actor.admin && (
                             <p className={styles.muted}>
                                 Antes de aplicar el cambio revisarás dos confirmaciones.
                             </p>
                         )}
                     </aside>
                 </div>
-                {error && (
+                {v_error && (
                     <p role="alert" className={styles.error} style={{ margin: "0 22px 14px" }}>
-                        {error}
+                        {v_error}
                     </p>
                 )}
-                {fromHr && (
+                {v_esDesdeRrhh && (
                     <p className={sheet.callout} style={{ margin: "0 22px 14px" }}>
                         La unidad se actualiza desde RRHH; puedes ajustar responsabilidades sin perder su
                         origen.
@@ -394,23 +416,23 @@ export function RecordEditor({
                 {
                     <footer className={sheet.foot}>
                         <p>
-                            Se registrará a nombre de {context!.actor.nombre}
-                            {context!.actor.admin
+                            Se registrará a nombre de {v_contexto!.actor.nombre}
+                            {v_contexto!.actor.admin
                                 ? "; antes de aplicarlo revisarás dos confirmaciones."
                                 : "."}
                         </p>
                         <div className={sheet.footActions}>
-                            <Button
+                            <Boton
                                 type="button"
                                 variant="outlined"
                                 onClick={onClose}
-                                state={busy ? "disabled" : "default"}
+                                state={v_estaOcupado ? "disabled" : "default"}
                             >
                                 Cancelar
-                            </Button>
-                            <Button type="submit" state={busy ? "loading" : "default"}>
+                            </Boton>
+                            <Boton type="submit" state={v_estaOcupado ? "loading" : "default"}>
                                 {record ? "Guardar cambios" : "Registrar"}
-                            </Button>
+                            </Boton>
                         </div>
                     </footer>
                 }

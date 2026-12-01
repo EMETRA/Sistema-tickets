@@ -1,2 +1,2 @@
-export { default as Divider } from "./Divider";
+export { default as Divisor } from "./Divider";
 export * from "./types";

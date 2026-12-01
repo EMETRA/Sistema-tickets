@@ -1,2 +1,2 @@
-export { GuidedTour } from "./GuidedTour";
-export { GuidedTourHost } from "./GuidedTourHost";
+export { RecorridoGuiado } from "./GuidedTour";
+export { ContenedorRecorridoGuiado } from "./GuidedTourHost";

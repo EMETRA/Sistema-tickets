@@ -1,13 +1,13 @@
-import type { PlatformRecord } from "@/compartido/plataforma/types";
+import type { RegistroPlataforma } from "@/compartido/plataforma/types";
 
 /** Color y trazo por medio físico; un enlace inactivo siempre es gris discontinuo. */
-export const MEDIUM: Record<string, { label: string; color: string; dash?: string }> = {
+export const MEDIANO: Record<string, { label: string; color: string; dash?: string }> = {
     FIBRA: { label: "Fibra", color: "#d9822b" },
     UTP: { label: "UTP", color: "#4361ee" },
     INALAMBRICO: { label: "Inalámbrico", color: "#0f7a6c", dash: "2 6" },
     OTRO: { label: "Otro", color: "#7b8ba2" },
 };
-export const CLASS_LABEL: Record<string, string> = {
+export const ETIQUETA_CLASE: Record<string, string> = {
     SWITCH: "Switch",
     ROUTER: "Router",
     ACCESS_POINT: "Punto de acceso",
@@ -15,22 +15,22 @@ export const CLASS_LABEL: Record<string, string> = {
     EQUIPO: "Equipo",
 };
 
-export function edgeStyle(edge: PlatformRecord) {
+export function fn_obtenerEstiloBorde(edge: RegistroPlataforma) {
     if (edge.estado === "INACTIVO") return { color: "#a3aab8", dash: "6 5" };
-    return MEDIUM[String(edge.datos.medio)] || MEDIUM.OTRO;
+    return MEDIANO[String(edge.datos.medio)] || MEDIANO.OTRO;
 }
 
-export function portsUsed(device: PlatformRecord, edges: PlatformRecord[]) {
-    const used = new Set<number>();
+export function fn_obtenerPuertosUsados(device: RegistroPlataforma, edges: RegistroPlataforma[]) {
+    const v_usado = new Set<number>();
     for (const e of edges) {
-        if (e.datos.origenId === device.id) used.add(Number(e.datos.puertoOrigen));
-        if (e.datos.destinoId === device.id) used.add(Number(e.datos.puertoDestino));
+        if (e.datos.origenId === device.id) v_usado.add(Number(e.datos.puertoOrigen));
+        if (e.datos.destinoId === device.id) v_usado.add(Number(e.datos.puertoDestino));
     }
-    return used.size;
+    return v_usado.size;
 }
 
 /** Glifo de 20×20 por clase de dispositivo, para el mapa (SVG). */
-export function classGlyph(clase: string) {
+export function fn_obtenerGlifoClase(clase: string) {
     switch (clase) {
         case "ROUTER":
             return "M10 2a8 8 0 1 0 0 16a8 8 0 1 0 0-16M6 10h8M10 6v8M12 4l-2-2-2 2M12 16l-2 2-2-2";

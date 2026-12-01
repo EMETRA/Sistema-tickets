@@ -1,19 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { LabelChip } from "./index";
+import { ChipEtiqueta } from "./index";
 
-const meta: Meta<typeof LabelChip> = {
+const META: Meta<typeof ChipEtiqueta> = {
     title: "Atoms/LabelChip",
-    component: LabelChip,
+    component: ChipEtiqueta,
     tags: ["autodocs"],
     argTypes: {
         onRemove: { action: "removed" },
     },
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const Default: Story = {
+export const Predeterminado: Historia = {
     args: {
         label: "Bug",
         color: "#ffffff",
@@ -21,7 +21,7 @@ export const Default: Story = {
     },
 };
 
-export const WithRemove: Story = {
+export const ConEliminacion: Historia = {
     args: {
         label: "Bug",
         color: "#ffffff",
@@ -30,7 +30,7 @@ export const WithRemove: Story = {
     },
 };
 
-export const Maintenance: Story = {
+export const Mantenimiento: Historia = {
     args: {
         label: "Mantenimiento",
         color: "#ffffff",
@@ -39,7 +39,7 @@ export const Maintenance: Story = {
     },
 };
 
-export const Feature: Story = {
+export const Funcionalidad: Historia = {
     args: {
         label: "Feature",
         color: "#ffffff",
@@ -48,7 +48,7 @@ export const Feature: Story = {
     },
 };
 
-export const Urgent: Story = {
+export const Urgente: Historia = {
     args: {
         label: "Urgente",
         color: "#ffffff",
@@ -57,7 +57,7 @@ export const Urgent: Story = {
     },
 };
 
-export const CustomColor: Story = {
+export const ColorPersonalizado: Historia = {
     args: {
         label: "Custom",
         color: "#ffffff",
@@ -66,7 +66,7 @@ export const CustomColor: Story = {
     },
 };
 
-export const ReadOnly: Story = {
+export const SoloLectura: Historia = {
     args: {
         label: "Bug",
         color: "#ffffff",

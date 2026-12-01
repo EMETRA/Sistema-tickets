@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { AppCard } from "./AppCard";
+import { TarjetaApp } from "./AppCard";
 
-const meta: Meta<typeof AppCard> = {
+const META: Meta<typeof TarjetaApp> = {
     title: "Molecules/AppCard",
-    component: AppCard,
+    component: TarjetaApp,
     parameters: {
         layout: "centered",
     },
@@ -32,10 +32,10 @@ const meta: Meta<typeof AppCard> = {
     },
 };
 
-export default meta;
-type Story = StoryObj<typeof AppCard>;
+export default META;
+type Historia = StoryObj<typeof TarjetaApp>;
 
-export const Default: Story = {
+export const Predeterminado: Historia = {
     args: {
         icon: "ticket-solid",
         iconLabel: "Emetra",
@@ -45,7 +45,7 @@ export const Default: Story = {
     },
 };
 
-export const Bookmarked: Story = {
+export const Marcado: Historia = {
     args: {
         icon: "ticket-solid",
         iconLabel: "Emetra",
@@ -55,7 +55,7 @@ export const Bookmarked: Story = {
     },
 };
 
-export const DashboardApp: Story = {
+export const AppPanel: Historia = {
     args: {
         icon: "home",
         iconLabel: "Dashboard",

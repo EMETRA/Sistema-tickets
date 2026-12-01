@@ -1,1 +1,1 @@
-export { SpaceHeader } from "./SpaceHeader";
+export { EncabezadoEspacio } from "./SpaceHeader";

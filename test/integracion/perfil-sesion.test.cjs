@@ -8,7 +8,7 @@ test('el BFF solicita y devuelve perfil, roles y permisos sin convertir el perfi
   const user = {id_usuario: '12', rol: 'JUZGADO', perfil: {id: 7, nombre: 'JUZGADO', descripcion: 'Perfil QA'},
     roles: [{id: 8, nombre: 'JUEZ', descripcion: null}], permisos: ['VIVI_JUZGADO_CONSULTAR']};
   const load = makeLoader(root, {[path.join(root, 'src/compartido/api/graphql/client.ts')]: {
-    graphqlRequest: async query => {
+    fn_solicitarGraphql: async query => {
       assert.match(query, /perfil\s*\{\s*id\s+nombre\s+descripcion\s*\}/);
       assert.match(query, /roles\s*\{\s*id\s+nombre\s+descripcion\s*\}/);
       return {usuario: user};
@@ -40,7 +40,7 @@ test('conserva el perfil y permisos de Auth al guardar y recargar la sesión; no
   };
   try {
     // Store real, Zustand real y js-cookie real; solo almacenamiento/DOM simulados.
-    const store = makeLoader(root)('src/compartido/estado/useAuthStore.ts').useAuthStore;
+    const store = makeLoader(root)('src/compartido/estado/useAuthStore.ts').useAlmacenAutenticacion;
     const user = {id_usuario: '12', nombre: 'Cuenta QA', email: 'qa@example.invalid',
       rol: 'JUZGADO', perfil: {id: 7, nombre: 'JUZGADO', descripcion: 'Perfil QA'},
       roles: [{id: 8, nombre: 'JUEZ', descripcion: null}], permisos: ['VIVI_JUZGADO_CONSULTAR']};
@@ -54,7 +54,7 @@ test('conserva el perfil y permisos de Auth al guardar y recargar la sesión; no
     assert.deepEqual(persisted.user.permisos, user.permisos);
     assert.deepEqual(persisted.user.perfil, user.perfil);
     assert.deepEqual(persisted.user.roles, user.roles);
-    const reloaded = makeLoader(root)('src/compartido/estado/useAuthStore.ts').useAuthStore;
+    const reloaded = makeLoader(root)('src/compartido/estado/useAuthStore.ts').useAlmacenAutenticacion;
     await reloaded.persist.rehydrate();
     assert.deepEqual(reloaded.getState().user, user);
     assert.equal(reloaded.getState().token, 'token-controlado');

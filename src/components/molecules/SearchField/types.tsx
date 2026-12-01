@@ -1,7 +1,7 @@
 /**
  * Propiedades del componente SearchField.
  */
-export interface SearchFieldProps {
+export interface PropsCampoBusqueda {
     /**
      * Valor del input.
      */

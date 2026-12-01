@@ -1,5 +1,5 @@
-export type ChipVariant = "default" | "outlined";
-export type ChipState =
+export type VarianteChip = "default" | "outlined";
+export type EstadoChip =
     | "ingresado"
     | "creado"
     | "sin_asignar"
@@ -10,9 +10,9 @@ export type ChipState =
     | "resuelto"
     | "cancelado";
 
-export interface TicketStateChipProps {
+export interface PropsChipEstadoTicket {
     label: string;
-    variant?: ChipVariant;
-    state?: ChipState;
+    variant?: VarianteChip;
+    state?: EstadoChip;
     className?: string;
 }

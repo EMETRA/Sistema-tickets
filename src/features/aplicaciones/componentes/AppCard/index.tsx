@@ -1,2 +1,2 @@
-export { AppCard } from "./AppCard";
-export type { AppCardProps } from "./types";
+export { TarjetaApp } from "./AppCard";
+export type { PropsTarjetaApp } from "./types";

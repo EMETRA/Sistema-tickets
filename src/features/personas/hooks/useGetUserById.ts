@@ -12,7 +12,7 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
-import { apiFetch } from "@/compartido/api/graphql/client";
+import { fn_consultarApi } from "@/compartido/api/graphql/client";
 import { type UsuarioPerfil } from "@/compartido/api/graphql/aplicaciones/types";
 
 /**
@@ -21,39 +21,39 @@ import { type UsuarioPerfil } from "@/compartido/api/graphql/aplicaciones/types"
  * @param userId ID del usuario a obtener
  * @returns { data, loading, error, refetch }
  */
-export function useGetUserById(userId: number) {
-    const [data, setData] = useState<UsuarioPerfil | null>(null);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<Error | null>(null);
+export function useObtenerUsuarioPorId(userId: number) {
+    const [v_datos, fn_asignarDatos] = useState<UsuarioPerfil | null>(null);
+    const [v_estaCargando, fn_asignarEstaCargando] = useState(false);
+    const [v_error, fn_asignarError] = useState<Error | null>(null);
 
-    const refetch = useCallback(async () => {
+    const fn_recargar = useCallback(async () => {
         if (!Number.isSafeInteger(userId) || userId <= 0) return;
-        setLoading(true);
-        setError(null);
+        fn_asignarEstaCargando(true);
+        fn_asignarError(null);
 
         try {
-            const response = await apiFetch<{ usuario: UsuarioPerfil }>(
+            const v_respuesta = await fn_consultarApi<{ usuario: UsuarioPerfil }>(
                 `/api/usuario/${userId}`,
             );
 
-            setData(response.usuario || null);
+            fn_asignarDatos(v_respuesta.usuario || null);
         } catch (err) {
-            const error = err instanceof Error ? err : new Error(String(err));
-            setError(error);
+            const v_error = err instanceof Error ? err : new Error(String(err));
+            fn_asignarError(v_error);
         } finally {
-            setLoading(false);
+            fn_asignarEstaCargando(false);
         }
     }, [userId]);
 
     // Auto-ejecutar refetch cuando userId cambia
     useEffect(() => {
-        refetch();
-    }, [refetch]);
+        fn_recargar();
+    }, [fn_recargar]);
 
     return {
-        data,
-        loading,
-        error,
-        refetch,
+        data: v_datos,
+        loading: v_estaCargando,
+        error: v_error,
+        refetch: fn_recargar,
     };
 }

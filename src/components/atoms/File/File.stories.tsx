@@ -1,23 +1,23 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { File } from "./index";
+import { Archivo } from "./index";
 
-const meta: Meta<typeof File> = {
+const META: Meta<typeof Archivo> = {
     title: "Atoms/File",
-    component: File,
+    component: Archivo,
     tags: ["autodocs"],
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const Default: Story = {
+export const Predeterminado: Historia = {
     args: {
         name: "document.pdf",
         onClick: () => alert("File clicked!"),
     },
 };
 
-export const Outlined: Story = {
+export const Delineado: Historia = {
     args: {
         name: "document.pdf",
         onClick: () => alert("File clicked!"),
@@ -25,7 +25,7 @@ export const Outlined: Story = {
     },
 };
 
-export const Download: Story = {
+export const Descarga: Historia = {
     args: {
         name: "document.pdf",
         onClick: () => alert("File clicked!"),

@@ -1,38 +1,43 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { AppsGrid } from "@/features/aplicaciones/componentes/AppsGrid";
-import { useAppsCatalogContext } from "@/compartido/contexto/AppsCatalogContext";
-import { resolveIconFile } from "@/components/atoms/Icon/types";
-import { getMainApps } from "@/compartido/configuracion/apps-catalog";
-import { AppsDirectory } from "@/components/organisms/AreaWorkspace";
-import { Skeleton } from "@/components/atoms/Skeleton";
-import { StateNotice } from "@/components/molecules/StateNotice";
-import { Button } from "@/components/atoms/Button";
+import { CuadriculaApps } from "@/features/aplicaciones/componentes/AppsGrid";
+import { useContextoCatalogoApps } from "@/compartido/contexto/AppsCatalogContext";
+import { fn_resolverArchivoIcono } from "@/components/atoms/Icon/types";
+import { fn_obtenerAppsPrincipales } from "@/compartido/configuracion/apps-catalog";
+import { DirectorioApps } from "@/components/organisms/AreaWorkspace";
+import { Esqueleto } from "@/components/atoms/Skeleton";
+import { AvisoEstado } from "@/components/molecules/StateNotice";
+import { Boton } from "@/components/atoms/Button";
 
-export function Applications() {
-    const router = useRouter();
-    const { catalog, loading, error, refetch } = useAppsCatalogContext();
-    if (loading) return <Skeleton variant="cards" rows={6} label="Cargando aplicaciones…" />;
-    if (error)
+export function Aplicaciones() {
+    const v_enrutador = useRouter();
+    const {
+        catalog: v_catalogo,
+        loading: v_estaCargando,
+        error: v_error,
+        refetch: fn_recargar,
+    } = useContextoCatalogoApps();
+    if (v_estaCargando) return <Esqueleto variant="cards" rows={6} label="Cargando aplicaciones…" />;
+    if (v_error)
         return (
-            <StateNotice
+            <AvisoEstado
                 tone="error"
                 title="No se pudo cargar el catálogo de aplicaciones."
                 helpTopic="inicio"
-                actions={<Button onClick={() => void refetch()}>Reintentar</Button>}
+                actions={<Boton onClick={() => void fn_recargar()}>Reintentar</Boton>}
             />
         );
-    if (catalog && Object.keys(catalog).length) return <AppsDirectory catalog={catalog} />;
+    if (v_catalogo && Object.keys(v_catalogo).length) return <DirectorioApps catalog={v_catalogo} />;
     return (
-        <AppsGrid
+        <CuadriculaApps
             title="Aplicaciones autorizadas"
             showHeading={false}
             description=""
-            apps={getMainApps(catalog || {}).map((app) => ({
-                icon: resolveIconFile(app.iconName),
+            apps={fn_obtenerAppsPrincipales(v_catalogo || {}).map((app) => ({
+                icon: fn_resolverArchivoIcono(app.iconName),
                 iconLabel: app.label,
                 title: app.title,
-                onButtonClick: () => router.push(`/home/${app.id}`),
+                onButtonClick: () => v_enrutador.push(`/home/${app.id}`),
             }))}
         />
     );

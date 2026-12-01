@@ -8,15 +8,15 @@ import {
     type QueryKey,
     type UseQueryOptions,
 } from "@tanstack/react-query";
-import { useAuthStore } from "@/compartido/estado/useAuthStore";
-import { onPlatformMutation, PlatformError, platformFetch } from "./client";
+import { useAlmacenAutenticacion } from "@/compartido/estado/useAuthStore";
+import { fn_manejarMutacionPlataforma, ErrorPlataforma, fn_consultarPlataforma } from "./client";
 
 /**
  * Consultas al API del Panel con TanStack Query: caché compartida entre
  * pantallas, cancelación al desmontar, reintento ante fallas de red y
  * actualización con `refetch()` o invalidando la clave.
  */
-export function makeQueryClient() {
+export function fn_crearClienteConsulta() {
     return new QueryClient({
         defaultOptions: {
             queries: {
@@ -30,46 +30,50 @@ export function makeQueryClient() {
                 // (502, 503, 504). Permisos, validación o «no implementado» se muestran de inmediato.
                 retry: (failures, error) =>
                     failures < 2 &&
-                    (!(error instanceof PlatformError) || [502, 503, 504].includes(error.status)),
+                    (!(error instanceof ErrorPlataforma) || [502, 503, 504].includes(error.status)),
             },
         },
     });
 }
 
-export function QueryProvider({ children }: { children: React.ReactNode }) {
-    const [client] = useState(makeQueryClient);
-    const token = useAuthStore((s) => s.token);
+export function ProveedorConsulta({ children }: { children: React.ReactNode }) {
+    const [v_cliente] = useState(fn_crearClienteConsulta);
+    const v_token = useAlmacenAutenticacion((s) => s.token);
     // Al cambiar de sesión no deben quedar datos de la cuenta anterior.
-    useEffect(() => () => client.clear(), [client, token]);
+    useEffect(() => () => v_cliente.clear(), [v_cliente, v_token]);
     // Después de cualquier guardado (platformCommand) se actualizan las consultas visibles.
     useEffect(
-        () => onPlatformMutation(() => void client.invalidateQueries({ queryKey: ["platform"] })),
-        [client],
+        () =>
+            fn_manejarMutacionPlataforma(() => void v_cliente.invalidateQueries({ queryKey: ["platform"] })),
+        [v_cliente],
     );
-    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    return <QueryClientProvider client={v_cliente}>{children}</QueryClientProvider>;
 }
 
 /** Clave estándar de una ruta del API: ["platform", "/records/activos?…"]. */
-export const platformKey = (path: string): QueryKey => ["platform", path];
+export const fn_obtenerClavePlataforma = (path: string): QueryKey => ["platform", path];
 
-type PlatformQueryOptions<T> = Omit<UseQueryOptions<T, Error, T, QueryKey>, "queryKey" | "queryFn"> & {
+type OpcionesConsultaPlataforma<T> = Omit<UseQueryOptions<T, Error, T, QueryKey>, "queryKey" | "queryFn"> & {
     /** Contador de «Actualizar» del componente padre: al cambiar, se vuelve a consultar. */
     revision?: number;
 };
 
-const fetchPlatform =
+const fn_obtenerPlataforma =
     <T,>(path: string) =>
     ({ signal }: { signal: AbortSignal }) =>
-        platformFetch<T>(path, { signal: AbortSignal.any([signal, AbortSignal.timeout(45_000)]) });
+        fn_consultarPlataforma<T>(path, { signal: AbortSignal.any([signal, AbortSignal.timeout(45_000)]) });
 
 /** Lee una ruta del API del Panel. `path = null` deja la consulta en espera (p. ej. sin selección). */
-export function usePlatformQuery<T>(path: string | null, options: PlatformQueryOptions<T> = {}) {
-    const { revision, ...rest } = options;
+export function useConsultaPlataforma<T>(path: string | null, options: OpcionesConsultaPlataforma<T> = {}) {
+    const { revision: v_revision, ...v_resto } = options;
     return useQuery<T, Error, T, QueryKey>({
-        queryKey: revision === undefined ? platformKey(path || "") : [...platformKey(path || ""), revision],
-        queryFn: fetchPlatform<T>(path!),
-        ...rest,
-        enabled: !!path && (rest.enabled ?? true),
+        queryKey:
+            v_revision === undefined
+                ? fn_obtenerClavePlataforma(path || "")
+                : [...fn_obtenerClavePlataforma(path || ""), v_revision],
+        queryFn: fn_obtenerPlataforma<T>(path!),
+        ...v_resto,
+        enabled: !!path && (v_resto.enabled ?? true),
     });
 }
 
@@ -77,7 +81,7 @@ export function usePlatformQuery<T>(path: string | null, options: PlatformQueryO
  * Varias rutas en paralelo. Cada una falla por separado: su dato queda en `null` y las demás se
  * muestran (como los `Promise.all(... .catch(() => null))` anteriores).
  */
-export function usePlatformQueries<T>(
+export function useConsultasPlataforma<T>(
     paths: (string | null)[],
     {
         revision,
@@ -88,8 +92,10 @@ export function usePlatformQueries<T>(
     return useQueries({
         queries: paths.map((path) => ({
             queryKey:
-                revision === undefined ? platformKey(path || "") : [...platformKey(path || ""), revision],
-            queryFn: fetchPlatform<T>(path!),
+                revision === undefined
+                    ? fn_obtenerClavePlataforma(path || "")
+                    : [...fn_obtenerClavePlataforma(path || ""), revision],
+            queryFn: fn_obtenerPlataforma<T>(path!),
             enabled: enabled && !!path,
             staleTime,
         })),
@@ -103,10 +109,13 @@ export function usePlatformQueries<T>(
 }
 
 /** Mensaje legible de un error de consulta (con referencia de soporte si existe). */
-export function queryErrorMessage(error: unknown, fallback = "No se pudo cargar la información.") {
+export function fn_obtenerMensajeErrorConsulta(
+    error: unknown,
+    fallback = "No se pudo cargar la información.",
+) {
     if (!error) return "";
-    const message = error instanceof Error && error.message ? error.message : fallback;
-    return error instanceof PlatformError && error.reference
-        ? `${message} Referencia: ${error.reference}`
-        : message;
+    const v_mensaje = error instanceof Error && error.message ? error.message : fallback;
+    return error instanceof ErrorPlataforma && error.reference
+        ? `${v_mensaje} Referencia: ${error.reference}`
+        : v_mensaje;
 }

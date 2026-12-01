@@ -3,7 +3,7 @@
  *
  * Ejemplo: "Actualización del sistema" → "actualizacion-del-sistema"
  */
-export function slugify(value: string): string {
+export function fn_generarSlug(value: string): string {
     return value
         .normalize("NFD")
         .replace(/[̀-ͯ]/g, "")

@@ -1,28 +1,28 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { WORKSPACE_VIEWS, type WorkspaceViewSelection } from "@/compartido/plataforma/presentation";
+import { VISTAS_ESPACIO, type SeleccionVistaEspacio } from "@/compartido/plataforma/presentation";
 import styles from "./WorkspaceViewSwitcher.module.scss";
 
-export function WorkspaceViewSwitcher({
+export function SelectorVistaEspacio({
     open,
     mode,
     onClose,
     onApply,
 }: {
     open: boolean;
-    mode: WorkspaceViewSelection;
+    mode: SeleccionVistaEspacio;
     onClose: () => void;
-    onApply: (mode: WorkspaceViewSelection) => void;
+    onApply: (mode: SeleccionVistaEspacio) => void;
 }) {
-    const dialog = useRef<HTMLDialogElement>(null);
-    const [choice, setChoice] = useState(mode);
+    const v_dialogo = useRef<HTMLDialogElement>(null);
+    const [v_opcion, fn_asignarOpcion] = useState(mode);
     useEffect(() => {
-        if (open) dialog.current?.showModal();
-        else dialog.current?.close();
+        if (open) v_dialogo.current?.showModal();
+        else v_dialogo.current?.close();
     }, [open]);
     return (
         <dialog
-            ref={dialog}
+            ref={v_dialogo}
             className={styles.dialog}
             aria-labelledby="workspace-view-title"
             aria-describedby="workspace-view-description"
@@ -32,7 +32,7 @@ export function WorkspaceViewSwitcher({
             <form
                 onSubmit={(event) => {
                     event.preventDefault();
-                    onApply(choice);
+                    onApply(v_opcion);
                     onClose();
                 }}
             >
@@ -47,11 +47,11 @@ export function WorkspaceViewSwitcher({
                 <label htmlFor="workspace-view-choice">Vista del espacio de trabajo</label>
                 <select
                     id="workspace-view-choice"
-                    value={choice}
-                    onChange={(event) => setChoice(event.target.value as WorkspaceViewSelection)}
+                    value={v_opcion}
+                    onChange={(event) => fn_asignarOpcion(event.target.value as SeleccionVistaEspacio)}
                 >
                     <option value="ACTUAL">Mi vista actual</option>
-                    {WORKSPACE_VIEWS.map((view) => (
+                    {VISTAS_ESPACIO.map((view) => (
                         <option key={view.id} value={view.id}>
                             {view.label}
                         </option>

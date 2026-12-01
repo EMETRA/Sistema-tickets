@@ -1,16 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { Icon } from "./index";
+import { Icono } from "./index";
 
-const meta: Meta<typeof Icon> = {
+const META: Meta<typeof Icono> = {
     title: "Atoms/Icon",
-    component: Icon,
+    component: Icono,
     tags: ["autodocs"],
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const NavigationItem: Story = {
+export const ElementoNavegacion: Historia = {
     parameters: {
         backgrounds: { default: "dark" },
     },
@@ -23,7 +23,7 @@ export const NavigationItem: Story = {
 };
 
 // Ejemplo de icono interactivo
-export const ActionSettings: Story = {
+export const AjustesAccion: Historia = {
     args: {
         name: "settings",
         variant: "action",
@@ -32,7 +32,7 @@ export const ActionSettings: Story = {
 };
 
 // Ejemplo de icono informativo en tablas
-export const StatusInfo: Story = {
+export const InfoEstado: Historia = {
     args: {
         name: "file",
         variant: "status",
@@ -40,7 +40,7 @@ export const StatusInfo: Story = {
     },
 };
 
-export const TicketBadge: Story = {
+export const InsigniaTicket: Historia = {
     args: {
         name: "ticket",
         size: 25,

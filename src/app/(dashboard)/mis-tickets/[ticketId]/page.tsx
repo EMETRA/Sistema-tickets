@@ -1,15 +1,20 @@
 import { notFound } from "next/navigation";
-import { TicketView } from "@/features/tickets/pantallas/Tickets/TicketView";
+import { VistaTicket } from "@/features/tickets/pantallas/Tickets/TicketView";
 
-export default async function TicketPage({
+export default async function PaginaTicket({
     params,
     searchParams,
 }: {
     params: Promise<{ ticketId: string }>;
     searchParams: Promise<{ origen?: string }>;
 }) {
-    const { ticketId } = await params;
-    const { origen } = await searchParams;
-    if (!/^[1-9]\d*$/.test(ticketId) || !Number.isSafeInteger(Number(ticketId))) notFound();
-    return <TicketView ticketId={ticketId} returnHref={origen === "tickets" ? "/tickets" : "/mis-tickets"} />;
+    const { ticketId: v_idTicket } = await params;
+    const { origen: v_origen } = await searchParams;
+    if (!/^[1-9]\d*$/.test(v_idTicket) || !Number.isSafeInteger(Number(v_idTicket))) notFound();
+    return (
+        <VistaTicket
+            ticketId={v_idTicket}
+            returnHref={v_origen === "tickets" ? "/tickets" : "/mis-tickets"}
+        />
+    );
 }

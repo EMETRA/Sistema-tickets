@@ -1,25 +1,25 @@
 import React, { useState } from "react";
-import { displayDate } from "@/compartido/utilidades/displayDate";
+import { fn_obtenerFechaVisualizacion } from "@/compartido/utilidades/displayDate";
 
-import { Icon } from "@/components/atoms/Icon";
-import { Title } from "@/components/atoms/Title";
-import { Text } from "@/components/atoms/Text";
+import { Icono } from "@/components/atoms/Icon";
+import { Titulo } from "@/components/atoms/Title";
+import { Texto } from "@/components/atoms/Text";
 
-import { useGetTicketHistory } from "@/features/tickets/hooks/useGetTicketHistory";
+import { useObtenerHistorialTicket } from "@/features/tickets/hooks/useGetTicketHistory";
 
 import styles from "./HistoryMessage.module.scss";
-import { HistoryMessageProps } from "./types";
+import { PropsMensajeHistorial } from "./types";
 import type { TicketHistorial } from "@/features/tickets/servicios/graphql/types";
-import { Skeleton } from "@/components/atoms/Skeleton";
+import { Esqueleto } from "@/components/atoms/Skeleton";
 
-const HistoryMessage: React.FC<HistoryMessageProps> = ({
+const MensajeHistorial: React.FC<PropsMensajeHistorial> = ({
     ticketId,
     className,
     variant = "timeline",
     actorNames = {},
 }) => {
-    const [query, setQuery] = useState("");
-    const iconMap: Record<string, string> = {
+    const [v_consulta, fn_asignarConsulta] = useState("");
+    const v_mapaIcono: Record<string, string> = {
         CREACION: "ticket-solid",
         ASIGNACION: "user-add",
         TAGGED: "tag",
@@ -29,7 +29,7 @@ const HistoryMessage: React.FC<HistoryMessageProps> = ({
         COMPLETADO: "check-solid",
     };
 
-    const iconBackgroundColorMap: Record<string, string> = {
+    const v_mapaColorFondoIcono: Record<string, string> = {
         CREACION: "#A9DAFF",
         ASIGNACION: "#FFEFC8",
         TAGGED: "#D0F4DE",
@@ -39,7 +39,7 @@ const HistoryMessage: React.FC<HistoryMessageProps> = ({
         COMPLETADO: "#D0F4DE",
     };
 
-    const iconColorMap: Record<string, string> = {
+    const v_mapaColorIcono: Record<string, string> = {
         CREACION: "#82BCE9",
         ASIGNACION: "#FFCD52",
         TAGGED: "#93EDB6",
@@ -49,9 +49,14 @@ const HistoryMessage: React.FC<HistoryMessageProps> = ({
         COMPLETADO: "#93EDB6",
     };
 
-    const { data: historyItems, loading: isHistoryLoading, error, refetch } = useGetTicketHistory(ticketId);
+    const {
+        data: v_elementosHistorial,
+        loading: v_estaCargandoHistorial,
+        error: v_error,
+        refetch: fn_recargar,
+    } = useObtenerHistorialTicket(ticketId);
 
-    const actionText = (action: string) => {
+    const fn_obtenerTextoAccion = (action: string) => {
         switch (action) {
             case "CREACION":
                 return "ha creado el ticket";
@@ -72,41 +77,41 @@ const HistoryMessage: React.FC<HistoryMessageProps> = ({
         }
     };
 
-    const timestampConverter = (timestamp: string) => {
+    const fn_obtenerConvertidorMarcaTiempo = (timestamp: string) => {
         // Si la fecha es de hoy, colocar "Hoy, HH:mm"; ayera, colocar "Ayer, HH:mm"; si es de hace más de un día, colocar "Mes, DD, YYYY"
-        const now = new Date();
-        const messageDate = new Date(timestamp);
-        const diffTime = now.getTime() - messageDate.getTime();
-        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-        if (diffDays === 0) {
-            return `Hoy, ${messageDate.getHours()}:${messageDate.getMinutes().toString().padStart(2, "0")}`;
-        } else if (diffDays === 1) {
-            return `Ayer, ${messageDate.getHours()}:${messageDate.getMinutes().toString().padStart(2, "0")}`;
+        const v_ahora = new Date();
+        const v_fechaMensaje = new Date(timestamp);
+        const v_tiempoDiferencia = v_ahora.getTime() - v_fechaMensaje.getTime();
+        const v_diasDiferencia = Math.floor(v_tiempoDiferencia / (1000 * 60 * 60 * 24));
+        if (v_diasDiferencia === 0) {
+            return `Hoy, ${v_fechaMensaje.getHours()}:${v_fechaMensaje.getMinutes().toString().padStart(2, "0")}`;
+        } else if (v_diasDiferencia === 1) {
+            return `Ayer, ${v_fechaMensaje.getHours()}:${v_fechaMensaje.getMinutes().toString().padStart(2, "0")}`;
         } else {
-            return `${messageDate.toLocaleString("default", { month: "long" })} ${messageDate.getDate()}, ${messageDate.getFullYear()}`;
+            return `${v_fechaMensaje.toLocaleString("default", { month: "long" })} ${v_fechaMensaje.getDate()}, ${v_fechaMensaje.getFullYear()}`;
         }
     };
 
-    const renderHistoryItemText = (item: TicketHistorial) => {
+    const fn_dibujarTextoElementoHistorial = (item: TicketHistorial) => {
         return (
             <div className={styles.textContainer}>
-                <Text className={styles.user}>{item.usuarioId} </Text>
-                <Text className={styles.action}>{actionText(item.accion)} </Text>
+                <Texto className={styles.user}>{item.usuarioId} </Texto>
+                <Texto className={styles.action}>{fn_obtenerTextoAccion(item.accion)} </Texto>
                 {item.tag && (
                     <div className={styles.tag}>
-                        <Text className={styles.tagName}>{item.tag}</Text> a el ticket
+                        <Texto className={styles.tagName}>{item.tag}</Texto> a el ticket
                     </div>
                 )}
-                <Text className={styles.ticket}> #{item.ticketId}</Text>
+                <Texto className={styles.ticket}> #{item.ticketId}</Texto>
                 {item.status && (
                     <div className={styles.status}>
-                        , en estado de <Text className={styles.statusName}>{item.status}</Text>
+                        , en estado de <Texto className={styles.statusName}>{item.status}</Texto>
                     </div>
                 )}
                 {item.asignado_a && (
                     <div className={styles.assignedTo}>
                         {" "}
-                        a <Text className={styles.assignedToName}>{item.asignado_a}</Text>
+                        a <Texto className={styles.assignedToName}>{item.asignado_a}</Texto>
                     </div>
                 )}
             </div>
@@ -114,7 +119,7 @@ const HistoryMessage: React.FC<HistoryMessageProps> = ({
     };
 
     if (variant === "table") {
-        const actions: Record<string, string> = {
+        const v_acciones: Record<string, string> = {
             CREACION: "Creado",
             ASIGNACION: "Asignado",
             TAGGED: "Etiquetado",
@@ -125,9 +130,9 @@ const HistoryMessage: React.FC<HistoryMessageProps> = ({
             COMPLETADO: "Completado",
             CANCELACION: "Cancelado",
         };
-        const rows = historyItems.filter((item) =>
+        const v_filas = v_elementosHistorial.filter((item) =>
             [
-                actions[item.accion] || item.accion,
+                v_acciones[item.accion] || item.accion,
                 actorNames[item.usuarioId] || String(item.usuarioId),
                 item.valorAnterior,
                 item.valorNuevo,
@@ -137,7 +142,7 @@ const HistoryMessage: React.FC<HistoryMessageProps> = ({
             ]
                 .join(" ")
                 .toLocaleLowerCase("es")
-                .includes(query.trim().toLocaleLowerCase("es")),
+                .includes(v_consulta.trim().toLocaleLowerCase("es")),
         );
         return (
             <section className={styles.tableView} aria-label="Historial del ticket">
@@ -146,19 +151,19 @@ const HistoryMessage: React.FC<HistoryMessageProps> = ({
                         type="search"
                         aria-label="Buscar en el historial"
                         placeholder="Buscar en el historial"
-                        value={query}
-                        onChange={(event) => setQuery(event.target.value)}
+                        value={v_consulta}
+                        onChange={(event) => fn_asignarConsulta(event.target.value)}
                     />
-                    <button onClick={() => void refetch()} disabled={isHistoryLoading}>
+                    <button onClick={() => void fn_recargar()} disabled={v_estaCargandoHistorial}>
                         Actualizar historial
                     </button>
                 </div>
-                {error && (
+                {v_error && (
                     <p role="alert" className={styles.error}>
                         No se pudo consultar el historial. Reintenta la consulta.
                     </p>
                 )}
-                {isHistoryLoading && <Skeleton variant="list" rows={3} label="Cargando historial…" />}
+                {v_estaCargandoHistorial && <Esqueleto variant="list" rows={3} label="Cargando historial…" />}
                 <div className={styles.tableRegion}>
                     <table>
                         <thead>
@@ -170,11 +175,11 @@ const HistoryMessage: React.FC<HistoryMessageProps> = ({
                             </tr>
                         </thead>
                         <tbody>
-                            {rows.map((item) => (
+                            {v_filas.map((item) => (
                                 <tr key={item.id}>
-                                    <td>{displayDate(item.fecha)}</td>
+                                    <td>{fn_obtenerFechaVisualizacion(item.fecha)}</td>
                                     <td>{actorNames[item.usuarioId] || `Usuario #${item.usuarioId}`}</td>
-                                    <td>{actions[item.accion] || item.accion.replaceAll("_", " ")}</td>
+                                    <td>{v_acciones[item.accion] || item.accion.replaceAll("_", " ")}</td>
                                     <td>
                                         {item.accion === "ETIQUETAS"
                                             ? `${item.valorAnterior || "Sin etiquetas"} → ${item.valorNuevo || "Sin etiquetas"}`
@@ -190,45 +195,45 @@ const HistoryMessage: React.FC<HistoryMessageProps> = ({
                         </tbody>
                     </table>
                 </div>
-                {!isHistoryLoading && !error && !rows.length && (
+                {!v_estaCargandoHistorial && !v_error && !v_filas.length && (
                     <p className={styles.empty}>
-                        {query
+                        {v_consulta
                             ? "No hay coincidencias en el historial."
                             : "No hay movimientos registrados para este ticket."}
                     </p>
                 )}
                 <p className={styles.count}>
-                    {rows.length} movimientos · Se conserva la trazabilidad de cada actuación.
+                    {v_filas.length} movimientos · Se conserva la trazabilidad de cada actuación.
                 </p>
             </section>
         );
     }
     return (
         <div className={`${styles.HistoryMessage} ${className}`}>
-            <Title>Historial</Title>
-            {isHistoryLoading ? (
-                <Skeleton variant="list" rows={3} label="Cargando historial…" />
-            ) : historyItems.length === 0 ? (
+            <Titulo>Historial</Titulo>
+            {v_estaCargandoHistorial ? (
+                <Esqueleto variant="list" rows={3} label="Cargando historial…" />
+            ) : v_elementosHistorial.length === 0 ? (
                 <p>No hay historial disponible para este ticket.</p>
             ) : (
-                historyItems.map((item, index) => (
+                v_elementosHistorial.map((item, index) => (
                     <div key={index} className={styles.historyItemContainer}>
                         <div key={index} className={styles.historyItem}>
-                            <Icon
-                                name={iconMap[item.accion] || "file"}
-                                backgroundColor={iconBackgroundColorMap[item.accion]}
-                                color={iconColorMap[item.accion]}
+                            <Icono
+                                name={v_mapaIcono[item.accion] || "file"}
+                                backgroundColor={v_mapaColorFondoIcono[item.accion]}
+                                color={v_mapaColorIcono[item.accion]}
                                 variant="status"
                                 className={styles.icon}
                             />
                             <div className={styles.content}>
-                                {renderHistoryItemText(item)}
-                                <Text variant="caption" className={styles.timestamp}>
-                                    {timestampConverter(item.fecha)}
-                                </Text>
+                                {fn_dibujarTextoElementoHistorial(item)}
+                                <Texto variant="caption" className={styles.timestamp}>
+                                    {fn_obtenerConvertidorMarcaTiempo(item.fecha)}
+                                </Texto>
                             </div>
                         </div>
-                        {index < historyItems.length - 1 && <div className={styles.conector} />}
+                        {index < v_elementosHistorial.length - 1 && <div className={styles.conector} />}
                     </div>
                 ))
             )}
@@ -236,4 +241,4 @@ const HistoryMessage: React.FC<HistoryMessageProps> = ({
     );
 };
 
-export default HistoryMessage;
+export default MensajeHistorial;

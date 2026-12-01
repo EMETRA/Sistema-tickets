@@ -1,13 +1,13 @@
 import type { Instrumentation } from "next";
 export async function register() {
     if (process.env.NEXT_RUNTIME === "nodejs") {
-        const { flushPanelIncidents } = await import("@/compartido/observabilidad/server-incidents");
-        void flushPanelIncidents();
+        const { fn_vaciarIncidentesPanel } = await import("@/compartido/observabilidad/server-incidents");
+        void fn_vaciarIncidentesPanel();
     }
 }
 export const onRequestError: Instrumentation.onRequestError = async (error, _request, context) => {
     if (process.env.NEXT_RUNTIME === "nodejs") {
-        const { queuePanelIncident } = await import("@/compartido/observabilidad/server-incidents");
-        await queuePanelIncident("Next." + context.routePath, error);
+        const { fn_encolarIncidentePanel } = await import("@/compartido/observabilidad/server-incidents");
+        await fn_encolarIncidentePanel("Next." + context.routePath, error);
     }
 };

@@ -1,2 +1,2 @@
-export { ToggleButton } from "./ToggleButton";
-export type { ToggleButtonProps, ToggleButtonOption } from "./types";
+export { BotonAlternar } from "./ToggleButton";
+export type { PropsBotonAlternar, OpcionBotonAlternar } from "./types";

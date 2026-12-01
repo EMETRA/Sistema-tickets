@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { apiFetch } from '@/compartido/api/graphql/client';
+import { fn_consultarApi } from '@/compartido/api/graphql/client';
 import type { NoticiaDetalle } from "@/features/comunicacion/servicios/graphql/COM03/types";
 
-interface UseGetNoticiaReturn {
+interface RetornoObtenerNoticia {
   data: NoticiaDetalle | null;
   loading: boolean;
   error: Error | null;
@@ -15,41 +15,41 @@ interface UseGetNoticiaReturn {
  * Obtiene el detalle de una noticia (COM03, modo edición).
  * Si `id` es null no hace la petición (modo creación).
  */
-export function useGetNoticia(id: string | null): UseGetNoticiaReturn {
-    const [data, setData] = useState<NoticiaDetalle | null>(null);
-    const [loading, setLoading] = useState(Boolean(id));
-    const [error, setError] = useState<Error | null>(null);
+export function useObtenerNoticia(id: string | null): RetornoObtenerNoticia {
+    const [v_datos, fn_asignarDatos] = useState<NoticiaDetalle | null>(null);
+    const [v_estaCargando, fn_asignarEstaCargando] = useState(Boolean(id));
+    const [v_error, fn_asignarError] = useState<Error | null>(null);
 
-    const fetchData = useCallback(async () => {
+    const fn_obtenerDatos = useCallback(async () => {
         if (!id) {
-            setData(null);
-            setLoading(false);
+            fn_asignarDatos(null);
+            fn_asignarEstaCargando(false);
             return;
         }
 
-        setLoading(true);
-        setError(null);
+        fn_asignarEstaCargando(true);
+        fn_asignarError(null);
 
         try {
-            const response = await apiFetch<{ data: NoticiaDetalle }>(`/api/COM03/noticia/${encodeURIComponent(id)}`);
-            setData(response.data ?? null);
+            const v_respuesta = await fn_consultarApi<{ data: NoticiaDetalle }>(`/api/COM03/noticia/${encodeURIComponent(id)}`);
+            fn_asignarDatos(v_respuesta.data ?? null);
         } catch (err) {
-            const error = err instanceof Error ? err : new Error(String(err));
-            setError(error);
-            setData(null);
+            const v_error = err instanceof Error ? err : new Error(String(err));
+            fn_asignarError(v_error);
+            fn_asignarDatos(null);
         } finally {
-            setLoading(false);
+            fn_asignarEstaCargando(false);
         }
     }, [id]);
 
     useEffect(() => {
-        fetchData();
-    }, [fetchData]);
+        fn_obtenerDatos();
+    }, [fn_obtenerDatos]);
 
     return {
-        data,
-        loading,
-        error,
-        refetch: fetchData,
+        data: v_datos,
+        loading: v_estaCargando,
+        error: v_error,
+        refetch: fn_obtenerDatos,
     };
 }

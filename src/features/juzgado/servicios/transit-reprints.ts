@@ -1,4 +1,4 @@
-export type TransitRule = {
+export type ReglaTransito = {
     regla: string;
     articulo: string;
     numeral: string;
@@ -9,7 +9,7 @@ export type TransitRule = {
     total1: number;
     total2: number;
 };
-export type TransitSlip = {
+export type BoletaTransito = {
     ciudad: 1;
     serie: "N";
     numero: string;
@@ -30,24 +30,24 @@ export type TransitSlip = {
     chapa: string;
     agente: string;
     saldoActual: number | null;
-    reglas: TransitRule[];
+    reglas: ReglaTransito[];
     montoOriginal: number;
     fechaDescuento1: string;
     fechaDescuento2: string;
     consultaUrl: string;
 };
-export function transitSlipNumber(value: string): string {
-    const match = /^(?:N[\s-]*)?([1-9]\d{0,14})$/i.exec(value.trim());
-    if (!match) throw Error("Ingresa el número de una boleta serie N, por ejemplo N-1234567.");
-    return match[1];
+export function fn_obtenerNumeroBoletaTransito(value: string): string {
+    const v_coincidencia = /^(?:N[\s-]*)?([1-9]\d{0,14})$/i.exec(value.trim());
+    if (!v_coincidencia) throw Error("Ingresa el número de una boleta serie N, por ejemplo N-1234567.");
+    return v_coincidencia[1];
 }
-export function transitSlipPath(value: string, pdf = false) {
-    return "/transit-reprints/N/" + transitSlipNumber(value) + (pdf ? "/pdf" : "");
+export function fn_obtenerRutaBoletaTransito(value: string, pdf = false) {
+    return "/transit-reprints/N/" + fn_obtenerNumeroBoletaTransito(value) + (pdf ? "/pdf" : "");
 }
-export function validTransitSlip(value: unknown): value is TransitSlip {
+export function fn_esBoletaTransitoValida(value: unknown): value is BoletaTransito {
     if (!value || typeof value !== "object") return false;
-    const d = value as TransitSlip;
-    const strings = [
+    const v_d = value as BoletaTransito;
+    const v_textos = [
         "numero",
         "fecha",
         "tipoPlaca",
@@ -70,27 +70,28 @@ export function validTransitSlip(value: unknown): value is TransitSlip {
         "consultaUrl",
     ] as const;
     return (
-        d.ciudad === 1 &&
-        d.serie === "N" &&
-        strings.every((key) => typeof d[key] === "string") &&
-        /^[1-9]\d{0,14}$/.test(d.numero) &&
-        (d.saldoActual === null || (typeof d.saldoActual === "number" && Number.isFinite(d.saldoActual))) &&
-        typeof d.montoOriginal === "number" &&
-        Number.isFinite(d.montoOriginal) &&
-        d.montoOriginal >= 0 &&
-        Array.isArray(d.reglas) &&
-        d.reglas.length > 0 &&
-        d.reglas.every(
+        v_d.ciudad === 1 &&
+        v_d.serie === "N" &&
+        v_textos.every((key) => typeof v_d[key] === "string") &&
+        /^[1-9]\d{0,14}$/.test(v_d.numero) &&
+        (v_d.saldoActual === null ||
+            (typeof v_d.saldoActual === "number" && Number.isFinite(v_d.saldoActual))) &&
+        typeof v_d.montoOriginal === "number" &&
+        Number.isFinite(v_d.montoOriginal) &&
+        v_d.montoOriginal >= 0 &&
+        Array.isArray(v_d.reglas) &&
+        v_d.reglas.length > 0 &&
+        v_d.reglas.every(
             (r) =>
                 r &&
                 ["regla", "articulo", "numeral", "descripcion"].every(
-                    (key) => typeof r[key as keyof TransitRule] === "string",
+                    (key) => typeof r[key as keyof ReglaTransito] === "string",
                 ) &&
                 ["monto", "descuento1", "descuento2", "total1", "total2"].every(
                     (key) =>
-                        typeof r[key as keyof TransitRule] === "number" &&
-                        Number.isFinite(r[key as keyof TransitRule]) &&
-                        Number(r[key as keyof TransitRule]) >= 0,
+                        typeof r[key as keyof ReglaTransito] === "number" &&
+                        Number.isFinite(r[key as keyof ReglaTransito]) &&
+                        Number(r[key as keyof ReglaTransito]) >= 0,
                 ),
         )
     );

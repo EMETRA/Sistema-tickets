@@ -2,7 +2,7 @@
  * Query GraphQL para obtener categorías de manuales
  *
  */
-export const GET_MANUALES_CATEGORIAS_QUERY = `
+export const CONSULTA_OBTENER_MANUALES_CATEGORIAS = `
   query ManualesCategorias {
     manualesCategorias {
       codigo

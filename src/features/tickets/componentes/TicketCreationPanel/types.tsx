@@ -1,10 +1,10 @@
-import { SelectOption } from "@/components/atoms/Select/types";
-import { FileItemStatus } from "@/components/molecules/FileItem/types";
+import { OpcionSelector } from "@/components/atoms/Select/types";
+import { EstadoElementoArchivo } from "@/components/molecules/FileItem/types";
 
 /**
  * Datos de un archivo subido
  */
-export interface UploadedFile {
+export interface ArchivoSubido {
     /**
      * ID único del archivo (depende de qué usemos en el back)
      */
@@ -18,7 +18,7 @@ export interface UploadedFile {
     /**
      * Estado del archivo
      */
-    status: FileItemStatus;
+    status: EstadoElementoArchivo;
 
     /**
      * Progreso de subida (0-100)
@@ -31,7 +31,7 @@ export interface UploadedFile {
 /**
  * Datos del formulario de creación de ticket
  */
-export interface TicketFormData {
+export interface DatosFormularioTicket {
     /**
      * Asunto del ticket
      */
@@ -50,22 +50,22 @@ export interface TicketFormData {
     /**
      * Lista de archivos subidos
      */
-    files: UploadedFile[];
+    files: ArchivoSubido[];
 }
 
 /**
  * Props del componente TicketCreationPanel
  */
-export interface TicketCreationPanelProps {
+export interface PropsPanelCreacionTicket {
     /**
      * Opciones de departamentos disponibles
      */
-    departments: SelectOption[];
+    departments: OpcionSelector[];
 
     /**
      * Callback cuando se envía el formulario
      */
-    onSubmit?: (data: TicketFormData) => void;
+    onSubmit?: (data: DatosFormularioTicket) => void;
 
     /**
      * Callback cuando se cancela
@@ -80,7 +80,7 @@ export interface TicketCreationPanelProps {
     /**
      * Valores iniciales del formulario (opcional)
      */
-    initialValues?: Partial<TicketFormData>;
+    initialValues?: Partial<DatosFormularioTicket>;
 
     /**
      * Clase CSS adicional

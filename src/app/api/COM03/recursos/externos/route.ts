@@ -1,18 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-    cmsFailure,
-    cmsJson,
-    CmsHttpError,
-    privateCmsHeaders,
+    fn_obtenerFalloCms,
+    fn_obtenerJsonCms,
+    ErrorHttpCms,
+    ENCABEZADOS_CMS_PRIVADOS,
 } from "@/features/comunicacion/servicios/cms/client.server";
 export async function POST(request: NextRequest) {
     try {
         if (!request.headers.get("content-type")?.startsWith("application/json"))
-            throw new CmsHttpError(415, { message: "Enviar el video como JSON" });
-        return NextResponse.json(await cmsJson(request, "/resources/externos", "POST"), {
-            headers: privateCmsHeaders,
+            throw new ErrorHttpCms(415, { message: "Enviar el video como JSON" });
+        return NextResponse.json(await fn_obtenerJsonCms(request, "/resources/externos", "POST"), {
+            headers: ENCABEZADOS_CMS_PRIVADOS,
         });
     } catch (error) {
-        return cmsFailure(error);
+        return fn_obtenerFalloCms(error);
     }
 }

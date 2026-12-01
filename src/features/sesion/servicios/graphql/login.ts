@@ -9,7 +9,7 @@
  * Respuesta: { login: LoginResponse }
  *
  */
-export const LOGIN_MUTATION = `
+export const MUTACION_INICIAR_SESION = `
   mutation Login($input: LoginInput!) {
     login(input: $input) {
       token

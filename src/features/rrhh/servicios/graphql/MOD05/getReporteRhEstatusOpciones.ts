@@ -5,7 +5,7 @@
  * - codigo
  * - etiqueta
  */
-export const GET_REPORTE_RH_ESTATUS_OPCIONES_QUERY = `
+export const CONSULTA_OBTENER_REPORTE_RH_ESTATUS_OPCIONES = `
   query ReporteRhEstatusOpciones {
     reporteRhEstatusOpciones {
       codigo

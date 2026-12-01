@@ -1,24 +1,24 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { Link } from "./Link";
+import { Enlace } from "./Link";
 
-const meta: Meta<typeof Link> = {
+const META: Meta<typeof Enlace> = {
     title: "Atoms/Link",
-    component: Link,
+    component: Enlace,
     parameters: { layout: "centered" },
     tags: ["autodocs"],
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const LoginLink: Story = {
+export const EnlaceInicioSesion: Historia = {
     args: {
         children: "¿Olvidaste tu contraseña?",
         href: "/forgot-password",
     },
 };
 
-export const RegisterLink: Story = {
+export const EnlaceRegistro: Historia = {
     args: {
         children: "Regístrate",
         href: "/register",

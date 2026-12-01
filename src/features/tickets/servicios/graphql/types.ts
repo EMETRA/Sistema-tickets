@@ -2,7 +2,7 @@
  * Filtros para filtrar tickets
  * Todos los filtros son opcionales
  */
-export interface TicketFilterInput {
+export interface EntradaFiltroTicket {
     categoriaId?: number;
     estadoId?: number;
     prioridadId?: number;
@@ -13,7 +13,7 @@ export interface TicketFilterInput {
 /**
  * Información de usuario en un Ticket
  */
-export interface TicketUser {
+export interface UsuarioTicket {
     avatar: string | null;
     nombre: string;
     id: string;
@@ -42,32 +42,32 @@ export interface Ticket {
     fechaCreacion: string;
     fechaActualizacion: string;
     fechaCierre: string | null;
-    asignado: TicketUser | null;
-    creador: TicketUser;
+    asignado: UsuarioTicket | null;
+    creador: UsuarioTicket;
 }
 
 /**
  * Respuesta de la query GetTickets
  */
-export interface GetTicketsResponse {
+export interface RespuestaObtenerTickets {
     tickets: Ticket[];
 }
 
-export interface SendTicketMessageInput {
+export interface EntradaEnviarMensajeTicket {
     ticketId: number;
     usuarioId: number;
     textoMensaje: string;
 }
 
-export interface SendTicketMessageResponse {
-    sendTicketMessage: TicketChatMessage;
+export interface RespuestaEnviarMensajeTicket {
+    sendTicketMessage: MensajeChatTicket;
     [key: string]: unknown;
 }
 // ========================================
 // MENSAJES DE TICKET (CHAT)
 // ========================================
 
-export interface TicketChatMessage {
+export interface MensajeChatTicket {
     archivos: TicketAdjunto[];
     fechaEnvio: string;
     textoMensaje: string;
@@ -75,8 +75,8 @@ export interface TicketChatMessage {
     nombre_usuario: string | null;
 }
 
-export interface GetTicketMessagesResponse {
-    ticketMessages: TicketChatMessage[];
+export interface RespuestaObtenerMensajesTicket {
+    ticketMessages: MensajeChatTicket[];
 }
 
 // ========================================
@@ -96,7 +96,7 @@ export interface TicketHistorial {
     tag?: string | null;
 }
 
-export interface GetTicketHistoryResponse {
+export interface RespuestaObtenerHistorialTicket {
     ticketHistory: TicketHistorial[];
 }
 
@@ -114,7 +114,7 @@ export interface TicketAdjunto {
     fecha: string;
 }
 
-export interface GetTicketAttachmentsResponse {
+export interface RespuestaObtenerAdjuntosTicket {
     ticketAttachments: TicketAdjunto[];
 }
 
@@ -122,14 +122,14 @@ export interface GetTicketAttachmentsResponse {
 // TAGS DE TICKET
 // ========================================
 
-export interface TicketTag {
+export interface EtiquetaTicket {
     id: string;
     nombre: string;
     color: string | null;
 }
 
-export interface GetTicketTagsResponse {
-    ticketTags: TicketTag[];
+export interface RespuestaObtenerEtiquetasTicket {
+    ticketTags: EtiquetaTicket[];
 }
 
 // ========================================
@@ -143,7 +143,7 @@ export interface TicketCategoria {
     activo: number;
 }
 
-export interface GetTicketCategoriesResponse {
+export interface RespuestaObtenerCategoriasTicket {
     ticketCategories: TicketCategoria[];
 }
 
@@ -154,7 +154,7 @@ export interface TicketPrioridad {
     color: string | null;
 }
 
-export interface GetTicketPrioritiesResponse {
+export interface RespuestaObtenerPrioridadesTicket {
     ticketPriorities: TicketPrioridad[];
 }
 
@@ -164,26 +164,26 @@ export interface TicketEstado {
     esFinal: number;
 }
 
-export interface GetTicketStatusesResponse {
+export interface RespuestaObtenerEstadosTicket {
     ticketStatuses: TicketEstado[];
 }
 
-export interface GetTicketTagCatalogResponse {
-    ticketTagCatalog: TicketTag[];
+export interface RespuestaObtenerCatalogoEtiquetaTicket {
+    ticketTagCatalog: EtiquetaTicket[];
 }
 
 // ========================================
 // TICKET POR ID
 // ========================================
 
-export interface GetTicketByIdResponse {
+export interface RespuestaObtenerTicketPorId {
     ticket: Ticket | null;
 }
 
 // ========================================
 // INTERFACES PARA MUTACIONES DE TICKET
 // ========================================
-export interface CreateTicketInput {
+export interface EntradaCrearTicket {
     titulo: string;
     descripcion: string;
     usuarioCreadorId: number;
@@ -194,7 +194,7 @@ export interface CreateTicketInput {
     tiempoEstimado?: number;
     codigo?: string;
 }
-export interface UpdateTicketInput {
+export interface EntradaActualizarTicket {
     titulo?: string;
     descripcion?: string;
     usuarioAsignadoId?: number;
@@ -208,7 +208,7 @@ export interface UpdateTicketInput {
 // RESPUESTAS DE MUTACIONES DE TICKET
 // ========================================
 
-export interface CreateTicketPayload {
+export interface CargaCrearTicket {
     ticket: Ticket;
     adjuntos: TicketAdjunto[];
     departamentoCreador: {
@@ -217,16 +217,16 @@ export interface CreateTicketPayload {
     };
 }
 
-export interface CreateTicketResponse {
-    createTicket: CreateTicketPayload;
+export interface RespuestaCrearTicket {
+    createTicket: CargaCrearTicket;
     [key: string]: unknown;
 }
 
-export interface UpdateTicketResponse {
+export interface RespuestaActualizarTicket {
     updateTicket: Ticket;
     [key: string]: unknown;
 }
-export interface DeleteTicketResponse {
+export interface RespuestaEliminarTicket {
     deleteTicket: boolean;
     [key: string]: unknown;
 }
@@ -235,18 +235,18 @@ export interface DeleteTicketResponse {
 // TAGS DE TICKET
 // ========================================
 
-export interface CreateTicketTagResponse {
-    createTicketTag: TicketTag;
+export interface RespuestaCrearEtiquetaTicket {
+    createTicketTag: EtiquetaTicket;
 }
 
-export interface AddTagToTicketResponse {
+export interface RespuestaAgregarEtiquetaATicket {
     addTagToTicket: {
         ticketId: string;
         tagId: number;
     };
 }
 
-export interface RemoveTagFromTicketResponse {
+export interface RespuestaQuitarEtiquetaDeTicket {
     removeTagFromTicket: boolean;
 }
 
@@ -257,15 +257,15 @@ export interface RemoveTagFromTicketResponse {
 /**
  * Respuesta al crear un nuevo Tag en el catálogo
  */
-export interface CreateTicketTagResponse {
-    createTicketTag: TicketTag;
+export interface RespuestaCrearEtiquetaTicket {
+    createTicketTag: EtiquetaTicket;
 }
 
 /**
  * Respuesta al asignar un Tag a un Ticket específico
  * El backend devuelve un objeto con los IDs vinculados
  */
-export interface AddTagToTicketResponse {
+export interface RespuestaAgregarEtiquetaATicket {
     addTagToTicket: {
         ticketId: string;
         tagId: number;
@@ -275,6 +275,6 @@ export interface AddTagToTicketResponse {
 /**
  * Respuesta al remover un Tag de un Ticket
  */
-export interface RemoveTagFromTicketResponse {
+export interface RespuestaQuitarEtiquetaDeTicket {
     removeTagFromTicket: boolean;
 }

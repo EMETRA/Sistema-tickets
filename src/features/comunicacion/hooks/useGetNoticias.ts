@@ -1,38 +1,38 @@
 'use client';
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { apiFetch } from '@/compartido/api/graphql/client';
-import type { NoticiaListItem, NoticiasFilterInput } from "@/features/comunicacion/servicios/graphql/COM03/types";
+import { fn_consultarApi } from '@/compartido/api/graphql/client';
+import type { ElementoListaNoticia, EntradaFiltroNoticias } from "@/features/comunicacion/servicios/graphql/COM03/types";
 
-export function useGetNoticias(filters?: NoticiasFilterInput) {
-    const [data, setData] = useState<NoticiaListItem[]>([]);
-    const [total, setTotal] = useState(0);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<Error | null>(null);
-    const seq = useRef(0);
-    const estado = filters?.estado || '', busqueda = filters?.busqueda || '';
-    const page = filters?.page || 1, limit = filters?.limit || 20;
-    const fetchData = useCallback(async () => {
-        const current = ++seq.current;
-        setLoading(true); setError(null);
+export function useObtenerNoticias(filters?: EntradaFiltroNoticias) {
+    const [v_datos, fn_asignarDatos] = useState<ElementoListaNoticia[]>([]);
+    const [v_total, fn_asignarTotal] = useState(0);
+    const [v_estaCargando, fn_asignarEstaCargando] = useState(true);
+    const [v_error, fn_asignarError] = useState<Error | null>(null);
+    const v_refSecuencia = useRef(0);
+    const v_estado = filters?.estado || '', v_busqueda = filters?.busqueda || '';
+    const v_pagina = filters?.page || 1, v_limite = filters?.limit || 20;
+    const fn_obtenerDatos = useCallback(async () => {
+        const v_actual = ++v_refSecuencia.current;
+        fn_asignarEstaCargando(true); fn_asignarError(null);
         try {
-            const params = new URLSearchParams({ page: String(page), limit: String(limit) });
-            if (estado) params.set('estado', estado);
-            if (busqueda) params.set('busqueda', busqueda);
-            const response = await apiFetch<{ data: NoticiaListItem[]; total: number }>(`/api/COM03/noticias?${params}`);
-            if (current !== seq.current) return;
-            setData(response.data || []); setTotal(response.total);
+            const v_parametros = new URLSearchParams({ page: String(v_pagina), limit: String(v_limite) });
+            if (v_estado) v_parametros.set('estado', v_estado);
+            if (v_busqueda) v_parametros.set('busqueda', v_busqueda);
+            const v_respuesta = await fn_consultarApi<{ data: ElementoListaNoticia[]; total: number }>(`/api/COM03/noticias?${v_parametros}`);
+            if (v_actual !== v_refSecuencia.current) return;
+            fn_asignarDatos(v_respuesta.data || []); fn_asignarTotal(v_respuesta.total);
         } catch (err) {
-            if (current !== seq.current) return;
-            setError(err instanceof Error ? err : new Error(String(err))); setData([]); setTotal(0);
-        } finally { if (current === seq.current) setLoading(false); }
-    }, [estado, busqueda, page, limit]);
+            if (v_actual !== v_refSecuencia.current) return;
+            fn_asignarError(err instanceof Error ? err : new Error(String(err))); fn_asignarDatos([]); fn_asignarTotal(0);
+        } finally { if (v_actual === v_refSecuencia.current) fn_asignarEstaCargando(false); }
+    }, [v_estado, v_busqueda, v_pagina, v_limite]);
     useEffect(() => {
-        void fetchData();
+        void fn_obtenerDatos();
         // Invalida la respuesta en curso al cambiar los filtros o desmontar.
-        const sequence = seq;
+        const v_secuencia = v_refSecuencia;
         return () => {
-            sequence.current++;
+            v_secuencia.current++;
         };
-    }, [fetchData]);
-    return { data, total, loading, error, refetch: fetchData };
+    }, [fn_obtenerDatos]);
+    return { data: v_datos, total: v_total, loading: v_estaCargando, error: v_error, refetch: fn_obtenerDatos };
 }

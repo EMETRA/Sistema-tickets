@@ -1,6 +1,6 @@
-import { useAuthStore } from "@/compartido/estado/useAuthStore";
-import { confirmAdministrativeChange } from "@/compartido/api/administrative-confirmation";
-export class PlatformError extends Error {
+import { useAlmacenAutenticacion } from "@/compartido/estado/useAuthStore";
+import { fn_confirmarCambioAdministrativo } from "@/compartido/api/administrative-confirmation";
+export class ErrorPlataforma extends Error {
     constructor(
         message: string,
         readonly status: number,
@@ -10,29 +10,29 @@ export class PlatformError extends Error {
         super(message);
     }
 }
-export async function platformFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const token = useAuthStore.getState().token;
-    const headers = new Headers(init.headers);
-    if (token) headers.set("Authorization", "Bearer " + token);
-    if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
-    const response = await fetch("/api/platform" + path, {
+export async function fn_consultarPlataforma<T>(path: string, init: RequestInit = {}): Promise<T> {
+    const v_token = useAlmacenAutenticacion.getState().token;
+    const v_encabezados = new Headers(init.headers);
+    if (v_token) v_encabezados.set("Authorization", "Bearer " + v_token);
+    if (init.body && !(init.body instanceof FormData)) v_encabezados.set("Content-Type", "application/json");
+    const v_respuesta = await fetch("/api/platform" + path, {
         ...init,
-        headers,
+        headers: v_encabezados,
         cache: "no-store",
         signal: init.signal || AbortSignal.timeout(45000),
     });
-    if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new PlatformError(
-            typeof body.message === "string"
-                ? body.message
+    if (!v_respuesta.ok) {
+        const v_cuerpo = await v_respuesta.json().catch(() => ({}));
+        throw new ErrorPlataforma(
+            typeof v_cuerpo.message === "string"
+                ? v_cuerpo.message
                 : "No se pudo completar la operación. Conserva los datos e intenta nuevamente.",
-            response.status,
-            body.referencia,
-            body.codigo,
+            v_respuesta.status,
+            v_cuerpo.referencia,
+            v_cuerpo.codigo,
         );
     }
-    if (response.headers.get("content-type")?.includes("application/json")) return response.json();
+    if (v_respuesta.headers.get("content-type")?.includes("application/json")) return v_respuesta.json();
     if (
         !/^\/vivi-pmt\/casos\/[1-9]\d{0,18}\/evidencias\/[1-9]\d{0,18}$/.test(path) &&
         !/^\/boletas\/pdf\?/.test(path) &&
@@ -42,41 +42,45 @@ export async function platformFetch<T>(path: string, init: RequestInit = {}): Pr
         !/^\/files\/[-a-f0-9]+$/.test(path) &&
         !/^\/tickets\/[1-9]\d*\/files\/[1-9]\d*$/.test(path)
     )
-        throw new PlatformError(
+        throw new ErrorPlataforma(
             "Tickets devolvió un formato inesperado. Conserva los datos y reintenta.",
             502,
         );
-    return (await response.blob()) as T;
+    return (await v_respuesta.blob()) as T;
 }
-const keys = new Map<string, string>();
-function stable(value: unknown): string {
-    if (Array.isArray(value)) return "[" + value.map(stable).join(",") + "]";
+const CLAVES = new Map<string, string>();
+function fn_obtenerEstable(value: unknown): string {
+    if (Array.isArray(value)) return "[" + value.map(fn_obtenerEstable).join(",") + "]";
     if (value && typeof value === "object")
         return (
             "{" +
             Object.keys(value)
                 .sort()
-                .map((k) => JSON.stringify(k) + ":" + stable((value as Record<string, unknown>)[k]))
+                .map(
+                    (k) => JSON.stringify(k) + ":" + fn_obtenerEstable((value as Record<string, unknown>)[k]),
+                )
                 .join(",") +
             "}"
         );
     return JSON.stringify(value);
 }
-async function digest(value: unknown) {
+async function fn_obtenerResumen(value: unknown) {
     return Array.from(
-        new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(stable(value)))),
+        new Uint8Array(
+            await crypto.subtle.digest("SHA-256", new TextEncoder().encode(fn_obtenerEstable(value))),
+        ),
     )
         .map((x) => x.toString(16).padStart(2, "0"))
         .join("");
 }
 /** Avisos de cambios guardados: la caché de consultas (platform/query) se actualiza al recibirlos. */
-const mutationListeners = new Set<(path: string) => void>();
-export function onPlatformMutation(listener: (path: string) => void) {
-    mutationListeners.add(listener);
-    return () => void mutationListeners.delete(listener);
+const OYENTES_MUTACION = new Set<(path: string) => void>();
+export function fn_manejarMutacionPlataforma(listener: (path: string) => void) {
+    OYENTES_MUTACION.add(listener);
+    return () => void OYENTES_MUTACION.delete(listener);
 }
 
-export async function platformCommand<T>(
+export async function fn_obtenerComandoPlataforma<T>(
     path: string,
     method: string,
     payload: Record<string, unknown>,
@@ -84,34 +88,37 @@ export async function platformCommand<T>(
     label: string,
     form?: FormData,
 ): Promise<T> {
-    const key = await digest({
-        usuario: useAuthStore.getState().user?.id_usuario,
+    const v_clave = await fn_obtenerResumen({
+        usuario: useAlmacenAutenticacion.getState().user?.id_usuario,
         path,
         method,
         payload,
     });
-    let requestId = keys.get(key);
-    if (!requestId) {
-        const remembered = sessionStorage.getItem("tk-command-" + key);
-        requestId = remembered || crypto.randomUUID();
-        keys.set(key, requestId);
-        sessionStorage.setItem("tk-command-" + key, requestId);
+    let v_idSolicitud = CLAVES.get(v_clave);
+    if (!v_idSolicitud) {
+        const v_recordado = sessionStorage.getItem("tk-command-" + v_clave);
+        v_idSolicitud = v_recordado || crypto.randomUUID();
+        CLAVES.set(v_clave, v_idSolicitud);
+        sessionStorage.setItem("tk-command-" + v_clave, v_idSolicitud);
     }
-    const body = { ...payload, requestId };
-    let confirmationId: string | undefined;
+    const v_cuerpo = { ...payload, requestId: v_idSolicitud };
+    let v_idConfirmacion: string | undefined;
     if (admin) {
-        await confirmAdministrativeChange(
+        await fn_confirmarCambioAdministrativo(
             {
                 label,
                 onReview: async () => {
-                    const response = await platformFetch<{ id: string }>("/confirmations/review", {
-                        method: "POST",
-                        body: JSON.stringify({ path, method, body }),
-                    });
-                    confirmationId = response.id;
+                    const v_respuesta = await fn_consultarPlataforma<{ id: string }>(
+                        "/confirmations/review",
+                        {
+                            method: "POST",
+                            body: JSON.stringify({ path, method, body: v_cuerpo }),
+                        },
+                    );
+                    v_idConfirmacion = v_respuesta.id;
                 },
                 onConfirm: async () => {
-                    await platformFetch("/confirmations/" + confirmationId + "/confirm", {
+                    await fn_consultarPlataforma("/confirmations/" + v_idConfirmacion + "/confirm", {
                         method: "POST",
                     });
                 },
@@ -119,23 +126,23 @@ export async function platformCommand<T>(
             true,
         );
     }
-    if (form) form.set("command", JSON.stringify(body));
-    const result = await platformFetch<T>(path, {
+    if (form) form.set("command", JSON.stringify(v_cuerpo));
+    const v_resultado = await fn_consultarPlataforma<T>(path, {
         method,
-        body: form || JSON.stringify(body),
-        headers: confirmationId ? { "X-Ticket-Confirmation": confirmationId } : {},
+        body: form || JSON.stringify(v_cuerpo),
+        headers: v_idConfirmacion ? { "X-Ticket-Confirmation": v_idConfirmacion } : {},
     });
-    keys.delete(key);
-    sessionStorage.removeItem("tk-command-" + key);
-    mutationListeners.forEach((listener) => listener(path));
-    return result;
+    CLAVES.delete(v_clave);
+    sessionStorage.removeItem("tk-command-" + v_clave);
+    OYENTES_MUTACION.forEach((listener) => listener(path));
+    return v_resultado;
 }
-export async function downloadPlatform(path: string, name: string) {
-    const blob = await platformFetch<Blob>(path),
-        url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+export async function fn_descargarPlataforma(path: string, name: string) {
+    const v_blob = await fn_consultarPlataforma<Blob>(path),
+        v_url = URL.createObjectURL(v_blob);
+    const v_a = document.createElement("a");
+    v_a.href = v_url;
+    v_a.download = name;
+    v_a.click();
+    setTimeout(() => URL.revokeObjectURL(v_url), 10000);
 }

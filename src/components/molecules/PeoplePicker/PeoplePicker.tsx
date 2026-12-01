@@ -1,22 +1,23 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { platformFetch } from "@/compartido/plataforma/client";
+import { fn_consultarPlataforma } from "@/compartido/plataforma/client";
 import styles from "./PeoplePicker.module.scss";
 
-export type Person = { id: number; nombre: string };
+export type Persona = { id: number; nombre: string };
 /** Búsqueda de personas; por defecto consulta el API (`/people?q=`). */
-export type PeopleSearch = (query: string, signal: AbortSignal) => Promise<Person[]>;
+export type BusquedaPersonas = (query: string, signal: AbortSignal) => Promise<Persona[]>;
 
-const apiSearch =
-    (lookupPath: string): PeopleSearch =>
+const fn_buscarApi =
+    (lookupPath: string): BusquedaPersonas =>
     (query, signal) =>
-        platformFetch<Person[]>(lookupPath + "?q=" + encodeURIComponent(query), { signal });
+        fn_consultarPlataforma<Persona[]>(lookupPath + "?q=" + encodeURIComponent(query), { signal });
 
 /** Clave de caché compartida (TanStack Query) para las búsquedas de personas. */
-const peopleKey = (lookupPath: string, query: string) => ["personas", lookupPath, query] as const;
+const fn_obtenerClavePersonas = (lookupPath: string, query: string) =>
+    ["personas", lookupPath, query] as const;
 
-function initials(name: string) {
+function fn_obtenerIniciales(name: string) {
     return name
         .split(/\s+/)
         .filter(Boolean)
@@ -26,21 +27,21 @@ function initials(name: string) {
 }
 
 /** Nombres de personas por id: usa la lista de `/people` y cualquier búsqueda ya hecha (caché compartida). */
-export function usePeopleNames(ids: number[], lookupPath = "/people", search?: PeopleSearch) {
-    const client = useQueryClient();
+export function useNombresPersonas(ids: number[], lookupPath = "/people", search?: BusquedaPersonas) {
+    const v_cliente = useQueryClient();
     useQuery({
-        queryKey: peopleKey(lookupPath, ""),
-        queryFn: ({ signal }) => (search || apiSearch(lookupPath))("", signal),
+        queryKey: fn_obtenerClavePersonas(lookupPath, ""),
+        queryFn: ({ signal }) => (search || fn_buscarApi(lookupPath))("", signal),
         enabled: ids.length > 0,
         staleTime: 5 * 60_000,
     });
-    const names = new Map<number, string>();
-    for (const [, people] of client.getQueriesData<Person[]>({ queryKey: ["personas", lookupPath] }))
-        for (const p of people || []) names.set(Number(p.id), p.nombre);
-    return (id: number) => names.get(id);
+    const v_nombres = new Map<number, string>();
+    for (const [, people] of v_cliente.getQueriesData<Persona[]>({ queryKey: ["personas", lookupPath] }))
+        for (const p of people || []) v_nombres.set(Number(p.id), p.nombre);
+    return (id: number) => v_nombres.get(id);
 }
 
-export function PersonChip({
+export function ChipPersona({
     name,
     onRemove,
     disabled,
@@ -52,7 +53,7 @@ export function PersonChip({
     return (
         <span className={styles.chip}>
             <span className={styles.avatar} aria-hidden="true">
-                {initials(name)}
+                {fn_obtenerIniciales(name)}
             </span>
             {name}
             {onRemove && (
@@ -69,7 +70,7 @@ export function PersonChip({
  * como una ficha con su botón «Quitar». Sustituye la lista múltiple con
  * Ctrl/Cmd, difícil de usar para muchas personas.
  */
-export function PeoplePicker({
+export function SelectorPersonas({
     id,
     label,
     value,
@@ -85,55 +86,55 @@ export function PeoplePicker({
     disabled?: boolean;
     lookupPath?: string;
     /** Inyecta la búsqueda (Storybook, pruebas u otro origen de personas). */
-    search?: PeopleSearch;
+    search?: BusquedaPersonas;
 }) {
-    const auto = useId(),
-        inputId = id || auto,
-        listId = inputId + "-opciones",
-        [query, setQuery] = useState(""),
-        [open, setOpen] = useState(false),
-        [active, setActive] = useState(0),
-        [term, setTerm] = useState(""),
-        box = useRef<HTMLDivElement>(null);
-    const nameOf = usePeopleNames(value, lookupPath, search);
+    const v_automatico = useId(),
+        v_idEntrada = id || v_automatico,
+        v_idLista = v_idEntrada + "-opciones",
+        [v_consulta, fn_asignarConsulta] = useState(""),
+        [v_estaAbierto, fn_asignarEstaAbierto] = useState(false),
+        [v_activo, fn_asignarActivo] = useState(0),
+        [v_termino, fn_asignarTermino] = useState(""),
+        v_caja = useRef<HTMLDivElement>(null);
+    const fn_obtenerNombreDe = useNombresPersonas(value, lookupPath, search);
     // Espera 200 ms después de la última tecla antes de buscar.
     useEffect(() => {
-        const timer = setTimeout(() => setTerm(query.trim()), 200);
-        return () => clearTimeout(timer);
-    }, [query]);
-    const results = useQuery({
-        queryKey: peopleKey(lookupPath, term),
-        queryFn: ({ signal }) => (search || apiSearch(lookupPath))(term, signal),
-        enabled: open,
+        const v_temporizador = setTimeout(() => fn_asignarTermino(v_consulta.trim()), 200);
+        return () => clearTimeout(v_temporizador);
+    }, [v_consulta]);
+    const v_resultados = useQuery({
+        queryKey: fn_obtenerClavePersonas(lookupPath, v_termino),
+        queryFn: ({ signal }) => (search || fn_buscarApi(lookupPath))(v_termino, signal),
+        enabled: v_estaAbierto,
         staleTime: 60_000,
     });
-    const options = (results.data || []).map((p) => ({ id: Number(p.id), nombre: p.nombre }));
-    const error = results.error
-        ? results.error instanceof Error
-            ? results.error.message
+    const v_opciones = (v_resultados.data || []).map((p) => ({ id: Number(p.id), nombre: p.nombre }));
+    const v_error = v_resultados.error
+        ? v_resultados.error instanceof Error
+            ? v_resultados.error.message
             : "No se pudo buscar personas."
         : "";
-    const available = options.filter((o) => !value.includes(o.id)).slice(0, 8);
-    function add(person: Person) {
+    const v_disponible = v_opciones.filter((o) => !value.includes(o.id)).slice(0, 8);
+    function fn_agregar(person: Persona) {
         onChange([...value, person.id]);
-        setQuery("");
-        setActive(0);
-        setOpen(false);
+        fn_asignarConsulta("");
+        fn_asignarActivo(0);
+        fn_asignarEstaAbierto(false);
     }
     return (
         <div
-            ref={box}
+            ref={v_caja}
             className={styles.picker}
             onBlur={(e) => {
-                if (!box.current?.contains(e.relatedTarget as Node)) setOpen(false);
+                if (!v_caja.current?.contains(e.relatedTarget as Node)) fn_asignarEstaAbierto(false);
             }}
         >
             {value.length > 0 && (
                 <ul className={styles.chips} aria-label={label + " seleccionados"}>
                     {value.map((pid) => (
                         <li key={pid}>
-                            <PersonChip
-                                name={nameOf(pid) || "Persona " + pid}
+                            <ChipPersona
+                                name={fn_obtenerNombreDe(pid) || "Persona " + pid}
                                 disabled={disabled}
                                 onRemove={() => onChange(value.filter((v) => v !== pid))}
                             />
@@ -143,75 +144,77 @@ export function PeoplePicker({
             )}
             <div className={styles.combo}>
                 <input
-                    id={inputId}
+                    id={v_idEntrada}
                     role="combobox"
-                    aria-expanded={open && available.length > 0}
-                    aria-controls={listId}
+                    aria-expanded={v_estaAbierto && v_disponible.length > 0}
+                    aria-controls={v_idLista}
                     aria-autocomplete="list"
                     aria-activedescendant={
-                        open && available[active] ? `${listId}-${available[active].id}` : undefined
+                        v_estaAbierto && v_disponible[v_activo]
+                            ? `${v_idLista}-${v_disponible[v_activo].id}`
+                            : undefined
                     }
                     className={styles.input}
                     placeholder="Escribe un nombre para agregar…"
-                    value={query}
+                    value={v_consulta}
                     disabled={disabled}
                     autoComplete="off"
-                    onFocus={() => setOpen(true)}
-                    onClick={() => setOpen(true)}
+                    onFocus={() => fn_asignarEstaAbierto(true)}
+                    onClick={() => fn_asignarEstaAbierto(true)}
                     onChange={(e) => {
-                        setQuery(e.target.value);
-                        setOpen(true);
-                        setActive(0);
+                        fn_asignarConsulta(e.target.value);
+                        fn_asignarEstaAbierto(true);
+                        fn_asignarActivo(0);
                     }}
                     onKeyDown={(e) => {
                         if (e.key === "ArrowDown") {
                             e.preventDefault();
-                            setOpen(true);
-                            setActive((a) => Math.min(a + 1, available.length - 1));
+                            fn_asignarEstaAbierto(true);
+                            fn_asignarActivo((a) => Math.min(a + 1, v_disponible.length - 1));
                         } else if (e.key === "ArrowUp") {
                             e.preventDefault();
-                            setActive((a) => Math.max(a - 1, 0));
-                        } else if (e.key === "Enter" && open && available[active]) {
+                            fn_asignarActivo((a) => Math.max(a - 1, 0));
+                        } else if (e.key === "Enter" && v_estaAbierto && v_disponible[v_activo]) {
                             e.preventDefault();
-                            add(available[active]);
-                        } else if (e.key === "Escape" && open) {
+                            fn_agregar(v_disponible[v_activo]);
+                        } else if (e.key === "Escape" && v_estaAbierto) {
                             e.stopPropagation();
                             e.preventDefault();
-                            setOpen(false);
-                        } else if (e.key === "Backspace" && !query && value.length) {
+                            fn_asignarEstaAbierto(false);
+                        } else if (e.key === "Backspace" && !v_consulta && value.length) {
                             onChange(value.slice(0, -1));
                         }
                     }}
                 />
-                {open && (
+                {v_estaAbierto && (
                     <ul
-                        id={listId}
+                        id={v_idLista}
                         role="listbox"
                         className={styles.options}
                         aria-label={"Personas para " + label}
                     >
-                        {available.map((p, i) => (
+                        {v_disponible.map((p, i) => (
                             <li
                                 key={p.id}
-                                id={`${listId}-${p.id}`}
+                                id={`${v_idLista}-${p.id}`}
                                 role="option"
-                                aria-selected={i === active}
-                                data-active={i === active || undefined}
+                                aria-selected={i === v_activo}
+                                data-active={i === v_activo || undefined}
                                 onMouseDown={(e) => e.preventDefault()}
-                                onMouseEnter={() => setActive(i)}
-                                onClick={() => add(p)}
+                                onMouseEnter={() => fn_asignarActivo(i)}
+                                onClick={() => fn_agregar(p)}
                             >
                                 <span className={styles.avatar} aria-hidden="true">
-                                    {initials(p.nombre)}
+                                    {fn_obtenerIniciales(p.nombre)}
                                 </span>
                                 {p.nombre}
                             </li>
                         ))}
-                        {!available.length && (
+                        {!v_disponible.length && (
                             <li className={styles.none} role="presentation">
-                                {error ||
-                                    (query
-                                        ? "No hay coincidencias con «" + query + "»."
+                                {v_error ||
+                                    (v_consulta
+                                        ? "No hay coincidencias con «" + v_consulta + "»."
                                         : "No hay más personas disponibles.")}
                             </li>
                         )}

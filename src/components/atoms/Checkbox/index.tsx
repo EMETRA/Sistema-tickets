@@ -1,2 +1,2 @@
-export { default as Checkbox } from "./Checkbox";
-export type { CheckboxProps, CheckboxState } from "./types";
+export { default as Casilla } from "./Checkbox";
+export type { PropsCasilla, EstadoCasilla } from "./types";

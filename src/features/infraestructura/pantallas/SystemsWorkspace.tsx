@@ -1,17 +1,17 @@
 "use client";
-import { queryErrorMessage, usePlatformQuery } from "@/compartido/plataforma/query";
+import { fn_obtenerMensajeErrorConsulta, useConsultaPlataforma } from "@/compartido/plataforma/query";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/atoms/Button";
-import { RepositoryStatus } from "@/features/infraestructura/componentes/RepositoryStatus/RepositoryStatus";
-import { SourceCatalog } from "@/features/infraestructura/componentes/SourceCatalog/SourceCatalog";
-import { usePlatform } from "@/compartido/plataforma/context";
-import { PlatformField } from "@/components/molecules/PlatformField/PlatformField";
-import { ResourceWorkspace } from "@/features/registros/componentes/ResourceWorkspace/ResourceWorkspace";
-import { displayDate } from "@/compartido/utilidades/displayDate";
+import { Boton } from "@/components/atoms/Button";
+import { EstadoRepositorio } from "@/features/infraestructura/componentes/RepositoryStatus/RepositoryStatus";
+import { CatalogoFuente } from "@/features/infraestructura/componentes/SourceCatalog/SourceCatalog";
+import { usePlataforma } from "@/compartido/plataforma/context";
+import { CampoPlataforma } from "@/components/molecules/PlatformField/PlatformField";
+import { EspacioRecurso } from "@/features/registros/componentes/ResourceWorkspace/ResourceWorkspace";
+import { fn_obtenerFechaVisualizacion } from "@/compartido/utilidades/displayDate";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
-import { SystemsPortfolio } from "@/features/infraestructura/componentes/SystemsPanel";
-import { Skeleton } from "@/components/atoms/Skeleton";
-type Objects = {
+import { PortafolioSistemas } from "@/features/infraestructura/componentes/SystemsPanel";
+import { Esqueleto } from "@/components/atoms/Skeleton";
+type Objetos = {
     owner: string;
     consultadoEn: string;
     alcance: string;
@@ -32,209 +32,217 @@ type Objects = {
         validado: string;
     }[];
 };
-export function SystemsWorkspace() {
-    const { data } = usePlatform();
-    const [tab, setTab] = useState("portafolio"),
-        [schema, setSchema] = useState<unknown>(""),
-        [repo, setRepo] = useState("");
-    const [query, setQuery] = useState("");
-    const [oracleSource, setOracleSource] = useState(false),
-        [githubSource, setGithubSource] = useState(false),
-        [message, setMessage] = useState("");
+export function EspacioSistemas() {
+    const { data: v_datos } = usePlataforma();
+    const [v_pestana, fn_asignarPestana] = useState("portafolio"),
+        [v_esquema, fn_asignarEsquema] = useState<unknown>(""),
+        [v_repositorio, fn_asignarRepositorio] = useState("");
+    const [v_consulta, fn_asignarConsulta] = useState("");
+    const [v_esFuenteOracle, fn_asignarEsFuenteOracle] = useState(false),
+        [v_esFuenteGithub, fn_asignarEsFuenteGithub] = useState(false),
+        [v_mensaje, fn_asignarMensaje] = useState("");
     // Objetos del esquema Oracle elegido; la búsqueda se aplica 250 ms después de escribir.
-    const [objectsTerm, setObjectsTerm] = useState("");
+    const [v_terminoObjetos, fn_asignarTerminoObjetos] = useState("");
     useEffect(() => {
-        const timer = setTimeout(() => setObjectsTerm(query.trim()), 250);
-        return () => clearTimeout(timer);
-    }, [query]);
-    const objects = usePlatformQuery<Objects>(
-        schema && tab === "oracle" ? "/objects/" + schema + "?q=" + encodeURIComponent(objectsTerm) : null,
+        const v_temporizador = setTimeout(() => fn_asignarTerminoObjetos(v_consulta.trim()), 250);
+        return () => clearTimeout(v_temporizador);
+    }, [v_consulta]);
+    const v_objetos = useConsultaPlataforma<Objetos>(
+        v_esquema && v_pestana === "oracle"
+            ? "/objects/" + v_esquema + "?q=" + encodeURIComponent(v_terminoObjetos)
+            : null,
     );
-    const result = objects.data ?? null;
-    const loading = objects.isFetching;
-    const error = objects.error
-        ? queryErrorMessage(objects.error, "No se pudieron consultar los objetos")
+    const v_resultado = v_objetos.data ?? null;
+    const v_estaCargando = v_objetos.isFetching;
+    const v_error = v_objetos.error
+        ? fn_obtenerMensajeErrorConsulta(v_objetos.error, "No se pudieron consultar los objetos")
         : "";
     return (
         <section className={styles.page}>
             <nav className={styles.tabs} aria-label="Aplicaciones y fuentes técnicas">
                 {
                     <button
-                        aria-current={tab === "portafolio" ? "page" : undefined}
+                        aria-current={v_pestana === "portafolio" ? "page" : undefined}
                         onClick={() => {
-                            setTab("portafolio");
-                            setMessage("");
+                            fn_asignarPestana("portafolio");
+                            fn_asignarMensaje("");
                         }}
                     >
                         Portafolio
                     </button>
                 }
                 <button
-                    aria-current={tab === "catalogo" ? "page" : undefined}
+                    aria-current={v_pestana === "catalogo" ? "page" : undefined}
                     onClick={() => {
-                        setTab("catalogo");
-                        setMessage("");
+                        fn_asignarPestana("catalogo");
+                        fn_asignarMensaje("");
                     }}
                 >
                     {"Registros"}
                 </button>
-                {!!data?.definitions.repositorios?.actions.LEER && (
+                {!!v_datos?.definitions.repositorios?.actions.LEER && (
                     <button
-                        aria-current={tab === "repositorios" ? "page" : undefined}
+                        aria-current={v_pestana === "repositorios" ? "page" : undefined}
                         onClick={() => {
-                            setTab("repositorios");
-                            setMessage("");
+                            fn_asignarPestana("repositorios");
+                            fn_asignarMensaje("");
                         }}
                     >
                         Estado de repositorios
                     </button>
                 )}
-                {!!data?.definitions.esquemas?.actions.LEER && (
+                {!!v_datos?.definitions.esquemas?.actions.LEER && (
                     <button
-                        aria-current={tab === "oracle" ? "page" : undefined}
+                        aria-current={v_pestana === "oracle" ? "page" : undefined}
                         onClick={() => {
-                            setTab("oracle");
-                            setMessage("");
+                            fn_asignarPestana("oracle");
+                            fn_asignarMensaje("");
                         }}
                     >
                         Objetos de Oracle
                     </button>
                 )}
             </nav>
-            {message && (
+            {v_mensaje && (
                 <p role="status" className={styles.card}>
-                    {message}
+                    {v_mensaje}
                 </p>
             )}
-            {tab === "portafolio" ? (
-                <SystemsPortfolio onShowRecords={() => setTab("catalogo")} />
-            ) : tab === "catalogo" ? (
-                <ResourceWorkspace group="sistemas" />
-            ) : tab === "repositorios" ? (
+            {v_pestana === "portafolio" ? (
+                <PortafolioSistemas onShowRecords={() => fn_asignarPestana("catalogo")} />
+            ) : v_pestana === "catalogo" ? (
+                <EspacioRecurso group="sistemas" />
+            ) : v_pestana === "repositorios" ? (
                 <>
-                    {data?.actor.admin && (
+                    {v_datos?.actor.admin && (
                         <div className={styles.toolbar}>
                             <p className={styles.muted}>
                                 Consulta los vínculos existentes o agrega repositorios desde la organización.
                             </p>
-                            <Button variant="outlined" onClick={() => setGithubSource((v) => !v)}>
-                                {githubSource ? "Cerrar catálogo GitHub" : "Buscar y vincular desde GitHub"}
-                            </Button>
+                            <Boton variant="outlined" onClick={() => fn_asignarEsFuenteGithub((v) => !v)}>
+                                {v_esFuenteGithub
+                                    ? "Cerrar catálogo GitHub"
+                                    : "Buscar y vincular desde GitHub"}
+                            </Boton>
                         </div>
                     )}
-                    {githubSource && (
-                        <SourceCatalog
+                    {v_esFuenteGithub && (
+                        <CatalogoFuente
                             kind="github"
                             onLinked={(record) => {
-                                setRepo(record.id);
-                                setGithubSource(false);
-                                setMessage(
+                                fn_asignarRepositorio(record.id);
+                                fn_asignarEsFuenteGithub(false);
+                                fn_asignarMensaje(
                                     `Repositorio ${record.nombre} vinculado. Ya puedes consultar su estado.`,
                                 );
                             }}
                         />
                     )}
-                    <RepositoryStatus key={repo || "vinculados"} initialId={repo} />
+                    <EstadoRepositorio key={v_repositorio || "vinculados"} initialId={v_repositorio} />
                 </>
             ) : (
                 <>
-                    {data?.actor.admin && (
+                    {v_datos?.actor.admin && (
                         <div className={styles.toolbar}>
                             <p className={styles.muted}>
                                 Cada esquema se vincula con la aplicación que lo utiliza.
                             </p>
-                            <Button variant="outlined" onClick={() => setOracleSource((v) => !v)}>
-                                {oracleSource ? "Cerrar catálogo Oracle" : "Buscar y vincular desde Oracle"}
-                            </Button>
+                            <Boton variant="outlined" onClick={() => fn_asignarEsFuenteOracle((v) => !v)}>
+                                {v_esFuenteOracle
+                                    ? "Cerrar catálogo Oracle"
+                                    : "Buscar y vincular desde Oracle"}
+                            </Boton>
                         </div>
                     )}
-                    {oracleSource && (
-                        <SourceCatalog
+                    {v_esFuenteOracle && (
+                        <CatalogoFuente
                             kind="oracle"
                             onLinked={(record) => {
-                                setSchema(record.id);
-                                setQuery("");
-                                setOracleSource(false);
-                                setMessage(`Esquema ${record.nombre} vinculado.`);
+                                fn_asignarEsquema(record.id);
+                                fn_asignarConsulta("");
+                                fn_asignarEsFuenteOracle(false);
+                                fn_asignarMensaje(`Esquema ${record.nombre} vinculado.`);
                             }}
                         />
                     )}
                     <section className={styles.card}>
                         <div className={styles.toolbar}>
                             <div className={styles.search}>
-                                <PlatformField
+                                <CampoPlataforma
                                     field={{
                                         key: "esquemaId",
                                         label: "Esquema registrado",
                                         type: "ref",
                                         resource: "esquemas",
                                     }}
-                                    value={schema}
+                                    value={v_esquema}
                                     onChange={(value) => {
-                                        setSchema(value);
-                                        setQuery("");
+                                        fn_asignarEsquema(value);
+                                        fn_asignarConsulta("");
                                     }}
                                 />
                             </div>
-                            <Button
+                            <Boton
                                 variant="outlined"
-                                state={!schema || loading ? "disabled" : "default"}
-                                onClick={() => void objects.refetch()}
+                                state={!v_esquema || v_estaCargando ? "disabled" : "default"}
+                                onClick={() => void v_objetos.refetch()}
                             >
                                 Actualizar objetos
-                            </Button>
+                            </Boton>
                         </div>
-                        {!schema && (
+                        {!v_esquema && (
                             <p className={styles.muted}>
                                 Selecciona un esquema vinculado para consultar sus objetos.{" "}
-                                {data?.actor.admin &&
+                                {v_datos?.actor.admin &&
                                     "Si aún no aparece, usa «Buscar y vincular desde Oracle»."}
                             </p>
                         )}
-                        {!!schema && (
+                        {!!v_esquema && (
                             <label className={`${styles.search} ${styles.field}`}>
                                 Filtrar nombres
                                 <input
                                     className={styles.control}
-                                    value={query}
+                                    value={v_consulta}
                                     maxLength={128}
-                                    onChange={(e) => setQuery(e.target.value)}
+                                    onChange={(e) => fn_asignarConsulta(e.target.value)}
                                     placeholder="Nombre de objeto, tabla o restricción"
                                 />
                             </label>
                         )}
                     </section>
-                    {loading && <Skeleton variant="table" rows={6} label="Consultando objetos de Oracle…" />}
-                    {error && (
+                    {v_estaCargando && (
+                        <Esqueleto variant="table" rows={6} label="Consultando objetos de Oracle…" />
+                    )}
+                    {v_error && (
                         <p className={styles.error} role="alert">
-                            {error}
+                            {v_error}
                         </p>
                     )}
-                    {result && (
+                    {v_resultado && (
                         <>
                             <section className={styles.card}>
-                                <h2>{result.owner}</h2>
+                                <h2>{v_resultado.owner}</h2>
                                 <p className={styles.muted}>
-                                    Consultado {displayDate(result.consultadoEn)}. Solo se muestran metadatos
-                                    visibles para la cuenta del API.
+                                    Consultado {fn_obtenerFechaVisualizacion(v_resultado.consultadoEn)}. Solo
+                                    se muestran metadatos visibles para la cuenta del API.
                                 </p>
-                                {!result.objects.length && !result.constraints.length && (
+                                {!v_resultado.objects.length && !v_resultado.constraints.length && (
                                     <p role="status">
                                         No se encontraron objetos visibles con este filtro. Revisa el nombre
                                         del esquema y sus permisos de lectura.
                                     </p>
                                 )}
                                 <p>
-                                    {result.objects.length} objetos · {result.constraints.length}{" "}
+                                    {v_resultado.objects.length} objetos · {v_resultado.constraints.length}{" "}
                                     restricciones en esta consulta
                                 </p>
                             </section>
                             <div className={styles.grid}>
                                 <section className={styles.card}>
                                     <h2>Tablas y objetos</h2>
-                                    {result.limitado && (
+                                    {v_resultado.limitado && (
                                         <p className={styles.muted}>
-                                            Se muestran {result.limite} objetos. Filtra el nombre para
+                                            Se muestran {v_resultado.limite} objetos. Filtra el nombre para
                                             consultar los demás.
                                         </p>
                                     )}
@@ -249,12 +257,16 @@ export function SystemsWorkspace() {
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {result.objects.map((o) => (
+                                                {v_resultado.objects.map((o) => (
                                                     <tr key={o.tipo + ":" + o.nombre}>
                                                         <td>{o.nombre}</td>
                                                         <td>{o.tipo}</td>
                                                         <td>{o.estado}</td>
-                                                        <td>{displayDate(o.ultimaModificacion)}</td>
+                                                        <td>
+                                                            {fn_obtenerFechaVisualizacion(
+                                                                o.ultimaModificacion,
+                                                            )}
+                                                        </td>
                                                     </tr>
                                                 ))}
                                             </tbody>
@@ -263,10 +275,10 @@ export function SystemsWorkspace() {
                                 </section>
                                 <section className={styles.card}>
                                     <h2>Restricciones</h2>
-                                    {result.restriccionesLimitadas && (
+                                    {v_resultado.restriccionesLimitadas && (
                                         <p className={styles.muted}>
-                                            Se muestran {result.limite} restricciones. Filtra el nombre para
-                                            consultar las demás.
+                                            Se muestran {v_resultado.limite} restricciones. Filtra el nombre
+                                            para consultar las demás.
                                         </p>
                                     )}
                                     <div className={styles.tableRegion}>
@@ -279,7 +291,7 @@ export function SystemsWorkspace() {
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {result.constraints.map((o) => (
+                                                {v_resultado.constraints.map((o) => (
                                                     <tr key={o.nombre}>
                                                         <td>
                                                             {o.tabla}

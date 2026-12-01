@@ -8,7 +8,7 @@
  * - Obtiene todos los archivos adjuntos de un ticket
  * - Retorna id, ticketId, usuarioId, nombreArchivo, keyStorage, fecha
  */
-export const GET_TICKET_ATTACHMENTS_QUERY = `
+export const CONSULTA_OBTENER_ADJUNTOS_TICKET = `
   query GetTicketAttachments($ticketId: ID!) {
     ticketAttachments(ticketId: $ticketId) {
       fecha
@@ -22,4 +22,4 @@ export const GET_TICKET_ATTACHMENTS_QUERY = `
   }
 `;
 
-export type { GetTicketAttachmentsResponse } from "./types";
+export type { RespuestaObtenerAdjuntosTicket } from "./types";

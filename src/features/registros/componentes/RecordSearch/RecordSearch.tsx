@@ -1,86 +1,100 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { WorkspaceIcon } from "@/components/atoms/WorkspaceIcon/WorkspaceIcon";
-import { statusLabel, statusTone } from "@/compartido/utilidades/statusTone";
-import { queryErrorMessage, usePlatformQuery } from "@/compartido/plataforma/query";
-import { PLATFORM_SECTIONS } from "@/compartido/plataforma/navigation";
-import type { PlatformRecord } from "@/compartido/plataforma/types";
-import { daysFromToday, relativeDays } from "@/features/infraestructura/componentes/AssetsPanel/assetDates";
-import { RecordDetail } from "../ResourceWorkspace/RecordDetail";
-import { RecordEditor } from "../ResourceWorkspace/RecordEditor";
+import { IconoEspacio } from "@/components/atoms/WorkspaceIcon/WorkspaceIcon";
+import { fn_obtenerEtiquetaEstado, fn_obtenerTonoEstado } from "@/compartido/utilidades/statusTone";
+import { fn_obtenerMensajeErrorConsulta, useConsultaPlataforma } from "@/compartido/plataforma/query";
+import { SECCIONES_PLATAFORMA } from "@/compartido/plataforma/navigation";
+import type { RegistroPlataforma } from "@/compartido/plataforma/types";
+import {
+    fn_obtenerDiasDesdeHoy,
+    fn_obtenerDiasRelativos,
+} from "@/features/infraestructura/componentes/AssetsPanel/assetDates";
+import { DetalleRegistro } from "../ResourceWorkspace/RecordDetail";
+import { EditorRegistro } from "../ResourceWorkspace/RecordEditor";
 import common from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 import styles from "./RecordSearch.module.scss";
 
-type Result = {
+type Resultado = {
     consulta: string;
-    grupos: { tipo: string; titulo: string; grupo: string; items: PlatformRecord[]; total: number }[];
+    grupos: { tipo: string; titulo: string; grupo: string; items: RegistroPlataforma[]; total: number }[];
     limitePorGrupo: number;
 };
-const RECENT_KEY = "panel-busquedas";
-const parseRecent = (raw: string): string[] => {
+const CLAVE_RECIENTE = "panel-busquedas";
+const fn_interpretarReciente = (raw: string): string[] => {
     try {
-        const v = JSON.parse(raw);
-        return Array.isArray(v) ? v.slice(0, 6) : [];
+        const v_v = JSON.parse(raw);
+        return Array.isArray(v_v) ? v_v.slice(0, 6) : [];
     } catch {
         return [];
     }
 };
-const recentSnapshot = () => {
+const fn_obtenerInstantaneaReciente = () => {
     try {
-        return localStorage.getItem(RECENT_KEY) || "[]";
+        return localStorage.getItem(CLAVE_RECIENTE) || "[]";
     } catch {
         return "[]";
     }
 };
-const readRecent = () => parseRecent(recentSnapshot());
-const subscribeRecent = (notify: () => void) => {
-    window.addEventListener(RECENT_KEY, notify);
-    return () => window.removeEventListener(RECENT_KEY, notify);
+const fn_leerReciente = () => fn_interpretarReciente(fn_obtenerInstantaneaReciente());
+const fn_suscribirReciente = (notify: () => void) => {
+    window.addEventListener(CLAVE_RECIENTE, notify);
+    return () => window.removeEventListener(CLAVE_RECIENTE, notify);
 };
 
 /** Búsqueda en vivo de registros del panel, agrupada por sección y abierta en su ficha. */
-export function RecordSearch() {
-    const [q, setQ] = useState("");
-    const [term, setTerm] = useState("");
-    const [type, setType] = useState("");
-    const recentRaw = useSyncExternalStore(subscribeRecent, recentSnapshot, () => "[]");
-    const recent = useMemo(() => parseRecent(recentRaw), [recentRaw]);
-    const [open, setOpen] = useState<{ type: string; record: PlatformRecord } | null>(null);
-    const [editing, setEditing] = useState<{ type: string; record: PlatformRecord } | null>(null);
-    const input = useRef<HTMLInputElement>(null);
+export function BusquedaRegistro() {
+    const [v_textoBusqueda, fn_asignarTextoBusqueda] = useState("");
+    const [v_termino, fn_asignarTermino] = useState("");
+    const [v_tipo, fn_asignarTipo] = useState("");
+    const v_recienteCrudo = useSyncExternalStore(
+        fn_suscribirReciente,
+        fn_obtenerInstantaneaReciente,
+        () => "[]",
+    );
+    const v_reciente = useMemo(() => fn_interpretarReciente(v_recienteCrudo), [v_recienteCrudo]);
+    const [v_abierto, fn_asignarAbierto] = useState<{ type: string; record: RegistroPlataforma } | null>(
+        null,
+    );
+    const [v_editando, fn_asignarEditando] = useState<{ type: string; record: RegistroPlataforma } | null>(
+        null,
+    );
+    const v_entrada = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
-        input.current?.focus();
+        v_entrada.current?.focus();
     }, []);
     // Espera 300 ms después de la última tecla antes de consultar.
     useEffect(() => {
-        const timer = setTimeout(() => setTerm(q.trim()), 300);
-        return () => clearTimeout(timer);
-    }, [q]);
-    const query = usePlatformQuery<Result>(term.length >= 2 ? "/search?q=" + encodeURIComponent(term) : null);
-    const result = q.trim().length >= 2 ? (query.data ?? null) : null;
-    const busy = query.isFetching;
-    const error = q.trim().length >= 2 ? queryErrorMessage(query.error) : "";
+        const v_temporizador = setTimeout(() => fn_asignarTermino(v_textoBusqueda.trim()), 300);
+        return () => clearTimeout(v_temporizador);
+    }, [v_textoBusqueda]);
+    const v_consulta = useConsultaPlataforma<Resultado>(
+        v_termino.length >= 2 ? "/search?q=" + encodeURIComponent(v_termino) : null,
+    );
+    const v_resultado = v_textoBusqueda.trim().length >= 2 ? (v_consulta.data ?? null) : null;
+    const v_estaOcupado = v_consulta.isFetching;
+    const v_error =
+        v_textoBusqueda.trim().length >= 2 ? fn_obtenerMensajeErrorConsulta(v_consulta.error) : "";
     // El filtro elegido solo vale si la nueva búsqueda tiene ese grupo.
-    const activeType = result?.grupos.some((g) => g.tipo === type) ? type : "";
+    const v_tipoActivo = v_resultado?.grupos.some((g) => g.tipo === v_tipo) ? v_tipo : "";
     // Recuerda la búsqueda (solo en este navegador) cuando trae resultados.
     useEffect(() => {
-        if (!query.data) return;
+        if (!v_consulta.data) return;
         try {
-            const next = [
-                query.data.consulta,
-                ...readRecent().filter((x) => x !== query.data!.consulta),
+            const v_siguiente = [
+                v_consulta.data.consulta,
+                ...fn_leerReciente().filter((x) => x !== v_consulta.data!.consulta),
             ].slice(0, 6);
-            localStorage.setItem(RECENT_KEY, JSON.stringify(next));
-            window.dispatchEvent(new Event(RECENT_KEY));
+            localStorage.setItem(CLAVE_RECIENTE, JSON.stringify(v_siguiente));
+            window.dispatchEvent(new Event(CLAVE_RECIENTE));
         } catch {
             /* sin almacenamiento local */
         }
-    }, [query.data]);
+    }, [v_consulta.data]);
 
-    const groups = (result?.grupos || []).filter((g) => !activeType || g.tipo === activeType);
-    const total = (result?.grupos || []).reduce((n, g) => n + g.total, 0);
+    const v_grupos = (v_resultado?.grupos || []).filter((g) => !v_tipoActivo || g.tipo === v_tipoActivo);
+    const v_total = (v_resultado?.grupos || []).reduce((n, g) => n + g.total, 0);
     return (
         <section className={styles.search} aria-label="Buscar registros">
             <label className={styles.box}>
@@ -90,22 +104,22 @@ export function RecordSearch() {
                 </svg>
                 <span className={common.srOnly}>Buscar en mi espacio de trabajo</span>
                 <input
-                    ref={input}
+                    ref={v_entrada}
                     type="search"
-                    value={q}
+                    value={v_textoBusqueda}
                     maxLength={100}
                     placeholder="Nombre de un equipo, sistema, servidor, ubicación, solicitud…"
-                    onChange={(e) => setQ(e.target.value)}
+                    onChange={(e) => fn_asignarTextoBusqueda(e.target.value)}
                 />
-                {busy && <span className={styles.spinner} aria-label="Buscando" />}
+                {v_estaOcupado && <span className={styles.spinner} aria-label="Buscando" />}
             </label>
-            {!result && !error && (
+            {!v_resultado && !v_error && (
                 <div className={styles.idle}>
-                    {recent.length > 0 && (
+                    {v_reciente.length > 0 && (
                         <div className={styles.recent}>
                             <span>Búsquedas recientes</span>
-                            {recent.map((r) => (
-                                <button key={r} type="button" onClick={() => setQ(r)}>
+                            {v_reciente.map((r) => (
+                                <button key={r} type="button" onClick={() => fn_asignarTextoBusqueda(r)}>
                                     {r}
                                 </button>
                             ))}
@@ -118,37 +132,37 @@ export function RecordSearch() {
                     </p>
                 </div>
             )}
-            {error && (
+            {v_error && (
                 <p role="alert" className={common.error}>
-                    {error}
+                    {v_error}
                 </p>
             )}
-            {result && (
+            {v_resultado && (
                 <>
                     <div className={styles.types} role="group" aria-label="Filtrar por tipo de registro">
-                        <button type="button" aria-pressed={!activeType} onClick={() => setType("")}>
-                            Todo <b>{total}</b>
+                        <button type="button" aria-pressed={!v_tipoActivo} onClick={() => fn_asignarTipo("")}>
+                            Todo <b>{v_total}</b>
                         </button>
-                        {result.grupos.map((g) => (
+                        {v_resultado.grupos.map((g) => (
                             <button
                                 key={g.tipo}
                                 type="button"
-                                aria-pressed={activeType === g.tipo}
-                                onClick={() => setType(g.tipo)}
+                                aria-pressed={v_tipoActivo === g.tipo}
+                                onClick={() => fn_asignarTipo(g.tipo)}
                             >
                                 {g.titulo} <b>{g.total}</b>
                             </button>
                         ))}
                     </div>
-                    {groups.map((g) => {
-                        const icon =
-                            PLATFORM_SECTIONS.find((s) => s.id === g.grupo)?.iconName ||
+                    {v_grupos.map((g) => {
+                        const v_icono =
+                            SECCIONES_PLATAFORMA.find((s) => s.id === g.grupo)?.iconName ||
                             "table-cells-large-solid";
                         return (
                             <section key={g.tipo} className={styles.group} aria-label={g.titulo}>
                                 <header>
                                     <span className={styles.icon} aria-hidden="true">
-                                        <WorkspaceIcon name={icon} size={16} />
+                                        <IconoEspacio name={v_icono} size={16} />
                                     </span>
                                     <h3>{g.titulo}</h3>
                                     <span className={styles.count}>{g.total}</span>
@@ -161,64 +175,66 @@ export function RecordSearch() {
                                         <li key={item.id}>
                                             <button
                                                 type="button"
-                                                onClick={() => setOpen({ type: g.tipo, record: item })}
+                                                onClick={() =>
+                                                    fn_asignarAbierto({ type: g.tipo, record: item })
+                                                }
                                             >
                                                 <span className={styles.name}>{item.nombre}</span>
                                                 <span
                                                     className={common.chip}
-                                                    data-tone={statusTone(item.estado)}
+                                                    data-tone={fn_obtenerTonoEstado(item.estado)}
                                                 >
-                                                    {statusLabel(item.estado)}
+                                                    {fn_obtenerEtiquetaEstado(item.estado)}
                                                 </span>
                                                 <span className={styles.when}>
                                                     Actualizado{" "}
-                                                    {relativeDays(
-                                                        daysFromToday(item.actualizadoEn),
+                                                    {fn_obtenerDiasRelativos(
+                                                        fn_obtenerDiasDesdeHoy(item.actualizadoEn),
                                                     ).toLowerCase()}
                                                 </span>
                                             </button>
                                         </li>
                                     ))}
                                 </ul>
-                                {g.total > result.limitePorGrupo && (
+                                {g.total > v_resultado.limitePorGrupo && (
                                     <p className={styles.more}>
-                                        Se muestran {result.limitePorGrupo} de {g.total}. Afina la búsqueda o
-                                        abre la sección.
+                                        Se muestran {v_resultado.limitePorGrupo} de {g.total}. Afina la
+                                        búsqueda o abre la sección.
                                     </p>
                                 )}
                             </section>
                         );
                     })}
-                    {!result.grupos.length && (
+                    {!v_resultado.grupos.length && (
                         <p className={styles.empty}>
-                            Sin coincidencias para «{result.consulta}» dentro de tu alcance. Prueba con otra
-                            palabra del nombre.
+                            Sin coincidencias para «{v_resultado.consulta}» dentro de tu alcance. Prueba con
+                            otra palabra del nombre.
                         </p>
                     )}
                 </>
             )}
-            {open && !editing && (
-                <RecordDetail
-                    type={open.type}
-                    record={open.record}
-                    onClose={() => setOpen(null)}
-                    onEdit={(r) => setEditing({ type: open.type, record: r })}
-                    onChanged={() => void query.refetch()}
+            {v_abierto && !v_editando && (
+                <DetalleRegistro
+                    type={v_abierto.type}
+                    record={v_abierto.record}
+                    onClose={() => fn_asignarAbierto(null)}
+                    onEdit={(r) => fn_asignarEditando({ type: v_abierto.type, record: r })}
+                    onChanged={() => void v_consulta.refetch()}
                 />
             )}
-            {editing && (
-                <RecordEditor
-                    type={editing.type}
-                    record={editing.record}
-                    onClose={() => setEditing(null)}
+            {v_editando && (
+                <EditorRegistro
+                    type={v_editando.type}
+                    record={v_editando.record}
+                    onClose={() => fn_asignarEditando(null)}
                     onSaved={() => {
-                        setEditing(null);
-                        setOpen(null);
-                        void query.refetch();
+                        fn_asignarEditando(null);
+                        fn_asignarAbierto(null);
+                        void v_consulta.refetch();
                     }}
                 />
             )}
         </section>
     );
 }
-export default RecordSearch;
+export default BusquedaRegistro;

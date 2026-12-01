@@ -1,7 +1,7 @@
 import type { AnalisisEvidencias as Analisis } from "@/features/juzgado/servicios/graphql/juzgado";
 import styles from "./JUZ01Detail.module.scss";
 
-const etiquetas: Record<string, string> = {
+const ETIQUETAS: Record<string, string> = {
     ACEPTADA: "Superó la validación",
     RECHAZADA: "Evidencias rechazadas",
     REVISION: "Sin aprobación automática",
@@ -28,7 +28,7 @@ const etiquetas: Record<string, string> = {
     NO_IDENTIFICABLE: "No identificable",
     NO_APLICA: "No aplica",
 };
-const motivos: Record<string, string> = {
+const MOTIVOS: Record<string, string> = {
     RELACIONADA: "Evidencia relacionada.",
     IRRELEVANTE: "No corresponde al motivo seleccionado.",
     ILEGIBLE: "No permite apreciar los detalles.",
@@ -41,14 +41,15 @@ const motivos: Record<string, string> = {
     PLACA_NO_VISIBLE: "No se confirmó una placa visible.",
     TIPO_PLACA_NO_COINCIDE: "Incompatibilidad con el tipo de placa reportado.",
 };
-const etiqueta = (v: string | null | undefined) => (v ? etiquetas[v] || "No disponible" : "No evaluado");
-const marca = (valor: string | null, indicio?: string | null) => {
+const fn_obtenerEtiqueta = (v: string | null | undefined) =>
+    v ? ETIQUETAS[v] || "No disponible" : "No evaluado";
+const fn_obtenerMarca = (valor: string | null, indicio?: string | null) => {
     if (indicio === "NO_RECONOCIBLE" && valor !== "SIN_REFERENCIA") return "No se pudo determinar";
     if (valor === "COINCIDE")
         return indicio ? "Coincidencia visual estimada" : "Sin indicio visual registrado";
-    return etiqueta(valor);
+    return fn_obtenerEtiqueta(valor);
 };
-const fecha = (v: string | null) =>
+const fn_obtenerFecha = (v: string | null) =>
     v && Number.isFinite(Date.parse(v))
         ? new Date(v).toLocaleString("es-GT", { timeZone: "America/Guatemala" })
         : "No registrada";
@@ -70,7 +71,7 @@ export function AnalisisEvidencias({
                     <span className={styles.analysisStatus} data-state={analisis.estado}>
                         {analisis.continuoConObservaciones
                             ? "Aviso continuado · análisis inconcluso"
-                            : etiqueta(analisis.estado)}
+                            : fn_obtenerEtiqueta(analisis.estado)}
                     </span>
                 )}
             </div>
@@ -110,7 +111,7 @@ export function AnalisisEvidencias({
                             <p>Análisis realizados {analisis.intentos} de 3</p>
                             {analisis.intentosPrevios?.map((intento) => (
                                 <p key={intento.numero}>
-                                    Análisis {intento.numero} · {etiqueta(intento.estado)}
+                                    Análisis {intento.numero} · {fn_obtenerEtiqueta(intento.estado)}
                                 </p>
                             ))}
                         </div>
@@ -130,7 +131,7 @@ export function AnalisisEvidencias({
                         </div>
                         <div>
                             <dt>Finalizado</dt>
-                            <dd>{fecha(analisis.terminadoEn)}</dd>
+                            <dd>{fn_obtenerFecha(analisis.terminadoEn)}</dd>
                         </div>
                     </dl>
                     {analisis.errorReferencia && (
@@ -181,8 +182,8 @@ export function AnalisisEvidencias({
                                                 data-warning={valor === "DIFIERE" || valor === "INCOMPATIBLE"}
                                             >
                                                 {nombre === "Comparación de marca"
-                                                    ? marca(valor ?? null, a.indicioMarca)
-                                                    : etiqueta(valor)}
+                                                    ? fn_obtenerMarca(valor ?? null, a.indicioMarca)
+                                                    : fn_obtenerEtiqueta(valor)}
                                             </dd>
                                         </div>
                                     ))}
@@ -247,7 +248,7 @@ export function AnalisisEvidencias({
                                             ].map(([nombre, valor]) => (
                                                 <div key={nombre}>
                                                     <dt>{nombre}</dt>
-                                                    <dd>{etiqueta(valor)}</dd>
+                                                    <dd>{fn_obtenerEtiqueta(valor)}</dd>
                                                 </div>
                                             ))}
                                         </dl>
@@ -275,7 +276,7 @@ export function AnalisisEvidencias({
                                 {a.motivo && (
                                     <p className={styles.fileHint}>
                                         {analisis.esPoliticaConjunto && "Resultado de este archivo: "}
-                                        {motivos[a.motivo] ||
+                                        {MOTIVOS[a.motivo] ||
                                             "Consulta las evidencias y el resultado general."}
                                     </p>
                                 )}
@@ -295,7 +296,7 @@ export function AnalisisEvidencias({
                             </div>
                             <div>
                                 <dt>Creado</dt>
-                                <dd>{fecha(analisis.creadoEn)}</dd>
+                                <dd>{fn_obtenerFecha(analisis.creadoEn)}</dd>
                             </div>
                         </dl>
                         <p>

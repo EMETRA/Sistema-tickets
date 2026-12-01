@@ -1,2 +1,2 @@
-export { default as LabelChip } from "./LabelChip";
+export { default as ChipEtiqueta } from "./LabelChip";
 export * from "./types";

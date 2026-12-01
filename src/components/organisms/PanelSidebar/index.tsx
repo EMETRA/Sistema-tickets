@@ -1,2 +1,2 @@
-export { PanelSidebar } from "./PanelSidebar";
-export type { PanelApp, PanelLink } from "./PanelSidebar";
+export { BarraLateralPanel } from "./PanelSidebar";
+export type { AppPanel, EnlacePanel } from "./PanelSidebar";

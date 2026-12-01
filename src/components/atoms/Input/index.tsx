@@ -1,2 +1,2 @@
-export { default as Input } from "./Input";
-export type { InputProps, InputState } from "./types";
+export { default as Entrada } from "./Input";
+export type { PropsEntrada, EstadoEntrada } from "./types";

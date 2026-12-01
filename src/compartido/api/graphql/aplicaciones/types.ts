@@ -30,7 +30,7 @@ export interface DepartamentoPerfil {
 /**
  * Estadísticas de tickets del usuario
  */
-export interface TicketStats {
+export interface EstadisticasTicket {
     ingresados: number;
     asignados: number;
     resueltos: number;
@@ -40,7 +40,7 @@ export interface TicketStats {
 /**
  * Estadísticas de vacaciones del usuario
  */
-export interface VacationStats {
+export interface EstadisticasVacaciones {
     dias_disponibles: number;
     dias_usados: number;
 }
@@ -48,7 +48,7 @@ export interface VacationStats {
 /**
  * Punto de datos para gráfico mensual de tickets
  */
-export interface MonthlyTicketsPoint {
+export interface PuntoTicketsMensual {
     mes: string;
     tickets: number;
 }
@@ -56,9 +56,9 @@ export interface MonthlyTicketsPoint {
 /**
  * Estadísticas personalizadas del usuario
  */
-export interface MyStats {
-    tickets: TicketStats;
-    vacaciones: VacationStats;
+export interface MisEstadisticas {
+    tickets: EstadisticasTicket;
+    vacaciones: EstadisticasVacaciones;
     zonas_a_cargo: string[];
-    grafico_mensual: MonthlyTicketsPoint[];
+    grafico_mensual: PuntoTicketsMensual[];
 }

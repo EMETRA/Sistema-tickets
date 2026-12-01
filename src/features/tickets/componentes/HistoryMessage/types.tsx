@@ -1,17 +1,17 @@
-export type HistoryAction =
+export type AccionHistorial =
     "CREACION" | "ASIGNACION" | "TAGGED" | "EN_TRABAJO" | "CAMBIO_ESTADO" | "COMPLETADO";
 
-export interface HistoryItem {
+export interface ElementoHistorial {
     user: string;
     ticketId: string;
     timestamp: string;
-    action: HistoryAction;
+    action: AccionHistorial;
     ticketStatus?: string;
     assignedTo?: string;
     tag?: string;
 }
 
-export interface HistoryMessageProps {
+export interface PropsMensajeHistorial {
     ticketId: string;
     className?: string;
     variant?: "timeline" | "table";

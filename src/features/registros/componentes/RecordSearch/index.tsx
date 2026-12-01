@@ -1,1 +1,1 @@
-export { RecordSearch } from "./RecordSearch";
+export { BusquedaRegistro } from "./RecordSearch";

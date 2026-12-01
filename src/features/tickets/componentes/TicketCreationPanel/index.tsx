@@ -1,3 +1,3 @@
-export { TicketCreationPanel } from "./TicketCreationPanel";
+export { PanelCreacionTicket } from "./TicketCreationPanel";
 export { default } from "./TicketCreationPanel";
-export type { TicketCreationPanelProps, TicketFormData, UploadedFile } from "./types";
+export type { PropsPanelCreacionTicket, DatosFormularioTicket, ArchivoSubido } from "./types";

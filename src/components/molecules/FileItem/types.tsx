@@ -1,12 +1,12 @@
 /**
  * Estados.
  */
-export type FileItemStatus = "ready" | "uploading" | "done";
+export type EstadoElementoArchivo = "ready" | "uploading" | "done";
 
 /**
  * Propiedades del componente FileItem.
  */
-export interface FileItemProps {
+export interface PropsElementoArchivo {
     /**
      * Nombre del archivo.
      */
@@ -15,7 +15,7 @@ export interface FileItemProps {
     /**
      * Estado del archivo.
      */
-    status: FileItemStatus;
+    status: EstadoElementoArchivo;
 
     /**
      * Estado del archivo.

@@ -1,2 +1,2 @@
-export { default as MessageText } from "./MessageText";
+export { default as TextoMensaje } from "./MessageText";
 export * from "./types";

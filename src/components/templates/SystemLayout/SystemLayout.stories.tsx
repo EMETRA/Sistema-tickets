@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { SystemLayout } from "./index";
-import { ProfileHeader } from "../../../features/personas/componentes/ProfileHeader";
+import { PlantillaSistema } from "./index";
+import { EncabezadoPerfil } from "../../../features/personas/componentes/ProfileHeader";
 
-const meta: Meta<typeof SystemLayout> = {
+const META: Meta<typeof PlantillaSistema> = {
     title: "Templates/SystemLayout",
-    component: SystemLayout,
+    component: PlantillaSistema,
     parameters: {
         layout: "fullscreen",
         nextjs: {
@@ -16,9 +16,9 @@ const meta: Meta<typeof SystemLayout> = {
     },
 };
 
-export default meta;
+export default META;
 
-export const LayoutPage: StoryObj<typeof SystemLayout> = {
+export const PaginaPlantilla: StoryObj<typeof PlantillaSistema> = {
     args: {
         // sidebarProps: {
         //     role: "admin",
@@ -50,7 +50,7 @@ export const LayoutPage: StoryObj<typeof SystemLayout> = {
     },
 };
 
-export const ExamplePage: StoryObj<typeof SystemLayout> = {
+export const PaginaEjemplo: StoryObj<typeof PlantillaSistema> = {
     args: {
         // sidebarProps: {
         //     role: "admin",
@@ -66,7 +66,7 @@ export const ExamplePage: StoryObj<typeof SystemLayout> = {
         // },
         children: (
             <>
-                <ProfileHeader
+                <EncabezadoPerfil
                     bannerSrc="/images/city.png"
                     initials="G"
                     name="Gildder Alberto Caceres Urizar"

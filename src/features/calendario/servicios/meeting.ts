@@ -4,18 +4,18 @@
  */
 const URL_RE = /https?:\/\/[^\s<>"']+/i;
 
-export function meetingLink(lugar: unknown): string | null {
-    const match = String(lugar ?? "").match(URL_RE);
-    if (!match) return null;
+export function fn_obtenerEnlaceReunion(lugar: unknown): string | null {
+    const v_coincidencia = String(lugar ?? "").match(URL_RE);
+    if (!v_coincidencia) return null;
     try {
-        const url = new URL(match[0].replace(/[),.;]+$/, ""));
-        return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
+        const v_url = new URL(v_coincidencia[0].replace(/[),.;]+$/, ""));
+        return v_url.protocol === "https:" || v_url.protocol === "http:" ? v_url.toString() : null;
     } catch {
         return null;
     }
 }
 
-const PROVIDERS: [RegExp, string][] = [
+const PROVEEDORES: [RegExp, string][] = [
     [/teams\.(microsoft|live)\.com/i, "Microsoft Teams"],
     [/meet\.google\.com/i, "Google Meet"],
     [/zoom\.(us|com)/i, "Zoom"],
@@ -23,12 +23,12 @@ const PROVIDERS: [RegExp, string][] = [
     [/meet\.jit\.si/i, "Jitsi"],
 ];
 
-export function meetingProvider(link: string) {
-    return PROVIDERS.find(([re]) => re.test(link))?.[1] || "Videollamada";
+export function fn_obtenerProveedorReunion(link: string) {
+    return PROVEEDORES.find(([re]) => re.test(link))?.[1] || "Videollamada";
 }
 
 /** Texto del lugar sin el enlace (p. ej. «Sala de juntas» en una reunión híbrida). */
-export function meetingPlace(lugar: unknown) {
+export function fn_obtenerLugarReunion(lugar: unknown) {
     return String(lugar ?? "")
         .replace(URL_RE, "")
         .replace(/[\s·|,-]+$/g, "")
@@ -36,10 +36,10 @@ export function meetingPlace(lugar: unknown) {
         .trim();
 }
 
-export function isValidMeetingUrl(value: string) {
+export function fn_esUrlReunionValida(value: string) {
     try {
-        const url = new URL(value.trim());
-        return url.protocol === "https:" && !!url.hostname.includes(".");
+        const v_url = new URL(value.trim());
+        return v_url.protocol === "https:" && !!v_url.hostname.includes(".");
     } catch {
         return false;
     }

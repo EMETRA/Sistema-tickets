@@ -17,14 +17,14 @@ export interface FuncionesPorUsuarioUsuario {
     usuario: string;
 }
 
-export interface FuncionPermisoItem {
+export interface ElementoFuncionPermiso {
     funcion: number;
     nombre: string;
     permitido: boolean;
     uso?: string | null;
 }
 
-export interface FuncionesPorUsuarioConsultaInput {
+export interface EntradaFuncionesPorUsuarioConsulta {
     empresa: string;
     asignaUsuario: string;
     aplicacion: string;
@@ -34,22 +34,22 @@ export interface FuncionesPorUsuarioConsulta {
     aplicacion: string;
     asignaUsuario: string;
     empresa: string;
-    funciones: FuncionPermisoItem[];
+    funciones: ElementoFuncionPermiso[];
     totalPermitidas: number;
 }
 
-export interface GetFuncionesPorUsuarioAplicacionesResponse {
+export interface RespuestaObtenerFuncionesPorUsuarioAplicaciones {
     funcionesPorUsuarioAplicaciones: FuncionesPorUsuarioAplicacion[];
 }
 
-export interface GetFuncionesPorUsuarioEmpresasResponse {
+export interface RespuestaObtenerFuncionesPorUsuarioEmpresas {
     funcionesPorUsuarioEmpresas: FuncionesPorUsuarioEmpresa[];
 }
 
-export interface GetFuncionesPorUsuarioUsuariosResponse {
+export interface RespuestaObtenerFuncionesPorUsuarioUsuarios {
     funcionesPorUsuarioUsuarios: FuncionesPorUsuarioUsuario[];
 }
 
-export interface GetFuncionesPorUsuarioPermisosResponse {
+export interface RespuestaObtenerFuncionesPorUsuarioPermisos {
     funcionesPorUsuarioPermisos: FuncionesPorUsuarioConsulta;
 }

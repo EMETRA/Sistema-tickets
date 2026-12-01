@@ -1,18 +1,18 @@
 import type { CSSProperties } from "react";
-import { meetingLink } from "@/features/calendario/servicios/meeting";
-import type { PlatformRecord } from "@/compartido/plataforma/types";
+import { fn_obtenerEnlaceReunion } from "@/features/calendario/servicios/meeting";
+import type { RegistroPlataforma } from "@/compartido/plataforma/types";
 import {
-    activitiesForDay,
-    activityHours,
-    activityScope,
-    activityTime,
-    calendarDate,
-    placeActivities,
+    fn_obtenerActividadesParaDia,
+    fn_obtenerHorasActividad,
+    fn_obtenerAlcanceActividad,
+    fn_obtenerHoraActividad,
+    fn_obtenerFechaCalendario,
+    fn_obtenerActividadesLugar,
 } from "@/features/calendario/servicios/calendar";
 import styles from "./WeeklyCalendar.module.scss";
 
-const HOUR_HEIGHT = 56;
-export function WeeklyCalendar({
+const ALTURA_HORA = 56;
+export function CalendarioSemanal({
     days,
     today,
     records,
@@ -22,37 +22,39 @@ export function WeeklyCalendar({
 }: {
     days: string[];
     today: string;
-    records: PlatformRecord[];
-    onSelect: (record: PlatformRecord) => void;
+    records: RegistroPlataforma[];
+    onSelect: (record: RegistroPlataforma) => void;
     onCreate?: (date: string, hour: number) => void;
     companyReadOnly?: boolean;
 }) {
-    const columns = days.map((date) => ({
+    const v_columnas = days.map((date) => ({
         date,
-        items: activitiesForDay(records, date),
+        items: fn_obtenerActividadesParaDia(records, date),
     }));
-    const { first, last } = activityHours(columns.flatMap((column) => column.items));
-    const hours = Array.from({ length: last - first }, (_, index) => first + index);
-    const height = hours.length * HOUR_HEIGHT;
-    const severalDays = columns.some((column) => column.items.some((item) => item.multipleDays));
+    const { first: v_primero, last: v_ultimo } = fn_obtenerHorasActividad(
+        v_columnas.flatMap((column) => column.items),
+    );
+    const v_horas = Array.from({ length: v_ultimo - v_primero }, (_, index) => v_primero + index);
+    const v_altura = v_horas.length * ALTURA_HORA;
+    const v_esVariosDias = v_columnas.some((column) => column.items.some((item) => item.multipleDays));
     return (
         <div className={styles.scroll} role="region" aria-label="Calendario semanal" tabIndex={0}>
             <div className={styles.grid} style={{ "--calendar-days": days.length } as CSSProperties}>
                 <div className={styles.corner}>Hora</div>
-                {columns.map(({ date }) => (
+                {v_columnas.map(({ date }) => (
                     <div
                         className={styles.heading}
                         key={date}
                         aria-current={date === today ? "date" : undefined}
                     >
-                        <span>{calendarDate(date, { weekday: "short" })}</span>
+                        <span>{fn_obtenerFechaCalendario(date, { weekday: "short" })}</span>
                         <strong>{Number(date.slice(-2))}</strong>
                     </div>
                 ))}
-                {severalDays && (
+                {v_esVariosDias && (
                     <>
                         <div className={styles.severalLabel}>Varios días</div>
-                        {columns.map(({ date, items }) => (
+                        {v_columnas.map(({ date, items }) => (
                             <div className={styles.several} key={date}>
                                 {items
                                     .filter((item) => item.multipleDays)
@@ -60,11 +62,13 @@ export function WeeklyCalendar({
                                         <button
                                             key={record.id}
                                             className={styles.event}
-                                            data-scope={activityScope(record)}
+                                            data-scope={fn_obtenerAlcanceActividad(record)}
                                             onClick={() => onSelect(record)}
                                         >
                                             <strong>
-                                                {meetingLink(record.datos.lugar) && <VideoMark />}
+                                                {fn_obtenerEnlaceReunion(record.datos.lugar) && (
+                                                    <MarcaVideo />
+                                                )}
                                                 {record.nombre}
                                             </strong>
                                             <small>Actividad de varios días</small>
@@ -74,33 +78,33 @@ export function WeeklyCalendar({
                         ))}
                     </>
                 )}
-                <div className={styles.hours} style={{ height }}>
-                    {hours.map((hour) => (
-                        <div key={hour} style={{ height: HOUR_HEIGHT }}>
+                <div className={styles.hours} style={{ height: v_altura }}>
+                    {v_horas.map((hour) => (
+                        <div key={hour} style={{ height: ALTURA_HORA }}>
                             <span>{String(hour).padStart(2, "0")}:00</span>
                         </div>
                     ))}
                 </div>
-                {columns.map(({ date, items }) => (
+                {v_columnas.map(({ date, items }) => (
                     <div
                         key={date}
                         className={styles.day}
-                        style={{ height }}
+                        style={{ height: v_altura }}
                         role="group"
-                        aria-label={calendarDate(date, {
+                        aria-label={fn_obtenerFechaCalendario(date, {
                             weekday: "long",
                             day: "numeric",
                             month: "long",
                         })}
                     >
                         {onCreate &&
-                            hours.map((hour) => (
+                            v_horas.map((hour) => (
                                 <button
                                     key={hour}
                                     className={styles.slot}
                                     style={{
-                                        top: (hour - first) * HOUR_HEIGHT,
-                                        height: HOUR_HEIGHT,
+                                        top: (hour - v_primero) * ALTURA_HORA,
+                                        height: ALTURA_HORA,
                                     }}
                                     aria-label={`Crear actividad el ${date} a las ${String(hour).padStart(2, "0")}:00`}
                                     onClick={() => onCreate(date, hour)}
@@ -108,33 +112,34 @@ export function WeeklyCalendar({
                                     <span>+ Actividad</span>
                                 </button>
                             ))}
-                        {placeActivities(items.filter((item) => !item.multipleDays)).map(
+                        {fn_obtenerActividadesLugar(items.filter((item) => !item.multipleDays)).map(
                             ({ record, start, end, lane, lanes }) => (
                                 <button
                                     key={record.id}
                                     className={styles.event}
-                                    data-scope={activityScope(record)}
+                                    data-scope={fn_obtenerAlcanceActividad(record)}
                                     data-duration={
                                         end - start < 40 ? "brief" : end - start < 90 ? "short" : "long"
                                     }
                                     style={{
-                                        top: Math.min((start / 60 - first) * HOUR_HEIGHT, height - 28),
-                                        height: Math.max(28, ((end - start) / 60) * HOUR_HEIGHT - 3),
+                                        top: Math.min((start / 60 - v_primero) * ALTURA_HORA, v_altura - 28),
+                                        height: Math.max(28, ((end - start) / 60) * ALTURA_HORA - 3),
                                         left: `calc(${(lane / lanes) * 100}% + 4px)`,
                                         width: `calc(${100 / lanes}% - 8px)`,
                                     }}
-                                    title={`${record.nombre} · ${activityTime(record.datos.inicio)}–${activityTime(record.datos.fin)} · ${activityScope(record)}`}
+                                    title={`${record.nombre} · ${fn_obtenerHoraActividad(record.datos.inicio)}–${fn_obtenerHoraActividad(record.datos.fin)} · ${fn_obtenerAlcanceActividad(record)}`}
                                     onClick={() => onSelect(record)}
                                 >
                                     <strong>
-                                        {meetingLink(record.datos.lugar) && <VideoMark />}
+                                        {fn_obtenerEnlaceReunion(record.datos.lugar) && <MarcaVideo />}
                                         {record.nombre}
-                                        {meetingLink(record.datos.lugar) && (
+                                        {fn_obtenerEnlaceReunion(record.datos.lugar) && (
                                             <span className={styles.srOnly}> (reunión virtual)</span>
                                         )}
                                     </strong>
                                     <small>
-                                        {activityTime(record.datos.inicio)}–{activityTime(record.datos.fin)}
+                                        {fn_obtenerHoraActividad(record.datos.inicio)}–
+                                        {fn_obtenerHoraActividad(record.datos.fin)}
                                     </small>
                                     <small>
                                         {record.visibilidad === "EMPRESA"
@@ -155,7 +160,7 @@ export function WeeklyCalendar({
     );
 }
 
-function VideoMark() {
+function MarcaVideo() {
     return (
         <svg
             viewBox="0 0 24 24"

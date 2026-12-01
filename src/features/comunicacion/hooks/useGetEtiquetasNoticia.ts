@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { apiFetch } from '@/compartido/api/graphql/client';
+import { fn_consultarApi } from '@/compartido/api/graphql/client';
 import type { EtiquetaNoticia } from "@/features/comunicacion/servicios/graphql/COM03/types";
 
-interface UseGetEtiquetasNoticiaReturn {
+interface RetornoObtenerEtiquetasNoticia {
   data: EtiquetaNoticia[];
   loading: boolean;
   error: Error | null;
@@ -14,35 +14,35 @@ interface UseGetEtiquetasNoticiaReturn {
 /**
  * Obtiene el catálogo de etiquetas de noticias (COM03).
  */
-export function useGetEtiquetasNoticia(): UseGetEtiquetasNoticiaReturn {
-    const [data, setData] = useState<EtiquetaNoticia[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<Error | null>(null);
+export function useObtenerEtiquetasNoticia(): RetornoObtenerEtiquetasNoticia {
+    const [v_datos, fn_asignarDatos] = useState<EtiquetaNoticia[]>([]);
+    const [v_estaCargando, fn_asignarEstaCargando] = useState(true);
+    const [v_error, fn_asignarError] = useState<Error | null>(null);
 
-    const fetchData = useCallback(async () => {
-        setLoading(true);
-        setError(null);
+    const fn_obtenerDatos = useCallback(async () => {
+        fn_asignarEstaCargando(true);
+        fn_asignarError(null);
 
         try {
-            const response = await apiFetch<{ data: EtiquetaNoticia[] }>('/api/COM03/etiquetas');
-            setData(response.data || []);
+            const v_respuesta = await fn_consultarApi<{ data: EtiquetaNoticia[] }>('/api/COM03/etiquetas');
+            fn_asignarDatos(v_respuesta.data || []);
         } catch (err) {
-            const error = err instanceof Error ? err : new Error(String(err));
-            setError(error);
-            setData([]);
+            const v_error = err instanceof Error ? err : new Error(String(err));
+            fn_asignarError(v_error);
+            fn_asignarDatos([]);
         } finally {
-            setLoading(false);
+            fn_asignarEstaCargando(false);
         }
     }, []);
 
     useEffect(() => {
-        fetchData();
-    }, [fetchData]);
+        fn_obtenerDatos();
+    }, [fn_obtenerDatos]);
 
     return {
-        data,
-        loading,
-        error,
-        refetch: fetchData,
+        data: v_datos,
+        loading: v_estaCargando,
+        error: v_error,
+        refetch: fn_obtenerDatos,
     };
 }

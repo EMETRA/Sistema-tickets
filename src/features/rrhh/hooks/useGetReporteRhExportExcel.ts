@@ -1,69 +1,69 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { apiFetch } from '@/compartido/api/graphql/client';
-import { downloadBase64File } from '@/compartido/utilidades/downloadBase64File';
-import type { ReporteRhExcelExport } from "@/features/rrhh/servicios/graphql/MOD05/types";
+import { fn_consultarApi } from '@/compartido/api/graphql/client';
+import { fn_descargarArchivoBase64 } from '@/compartido/utilidades/downloadBase64File';
+import type { ExportacionReporteRhExcel } from "@/features/rrhh/servicios/graphql/MOD05/types";
 
-interface ExportFilters {
+interface FiltrosExportacion {
   estatus: string;
   fechaIngresoDesde?: string;
   fechaIngresoHasta?: string;
   campos: string[];
 }
 
-interface UseGetReporteRhExportExcelReturn {
+interface RetornoObtenerExportacionReporteRhExcel {
   loading: boolean;
   error: Error | null;
-  exportar: (filters: ExportFilters) => Promise<ReporteRhExcelExport | null>;
+  exportar: (filters: FiltrosExportacion) => Promise<ExportacionReporteRhExcel | null>;
 }
 
-export function useGetReporteRhExportExcel(): UseGetReporteRhExportExcelReturn {
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<Error | null>(null);
+export function useObtenerExportacionReporteRhExcel(): RetornoObtenerExportacionReporteRhExcel {
+    const [v_estaCargando, fn_asignarEstaCargando] = useState(false);
+    const [v_error, fn_asignarError] = useState<Error | null>(null);
 
-    const exportar = useCallback(async (filters: ExportFilters): Promise<ReporteRhExcelExport | null> => {
-        setLoading(true);
-        setError(null);
+    const fn_exportar = useCallback(async (filters: FiltrosExportacion): Promise<ExportacionReporteRhExcel | null> => {
+        fn_asignarEstaCargando(true);
+        fn_asignarError(null);
 
         try {
-            const params = new URLSearchParams();
-            params.set('estatus', filters.estatus);
+            const v_parametros = new URLSearchParams();
+            v_parametros.set('estatus', filters.estatus);
 
             if (filters.fechaIngresoDesde) {
-                params.set('fechaIngresoDesde', filters.fechaIngresoDesde);
+                v_parametros.set('fechaIngresoDesde', filters.fechaIngresoDesde);
             }
 
             if (filters.fechaIngresoHasta) {
-                params.set('fechaIngresoHasta', filters.fechaIngresoHasta);
+                v_parametros.set('fechaIngresoHasta', filters.fechaIngresoHasta);
             }
 
-            filters.campos.forEach((campo) => params.append('campos', campo));
+            filters.campos.forEach((campo) => v_parametros.append('campos', campo));
 
-            const response = await apiFetch<{ data: ReporteRhExcelExport }>(
-                `/api/MOD05/reporteRhExportExcel?${params.toString()}`,
+            const v_respuesta = await fn_consultarApi<{ data: ExportacionReporteRhExcel }>(
+                `/api/MOD05/reporteRhExportExcel?${v_parametros.toString()}`,
             );
 
-            const exportData = response.data;
+            const v_datosExportacion = v_respuesta.data;
 
-            if (!exportData?.contentBase64 || !exportData.filename || !exportData.mimeType) {
+            if (!v_datosExportacion?.contentBase64 || !v_datosExportacion.filename || !v_datosExportacion.mimeType) {
                 throw new Error('La respuesta del servidor no contiene datos de exportación válidos.');
             }
 
-            downloadBase64File(exportData.contentBase64, exportData.filename, exportData.mimeType);
-            return exportData;
+            fn_descargarArchivoBase64(v_datosExportacion.contentBase64, v_datosExportacion.filename, v_datosExportacion.mimeType);
+            return v_datosExportacion;
         } catch (err) {
-            const error = err instanceof Error ? err : new Error(String(err));
-            setError(error);
+            const v_error = err instanceof Error ? err : new Error(String(err));
+            fn_asignarError(v_error);
             return null;
         } finally {
-            setLoading(false);
+            fn_asignarEstaCargando(false);
         }
     }, []);
 
     return {
-        loading,
-        error,
-        exportar,
+        loading: v_estaCargando,
+        error: v_error,
+        exportar: fn_exportar,
     };
 }

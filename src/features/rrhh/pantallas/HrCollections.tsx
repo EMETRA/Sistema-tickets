@@ -1,20 +1,20 @@
 "use client";
-import { Button } from "@/components/atoms/Button";
-import { HR_COLLECTIONS, hrCollection } from "@/features/rrhh/servicios/hr-extended";
+import { Boton } from "@/components/atoms/Button";
+import { COLECCIONES_RRHH, fn_obtenerColeccionRrhh } from "@/features/rrhh/servicios/hr-extended";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 import local from "./HrWorkspace.module.scss";
-export function HrCollectionView({ code, value }: { code: string; value?: string | null }) {
-    const config = HR_COLLECTIONS[code];
-    if (!config) return <>{value ?? "No registrado"}</>;
-    const data = hrCollection(value);
-    if (!data || !data.declaracion) return <>Sin declaración registrada</>;
-    if (data.declaracion === "NINGUNO") return <>{config.none}</>;
+export function VistaColeccionRrhh({ code, value }: { code: string; value?: string | null }) {
+    const v_configuracion = COLECCIONES_RRHH[code];
+    if (!v_configuracion) return <>{value ?? "No registrado"}</>;
+    const v_datos = fn_obtenerColeccionRrhh(value);
+    if (!v_datos || !v_datos.declaracion) return <>Sin declaración registrada</>;
+    if (v_datos.declaracion === "NINGUNO") return <>{v_configuracion.none}</>;
     return (
         <ul className={local.collectionView}>
-            {data.registros.map((row, i) => (
+            {v_datos.registros.map((row, i) => (
                 <li key={i}>
                     <dl>
-                        {config.columns
+                        {v_configuracion.columns
                             .filter((c) => row[c.key])
                             .map((c) => (
                                 <div key={c.key}>
@@ -28,7 +28,7 @@ export function HrCollectionView({ code, value }: { code: string; value?: string
         </ul>
     );
 }
-export function HrCollectionEditor({
+export function EditorColeccionRrhh({
     code,
     value,
     onChange,
@@ -39,89 +39,90 @@ export function HrCollectionEditor({
     onChange: (value: string) => void;
     disabled: boolean;
 }) {
-    const config = HR_COLLECTIONS[code],
-        data = hrCollection(value) || { declaracion: "", registros: [] };
-    if (!config) return null;
-    const update = (next: typeof data) => onChange(JSON.stringify(next));
-    const empty = () => Object.fromEntries(config.columns.map((c) => [c.key, ""]));
+    const v_configuracion = COLECCIONES_RRHH[code],
+        v_datos = fn_obtenerColeccionRrhh(value) || { declaracion: "", registros: [] };
+    if (!v_configuracion) return null;
+    const fn_actualizar = (next: typeof v_datos) => onChange(JSON.stringify(next));
+    const fn_obtenerVacio = () => Object.fromEntries(v_configuracion.columns.map((c) => [c.key, ""]));
     return (
         <fieldset className={local.collectionEditor} disabled={disabled}>
-            <legend>{config.label}</legend>
+            <legend>{v_configuracion.label}</legend>
             {code === "RH_ALERGIAS" && (
                 <p className={styles.muted}>
                     Indica el medicamento y la reacción que conozcas. Si no conoces alergias, selecciona esa
                     respuesta.
                 </p>
             )}
-            <label htmlFor={"hr-" + code}>Declaración de {config.label.toLowerCase()} *</label>
+            <label htmlFor={"hr-" + code}>Declaración de {v_configuracion.label.toLowerCase()} *</label>
             <select
                 id={"hr-" + code}
                 className={styles.control}
                 required
-                value={data.declaracion}
+                value={v_datos.declaracion}
                 onChange={(e) =>
-                    update({
-                        declaracion: e.target.value as typeof data.declaracion,
+                    fn_actualizar({
+                        declaracion: e.target.value as typeof v_datos.declaracion,
                         registros:
                             e.target.value === "REGISTRADO"
-                                ? data.registros.length
-                                    ? data.registros
-                                    : [empty()]
+                                ? v_datos.registros.length
+                                    ? v_datos.registros
+                                    : [fn_obtenerVacio()]
                                 : [],
                     })
                 }
             >
                 <option value="">Selecciona una respuesta</option>
                 <option value="REGISTRADO">Registrar / actualizar datos</option>
-                <option value="NINGUNO">{config.none}</option>
+                <option value="NINGUNO">{v_configuracion.none}</option>
             </select>
-            {data.declaracion === "REGISTRADO" && (
+            {v_datos.declaracion === "REGISTRADO" && (
                 <>
                     <p className={styles.muted}>
                         Puedes agregar varios registros (máximo 30). Retirar uno conserva su historial cuando
                         se aplica la actualización.
                     </p>
-                    {data.registros.map((row, i) => (
+                    {v_datos.registros.map((row, i) => (
                         <section
                             className={local.collectionRow}
                             key={i}
-                            aria-label={config.label + " · registro " + (i + 1)}
+                            aria-label={v_configuracion.label + " · registro " + (i + 1)}
                         >
                             <div className={styles.toolbar}>
                                 <strong>Registro {i + 1}</strong>
-                                <Button
+                                <Boton
                                     type="button"
                                     variant="outlined"
                                     onClick={() =>
-                                        update({
-                                            ...data,
-                                            declaracion: data.registros.length === 1 ? "" : data.declaracion,
-                                            registros: data.registros.filter((_, n) => n !== i),
+                                        fn_actualizar({
+                                            ...v_datos,
+                                            declaracion:
+                                                v_datos.registros.length === 1 ? "" : v_datos.declaracion,
+                                            registros: v_datos.registros.filter((_, n) => n !== i),
                                         })
                                     }
                                 >
                                     Retirar registro {i + 1}
-                                </Button>
+                                </Boton>
                             </div>
                             <div className={local.formGrid}>
-                                {config.columns.map((c) => {
-                                    const id = `hr-${code}-${i}-${c.key}`,
-                                        required =
+                                {v_configuracion.columns.map((c) => {
+                                    const v_id = `hr-${code}-${i}-${c.key}`,
+                                        v_obligatorio =
                                             c.required ||
                                             (c.key === "carrera" &&
                                                 row.nivel &&
                                                 !["PRIMARIA", "BASICOS"].includes(row.nivel));
-                                    const props = {
-                                        id,
+                                    const v_props = {
+                                        id: v_id,
                                         className: styles.control,
                                         value: row[c.key] || "",
-                                        required: Boolean(required),
+                                        required: Boolean(v_obligatorio),
                                         onChange: (
                                             e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
                                         ) =>
-                                            update({
-                                                ...data,
-                                                registros: data.registros.map((r, n) =>
+                                            fn_actualizar({
+                                                ...v_datos,
+                                                registros: v_datos.registros.map((r, n) =>
                                                     n === i
                                                         ? {
                                                               ...r,
@@ -133,12 +134,12 @@ export function HrCollectionEditor({
                                     };
                                     return (
                                         <div key={c.key}>
-                                            <label htmlFor={id}>
+                                            <label htmlFor={v_id}>
                                                 {c.label}
-                                                {required ? " *" : ""}
+                                                {v_obligatorio ? " *" : ""}
                                             </label>
                                             {c.options ? (
-                                                <select {...props}>
+                                                <select {...v_props}>
                                                     <option value="">Selecciona una opción</option>
                                                     {Object.entries(c.options).map(([value, label]) => (
                                                         <option key={value} value={value}>
@@ -148,7 +149,7 @@ export function HrCollectionEditor({
                                                 </select>
                                             ) : (
                                                 <input
-                                                    {...props}
+                                                    {...v_props}
                                                     type={c.type || "text"}
                                                     maxLength={c.max}
                                                     min={c.type === "number" ? 1900 : undefined}
@@ -169,19 +170,19 @@ export function HrCollectionEditor({
                             </div>
                         </section>
                     ))}
-                    <Button
+                    <Boton
                         type="button"
                         variant="outlined"
-                        state={data.registros.length >= 30 ? "disabled" : "default"}
+                        state={v_datos.registros.length >= 30 ? "disabled" : "default"}
                         onClick={() =>
-                            update({
-                                ...data,
-                                registros: [...data.registros, empty()],
+                            fn_actualizar({
+                                ...v_datos,
+                                registros: [...v_datos.registros, fn_obtenerVacio()],
                             })
                         }
                     >
-                        {config.add}
-                    </Button>
+                        {v_configuracion.add}
+                    </Boton>
                 </>
             )}
         </fieldset>

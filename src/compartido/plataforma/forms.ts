@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Field } from "./types";
+import type { Campo } from "./types";
 
 /**
  * Validación de formularios con zod + react-hook-form.
@@ -8,7 +8,7 @@ import type { Field } from "./types";
  * todos los formularios y alineadas con lo que valida el API. Cada formulario
  * declara su esquema con estos ayudantes y lo usa con `zodResolver(esquema)`.
  */
-export const mensajes = {
+export const MENSAJES = {
     requerido: (label: string) => `Completa «${label}».`,
     maximo: (label: string, max: number) => `«${label}» admite hasta ${max} caracteres.`,
     numero: (label: string) => `Escribe un número en «${label}».`,
@@ -24,25 +24,25 @@ export const mensajes = {
 };
 
 /** Bytes UTF-8 de un texto (las columnas VARCHAR2(n BYTE) cuentan una tilde o ñ como dos). */
-export const utf8Bytes = (value: string) => new TextEncoder().encode(value).length;
+export const fn_contarBytesUtf8 = (value: string) => new TextEncoder().encode(value).length;
 
 /**
  * Texto obligatorio u opcional, sin espacios sobrantes. Con `bytes`, también se mide en bytes UTF-8,
  * como el API para columnas VARCHAR2(n BYTE).
  */
-export function texto(label: string, { requerido = false, max = 200, bytes = 0 } = {}) {
-    const base = z.string().trim().max(max, mensajes.maximo(label, max));
-    const medido = bytes
-        ? base.refine(
-              (v) => utf8Bytes(v) <= bytes,
+export function fn_crearEsquemaTexto(label: string, { requerido = false, max = 200, bytes = 0 } = {}) {
+    const v_base = z.string().trim().max(max, MENSAJES.maximo(label, max));
+    const v_medido = bytes
+        ? v_base.refine(
+              (v) => fn_contarBytesUtf8(v) <= bytes,
               `«${label}» admite hasta ${bytes} caracteres (las letras con tilde o ñ cuentan como dos).`,
           )
-        : base;
-    return requerido ? medido.refine((v) => v.length > 0, mensajes.requerido(label)) : medido;
+        : v_base;
+    return requerido ? v_medido.refine((v) => v.length > 0, MENSAJES.requerido(label)) : v_medido;
 }
 
 /** Valor vacío ("", solo espacios o null) → undefined, para tratarlo como «sin dato» (como el API). */
-const vacio = (v: unknown) => (v === null || (typeof v === "string" && !v.trim()) ? undefined : v);
+const fn_obtenerVacio = (v: unknown) => (v === null || (typeof v === "string" && !v.trim()) ? undefined : v);
 
 /**
  * Esquema de un campo de la plataforma según su definición. Reproduce las reglas del API
@@ -50,83 +50,86 @@ const vacio = (v: unknown) => (v === null || (typeof v === "string" && !v.trim()
  * personas, textos de hasta 500 caracteres (8000 en descripciones), fechas exactas y enlaces
  * http(s) sin usuario ni contraseña.
  */
-export function esquemaCampo(field: Field): z.ZodType {
-    const { label } = field;
-    let schema: z.ZodType;
+export function fn_crearEsquemaCampo(field: Campo): z.ZodType {
+    const { label: v_etiqueta } = field;
+    let v_esquema: z.ZodType;
     switch (field.type) {
         case "number":
         case "user": {
-            const min = field.min ?? 1;
-            let n = z.coerce
-                .number({ error: mensajes.numero(label) })
-                .int(mensajes.numero(label))
-                .min(min, mensajes.rango(label, min, field.max));
-            if (field.max !== undefined) n = n.max(field.max, mensajes.rango(label, min, field.max));
-            schema = field.type === "user" ? z.coerce.number().int().positive(mensajes.opcion(label)) : n;
+            const v_min = field.min ?? 1;
+            let v_n = z.coerce
+                .number({ error: MENSAJES.numero(v_etiqueta) })
+                .int(MENSAJES.numero(v_etiqueta))
+                .min(v_min, MENSAJES.rango(v_etiqueta, v_min, field.max));
+            if (field.max !== undefined)
+                v_n = v_n.max(field.max, MENSAJES.rango(v_etiqueta, v_min, field.max));
+            v_esquema =
+                field.type === "user" ? z.coerce.number().int().positive(MENSAJES.opcion(v_etiqueta)) : v_n;
             break;
         }
         case "datetime":
-            schema = z
+            v_esquema = z
                 .string()
                 .refine(
                     (v) => /^\d{4}-\d\d-\d\dT/.test(v) && Number.isFinite(Date.parse(v)),
-                    mensajes.fecha(label),
+                    MENSAJES.fecha(v_etiqueta),
                 );
             break;
         case "date":
-            schema = z
+            v_esquema = z
                 .string()
                 .refine(
                     (v) =>
                         /^\d{4}-\d\d-\d\d$/.test(v) &&
                         Number.isFinite(Date.parse(v)) &&
                         new Date(v).toISOString().slice(0, 10) === v,
-                    mensajes.fecha(label),
+                    MENSAJES.fecha(v_etiqueta),
                 );
             break;
         case "select":
-            schema = field.options?.length
-                ? z.enum(field.options as [string, ...string[]], { error: mensajes.opcion(label) })
+            v_esquema = field.options?.length
+                ? z.enum(field.options as [string, ...string[]], { error: MENSAJES.opcion(v_etiqueta) })
                 : z.string();
             break;
         case "url":
-            schema = z.string().refine((v) => {
+            v_esquema = z.string().refine((v) => {
                 try {
-                    const url = new URL(v.trim());
-                    return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password;
+                    const v_url = new URL(v.trim());
+                    return ["http:", "https:"].includes(v_url.protocol) && !v_url.username && !v_url.password;
                 } catch {
                     return false;
                 }
-            }, mensajes.enlace(label));
+            }, MENSAJES.enlace(v_etiqueta));
             break;
         case "ref":
-            schema = z.string().uuid(mensajes.opcion(label));
+            v_esquema = z.string().uuid(MENSAJES.opcion(v_etiqueta));
             break;
         case "boolean":
-            schema = z.boolean();
+            v_esquema = z.boolean();
             break;
         case "list":
-            schema = z
+            v_esquema = z
                 .array(z.coerce.number().int().positive())
-                .max(100, `«${label}» admite hasta 100 personas.`);
+                .max(100, `«${v_etiqueta}» admite hasta 100 personas.`);
             break;
         case "textarea":
-            schema = z.string().max(8000, mensajes.maximo(label, 8000));
+            v_esquema = z.string().max(8000, MENSAJES.maximo(v_etiqueta, 8000));
             break;
         default:
-            schema = z.string().max(500, mensajes.maximo(label, 500));
+            v_esquema = z.string().max(500, MENSAJES.maximo(v_etiqueta, 500));
     }
     if (field.required) {
-        if (field.type === "list") return (schema as z.ZodArray<z.ZodType>).min(1, mensajes.requerido(label));
+        if (field.type === "list")
+            return (v_esquema as z.ZodArray<z.ZodType>).min(1, MENSAJES.requerido(v_etiqueta));
         // Vacío o solo espacios → undefined; si falta, un solo mensaje claro en lugar del error de tipo.
         return z
-            .preprocess(vacio, schema.optional())
-            .refine((v) => v !== undefined, { error: mensajes.requerido(label) });
+            .preprocess(fn_obtenerVacio, v_esquema.optional())
+            .refine((v) => v !== undefined, { error: MENSAJES.requerido(v_etiqueta) });
     }
-    return z.preprocess(vacio, schema.optional());
+    return z.preprocess(fn_obtenerVacio, v_esquema.optional());
 }
 
 /** Esquema de los datos de un registro (`datos`) a partir de las definiciones de sus campos. */
-export function esquemaDatos(fields: Field[]) {
-    return z.object(Object.fromEntries(fields.map((f) => [f.key, esquemaCampo(f)]))).loose();
+export function fn_crearEsquemaDatos(fields: Campo[]) {
+    return z.object(Object.fromEntries(fields.map((f) => [f.key, fn_crearEsquemaCampo(f)]))).loose();
 }

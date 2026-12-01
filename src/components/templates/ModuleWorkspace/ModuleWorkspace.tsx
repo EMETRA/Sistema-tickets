@@ -1,9 +1,9 @@
-import { PageHeading } from "../../molecules/PageHeading/PageHeading";
+import { TituloPagina } from "../../molecules/PageHeading/PageHeading";
 import styles from "./ModuleWorkspace.module.scss";
-import { ModuleAccessGate } from "@/components/organisms/ModuleAccessGate/ModuleAccessGate";
+import { CompuertaAccesoModulo } from "@/components/organisms/ModuleAccessGate/ModuleAccessGate";
 
 /** Uses the real catalog metadata; it never invents module routes or permissions. */
-export function ModuleWorkspace({
+export function EspacioModulo({
     title,
     children,
     showHeading = true,
@@ -16,11 +16,11 @@ export function ModuleWorkspace({
 }) {
     return (
         <div className={styles.workspace}>
-            {showHeading && <PageHeading title={title} />}
+            {showHeading && <TituloPagina title={title} />}
             <div className={styles.content}>
-                <ModuleAccessGate key={moduleId} moduleId={moduleId}>
+                <CompuertaAccesoModulo key={moduleId} moduleId={moduleId}>
                     {children}
-                </ModuleAccessGate>
+                </CompuertaAccesoModulo>
             </div>
         </div>
     );

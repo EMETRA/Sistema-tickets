@@ -1,11 +1,11 @@
 "use client";
 import classNames from "classnames";
 import styles from "./SearchField.module.scss";
-import { SearchFieldProps } from "./types";
-import { Input } from "../../atoms/Input";
-import { IconButton } from "../../atoms/IconButton";
+import { PropsCampoBusqueda } from "./types";
+import { Entrada } from "../../atoms/Input";
+import { BotonIcono } from "../../atoms/IconButton";
 
-const SearchField: React.FC<SearchFieldProps> = ({
+const CampoBusqueda: React.FC<PropsCampoBusqueda> = ({
     value,
     placeholder,
     disabled = false,
@@ -22,7 +22,7 @@ const SearchField: React.FC<SearchFieldProps> = ({
             }}
         >
             <div className={styles.inputWrapper}>
-                <Input
+                <Entrada
                     value={value}
                     placeholder={placeholder}
                     onChange={(e) => onChange(e.target.value)}
@@ -30,7 +30,7 @@ const SearchField: React.FC<SearchFieldProps> = ({
                     disabled={disabled}
                 />
 
-                <IconButton
+                <BotonIcono
                     icon="magnifying-glass-solid"
                     iconColor="#000000"
                     borderless
@@ -43,4 +43,4 @@ const SearchField: React.FC<SearchFieldProps> = ({
     );
 };
 
-export default SearchField;
+export default CampoBusqueda;

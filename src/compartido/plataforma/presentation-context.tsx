@@ -1,18 +1,18 @@
 "use client";
 import { createContext, useContext, useState } from "react";
-import { useAuthStore } from "@/compartido/estado/useAuthStore";
-import { usePlatform } from "./context";
-import type { PlatformContextData } from "./types";
-import { isWorkspaceView, workspacePresentation, type WorkspaceViewSelection } from "./presentation";
+import { useAlmacenAutenticacion } from "@/compartido/estado/useAuthStore";
+import { usePlataforma } from "./context";
+import type { DatosContextoPlataforma } from "./types";
+import { fn_esVistaEspacio, fn_obtenerPresentacionEspacio, type SeleccionVistaEspacio } from "./presentation";
 
-type PresentationState = {
-    data: PlatformContextData | null;
-    mode: WorkspaceViewSelection;
+type EstadoPresentacion = {
+    data: DatosContextoPlataforma | null;
+    mode: SeleccionVistaEspacio;
     active: boolean;
     canChangeView: boolean;
-    setMode: (mode: WorkspaceViewSelection) => void;
+    setMode: (mode: SeleccionVistaEspacio) => void;
 };
-const Context = createContext<PresentationState>({
+const Contexto = createContext<EstadoPresentacion>({
     data: null,
     mode: "ACTUAL",
     active: false,
@@ -20,40 +20,41 @@ const Context = createContext<PresentationState>({
     setMode: () => {},
 });
 
-export function WorkspaceViewProvider({ children }: { children: React.ReactNode }) {
-    const { data } = usePlatform();
-    const token = useAuthStore((state) => state.token);
-    const [selection, setSelection] = useState<{
+export function ProveedorVistaEspacio({ children }: { children: React.ReactNode }) {
+    const { data: v_datos } = usePlataforma();
+    const v_token = useAlmacenAutenticacion((state) => state.token);
+    const [v_seleccion, fn_asignarSeleccion] = useState<{
         actor: number;
         session: string;
-        mode: WorkspaceViewSelection;
+        mode: SeleccionVistaEspacio;
     } | null>(null);
-    const canChangeView = Boolean(token && data?.actor.admin);
-    const mode =
-        canChangeView && selection?.actor === data?.actor.id && selection?.session === token
-            ? selection.mode
+    const v_puedeCambiarVista = Boolean(v_token && v_datos?.actor.admin);
+    const v_modo =
+        v_puedeCambiarVista && v_seleccion?.actor === v_datos?.actor.id && v_seleccion?.session === v_token
+            ? v_seleccion.mode
             : "ACTUAL";
-    const active = canChangeView && isWorkspaceView(mode);
-    const setMode = (value: WorkspaceViewSelection) => {
-        if (!canChangeView || !data || !token) return;
-        if (value === "ACTUAL") setSelection(null);
-        else if (isWorkspaceView(value)) setSelection({ actor: data.actor.id, session: token, mode: value });
+    const v_estaActivo = v_puedeCambiarVista && fn_esVistaEspacio(v_modo);
+    const fn_asignarModo = (value: SeleccionVistaEspacio) => {
+        if (!v_puedeCambiarVista || !v_datos || !v_token) return;
+        if (value === "ACTUAL") fn_asignarSeleccion(null);
+        else if (fn_esVistaEspacio(value))
+            fn_asignarSeleccion({ actor: v_datos.actor.id, session: v_token, mode: value });
     };
     return (
-        <Context.Provider
+        <Contexto.Provider
             value={{
-                data: data ? workspacePresentation(data, mode) : null,
-                mode,
-                active,
-                canChangeView,
-                setMode,
+                data: v_datos ? fn_obtenerPresentacionEspacio(v_datos, v_modo) : null,
+                mode: v_modo,
+                active: v_estaActivo,
+                canChangeView: v_puedeCambiarVista,
+                setMode: fn_asignarModo,
             }}
         >
             {children}
-        </Context.Provider>
+        </Contexto.Provider>
     );
 }
 
-export function useWorkspaceView() {
-    return useContext(Context);
+export function useVistaEspacio() {
+    return useContext(Contexto);
 }

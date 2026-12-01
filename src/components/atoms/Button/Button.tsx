@@ -3,8 +3,8 @@
 import React, { forwardRef } from "react";
 import classNames from "classnames";
 import styles from "./Button.module.scss";
-import { ButtonProps } from "./types";
-import { Icon } from "../Icon";
+import { PropsBoton } from "./types";
+import { Icono } from "../Icon";
 
 /**
  * Componente de botón reutilizable con diferentes variantes, colores y estados.
@@ -12,7 +12,7 @@ import { Icon } from "../Icon";
  * @param {ButtonProps} props - Las propiedades del componente de botón.
  * @returns {JSX.Element} El componente de botón renderizado.
  */
-const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+const Boton = forwardRef<HTMLButtonElement, PropsBoton>(
     (
         {
             variant = "contained",
@@ -30,10 +30,10 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref,
     ) => {
         // Determinar si el botón está deshabilitado
-        const isDisabled = state === "disabled" || state === "loading";
+        const v_estaDeshabilitado = state === "disabled" || state === "loading";
 
         // Construir las clases CSS dinámicamente usando classnames
-        const buttonClasses = classNames(
+        const v_clasesBoton = classNames(
             styles.Button,
             styles[`Button--${variant}`],
             styles[`Button--${color}`],
@@ -47,14 +47,14 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         );
 
         return (
-            <button ref={ref} className={buttonClasses} disabled={isDisabled} {...props}>
+            <button ref={ref} className={v_clasesBoton} disabled={v_estaDeshabilitado} {...props}>
                 {state === "loading" ? (
                     loadingText
                 ) : (
                     <>
-                        {icon && left && <Icon name={icon} variant="status" size={20} />}
+                        {icon && left && <Icono name={icon} variant="status" size={20} />}
                         {children}
-                        {icon && !left && <Icon name={icon} variant="status" size={20} />}
+                        {icon && !left && <Icono name={icon} variant="status" size={20} />}
                     </>
                 )}
             </button>
@@ -62,6 +62,6 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     },
 );
 
-Button.displayName = "Button";
+Boton.displayName = "Button";
 
-export default Button;
+export default Boton;

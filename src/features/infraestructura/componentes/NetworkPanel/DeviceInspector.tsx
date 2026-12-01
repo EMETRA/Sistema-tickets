@@ -1,14 +1,20 @@
 "use client";
-import { Button } from "@/components/atoms/Button";
-import type { PlatformRecord } from "@/compartido/plataforma/types";
-import { daysFromToday, relativeDays } from "../AssetsPanel/assetDates";
-import { CLASS_LABEL, MEDIUM, classGlyph, edgeStyle, portsUsed } from "./networkStyle";
+import { Boton } from "@/components/atoms/Button";
+import type { RegistroPlataforma } from "@/compartido/plataforma/types";
+import { fn_obtenerDiasDesdeHoy, fn_obtenerDiasRelativos } from "../AssetsPanel/assetDates";
+import {
+    ETIQUETA_CLASE,
+    MEDIANO,
+    fn_obtenerGlifoClase,
+    fn_obtenerEstiloBorde,
+    fn_obtenerPuertosUsados,
+} from "./networkStyle";
 import styles from "./NetworkPanel.module.scss";
 
-type Graph = { dispositivos: PlatformRecord[]; conexiones: PlatformRecord[] };
+type Grafo = { dispositivos: RegistroPlataforma[]; conexiones: RegistroPlataforma[] };
 
 /** Ficha lateral del dispositivo con ocupación, puertos y enlaces legibles. */
-export function DeviceInspector({
+export function InspectorDispositivo({
     device,
     graph,
     canEdit,
@@ -17,11 +23,11 @@ export function DeviceInspector({
     onOpen,
     onEdit,
 }: {
-    device: PlatformRecord | null;
-    graph: Graph;
+    device: RegistroPlataforma | null;
+    graph: Grafo;
     canEdit: boolean;
     canLink: boolean;
-    onPort: (port: number, edge?: PlatformRecord) => void;
+    onPort: (port: number, edge?: RegistroPlataforma) => void;
     onOpen: () => void;
     onEdit: () => void;
 }) {
@@ -32,7 +38,7 @@ export function DeviceInspector({
                     Selecciona un dispositivo en el mapa para ver sus puertos, enlaces y última revisión.
                 </p>
                 <ul className={styles.legend} aria-label="Leyenda de enlaces">
-                    {Object.values(MEDIUM).map((m) => (
+                    {Object.values(MEDIANO).map((m) => (
                         <li key={m.label}>
                             <svg width="28" height="8" aria-hidden="true">
                                 <line
@@ -66,33 +72,33 @@ export function DeviceInspector({
                 </ul>
             </aside>
         );
-    const clase = String(device.datos.clase || "EQUIPO");
-    const total = Math.min(192, Number(device.datos.puertos) || 0);
-    const used = portsUsed(device, graph.conexiones);
-    const pct = total ? Math.round((used / total) * 100) : 0;
-    const links = graph.conexiones
+    const v_clase = String(device.datos.clase || "EQUIPO");
+    const v_total = Math.min(192, Number(device.datos.puertos) || 0);
+    const v_usado = fn_obtenerPuertosUsados(device, graph.conexiones);
+    const v_porcentaje = v_total ? Math.round((v_usado / v_total) * 100) : 0;
+    const v_enlaces = graph.conexiones
         .filter((e) => e.datos.origenId === device.id || e.datos.destinoId === device.id)
         .map((e) => {
-            const mine = e.datos.origenId === device.id;
-            const other = graph.dispositivos.find(
-                (d) => d.id === (mine ? e.datos.destinoId : e.datos.origenId),
+            const v_esMio = e.datos.origenId === device.id;
+            const v_otro = graph.dispositivos.find(
+                (d) => d.id === (v_esMio ? e.datos.destinoId : e.datos.origenId),
             );
             return {
                 e,
-                port: Number(mine ? e.datos.puertoOrigen : e.datos.puertoDestino),
-                otherPort: Number(mine ? e.datos.puertoDestino : e.datos.puertoOrigen),
-                other,
+                port: Number(v_esMio ? e.datos.puertoOrigen : e.datos.puertoDestino),
+                otherPort: Number(v_esMio ? e.datos.puertoDestino : e.datos.puertoOrigen),
+                other: v_otro,
             };
         })
         .sort((a, b) => a.port - b.port);
-    const revision = daysFromToday(device.datos.ultimaRevision);
+    const v_revision = fn_obtenerDiasDesdeHoy(device.datos.ultimaRevision);
     return (
         <aside className={styles.inspector} aria-label={"Dispositivo " + device.nombre}>
             <header className={styles.inspectorHead}>
-                <span className={styles.glyph} data-class={clase} aria-hidden="true">
+                <span className={styles.glyph} data-class={v_clase} aria-hidden="true">
                     <svg viewBox="0 0 20 20" width="20" height="20">
                         <path
-                            d={classGlyph(clase)}
+                            d={fn_obtenerGlifoClase(v_clase)}
                             fill="none"
                             stroke="currentColor"
                             strokeWidth="1.6"
@@ -104,7 +110,7 @@ export function DeviceInspector({
                 <div>
                     <h3>{device.nombre}</h3>
                     <p>
-                        {CLASS_LABEL[clase] || clase} · Inventario{" "}
+                        {ETIQUETA_CLASE[v_clase] || v_clase} · Inventario{" "}
                         {String(device.datos.numeroInventario || "—")}
                         {device.datos.direccion ? ` · ${String(device.datos.direccion)}` : ""}
                     </p>
@@ -114,60 +120,66 @@ export function DeviceInspector({
                 <div>
                     <dt>Puertos en uso</dt>
                     <dd>
-                        {used} de {total}
+                        {v_usado} de {v_total}
                     </dd>
                 </div>
-                <div data-stale={revision === null || revision < -180 || undefined}>
+                <div data-stale={v_revision === null || v_revision < -180 || undefined}>
                     <dt>Última revisión</dt>
-                    <dd>{revision === null ? "Sin registro" : relativeDays(revision)}</dd>
+                    <dd>{v_revision === null ? "Sin registro" : fn_obtenerDiasRelativos(v_revision)}</dd>
                 </div>
             </dl>
             <div className={styles.meter} aria-hidden="true">
                 <span
-                    style={{ width: pct + "%" }}
-                    data-level={pct > 85 ? "high" : pct > 65 ? "mid" : "low"}
+                    style={{ width: v_porcentaje + "%" }}
+                    data-level={v_porcentaje > 85 ? "high" : v_porcentaje > 65 ? "mid" : "low"}
                 />
             </div>
-            {total > 0 && (
+            {v_total > 0 && (
                 <>
                     <h4 className={styles.subhead}>
                         Puertos <small>Toca uno libre para crear un enlace</small>
                     </h4>
                     <div className={styles.ports}>
-                        {Array.from({ length: total }, (_, i) => {
-                            const port = i + 1;
-                            const link = links.find((l) => l.port === port);
+                        {Array.from({ length: v_total }, (_, i) => {
+                            const v_puerto = i + 1;
+                            const v_enlace = v_enlaces.find((l) => l.port === v_puerto);
                             return (
                                 <button
-                                    key={port}
+                                    key={v_puerto}
                                     type="button"
                                     data-state={
-                                        link ? (link.e.estado === "INACTIVO" ? "inactive" : "used") : "free"
+                                        v_enlace
+                                            ? v_enlace.e.estado === "INACTIVO"
+                                                ? "inactive"
+                                                : "used"
+                                            : "free"
                                     }
                                     style={
-                                        link
-                                            ? ({ "--medium": edgeStyle(link.e).color } as React.CSSProperties)
+                                        v_enlace
+                                            ? ({
+                                                  "--medium": fn_obtenerEstiloBorde(v_enlace.e).color,
+                                              } as React.CSSProperties)
                                             : undefined
                                     }
                                     title={
-                                        link
-                                            ? `Puerto ${port} → ${link.other?.nombre || "otra ubicación"} · puerto ${link.otherPort}`
-                                            : `Puerto ${port} libre`
+                                        v_enlace
+                                            ? `Puerto ${v_puerto} → ${v_enlace.other?.nombre || "otra ubicación"} · puerto ${v_enlace.otherPort}`
+                                            : `Puerto ${v_puerto} libre`
                                     }
-                                    disabled={!link && !canLink}
-                                    onClick={() => onPort(port, link?.e)}
+                                    disabled={!v_enlace && !canLink}
+                                    onClick={() => onPort(v_puerto, v_enlace?.e)}
                                 >
-                                    {port}
+                                    {v_puerto}
                                 </button>
                             );
                         })}
                     </div>
                 </>
             )}
-            <h4 className={styles.subhead}>Enlaces ({links.length})</h4>
+            <h4 className={styles.subhead}>Enlaces ({v_enlaces.length})</h4>
             <ul className={styles.links}>
-                {links.map(({ e, port, other, otherPort }) => {
-                    const st = edgeStyle(e);
+                {v_enlaces.map(({ e, port, other, otherPort }) => {
+                    const v_st = fn_obtenerEstiloBorde(e);
                     return (
                         <li key={e.id}>
                             <button type="button" onClick={() => onPort(port, e)}>
@@ -178,16 +190,16 @@ export function DeviceInspector({
                                         y1="4"
                                         x2="22"
                                         y2="4"
-                                        stroke={st.color}
+                                        stroke={v_st.color}
                                         strokeWidth="3"
-                                        strokeDasharray={st.dash}
+                                        strokeDasharray={v_st.dash}
                                         strokeLinecap="round"
                                     />
                                 </svg>
                                 <span className={styles.linkText}>
                                     {other?.nombre || "Otra ubicación"}
                                     <small>
-                                        puerto {otherPort} · {MEDIUM[String(e.datos.medio)]?.label || "Otro"}
+                                        puerto {otherPort} · {MEDIANO[String(e.datos.medio)]?.label || "Otro"}
                                         {e.estado === "INACTIVO" ? " · inactivo" : ""}
                                     </small>
                                 </span>
@@ -195,15 +207,15 @@ export function DeviceInspector({
                         </li>
                     );
                 })}
-                {!links.length && <li className={styles.hint}>Sin enlaces registrados.</li>}
+                {!v_enlaces.length && <li className={styles.hint}>Sin enlaces registrados.</li>}
             </ul>
             <div className={styles.inspectorActions}>
-                <Button variant="outlined" onClick={onOpen}>
+                <Boton variant="outlined" onClick={onOpen}>
                     Ver ficha
-                </Button>
-                {canEdit && <Button onClick={onEdit}>Editar</Button>}
+                </Boton>
+                {canEdit && <Boton onClick={onEdit}>Editar</Boton>}
             </div>
         </aside>
     );
 }
-export default DeviceInspector;
+export default InspectorDispositivo;

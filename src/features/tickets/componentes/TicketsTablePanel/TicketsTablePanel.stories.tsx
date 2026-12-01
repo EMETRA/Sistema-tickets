@@ -1,21 +1,21 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { TicketsTablePanel } from "./TicketsTablePanel";
+import { PanelTablaTickets } from "./TicketsTablePanel";
 import { useState } from "react";
 import type { Ticket } from "./types";
 
-const meta: Meta<typeof TicketsTablePanel> = {
+const META: Meta<typeof PanelTablaTickets> = {
     title: "Organisms/TicketsTablePanel",
-    component: TicketsTablePanel,
+    component: PanelTablaTickets,
     parameters: {
         layout: "padded",
     },
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
 // Datos de ejemplo
-const sampleTickets: Ticket[] = [
+const TICKETS_MUESTRA: Ticket[] = [
     {
         id: 1,
         user: {
@@ -177,9 +177,9 @@ const sampleTickets: Ticket[] = [
 /**
  * Vista básica del organismo TicketsTable
  */
-export const Default: Story = {
+export const Predeterminado: Historia = {
     args: {
-        tickets: sampleTickets,
+        tickets: TICKETS_MUESTRA,
         onDelete: (id) => console.log("Eliminar ticket:", id),
         onExport: () => console.log("Exportar tickets"),
     },
@@ -189,28 +189,34 @@ export const Default: Story = {
  * Vista interactiva con manejo de estado
  * Permite probar los filtros y la eliminación de tickets
  */
-export const Interactive: Story = {
+export const Interactivo: Historia = {
     render: () => {
-        const [tickets, setTickets] = useState<Ticket[]>(sampleTickets);
+        const [v_tickets, fn_asignarTickets] = useState<Ticket[]>(TICKETS_MUESTRA);
 
-        const handleDelete = (ticketId: string | number) => {
-            setTickets((prev) => prev.filter((ticket) => ticket.id !== ticketId));
+        const fn_manejarEliminacion = (ticketId: string | number) => {
+            fn_asignarTickets((prev) => prev.filter((ticket) => ticket.id !== ticketId));
             console.log("Ticket eliminado:", ticketId);
         };
 
-        const handleExport = () => {
-            console.log("Exportando tickets:", tickets);
-            alert(`Se exportarían ${tickets.length} tickets`);
+        const fn_manejarExportacion = () => {
+            console.log("Exportando tickets:", v_tickets);
+            alert(`Se exportarían ${v_tickets.length} tickets`);
         };
 
-        return <TicketsTablePanel tickets={tickets} onDelete={handleDelete} onExport={handleExport} />;
+        return (
+            <PanelTablaTickets
+                tickets={v_tickets}
+                onDelete={fn_manejarEliminacion}
+                onExport={fn_manejarExportacion}
+            />
+        );
     },
 };
 
 /**
  * Vista con estado de carga
  */
-export const Loading: Story = {
+export const Cargando: Historia = {
     args: {
         tickets: [],
         loading: true,
@@ -220,7 +226,7 @@ export const Loading: Story = {
 /**
  * Vista sin tickets (estado vacío)
  */
-export const Empty: Story = {
+export const Vacio: Historia = {
     args: {
         tickets: [],
         loading: false,
@@ -230,9 +236,9 @@ export const Empty: Story = {
 /**
  * Vista con pocos tickets
  */
-export const FewTickets: Story = {
+export const PocosTickets: Historia = {
     args: {
-        tickets: sampleTickets.slice(0, 3),
+        tickets: TICKETS_MUESTRA.slice(0, 3),
         onDelete: (id) => console.log("Eliminar ticket:", id),
         onExport: () => console.log("Exportar tickets"),
     },

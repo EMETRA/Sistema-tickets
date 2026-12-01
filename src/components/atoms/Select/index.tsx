@@ -1,2 +1,2 @@
-export { default as Select } from "./Select";
-export type { SelectProps, SelectState } from "./types";
+export { default as Selector } from "./Select";
+export type { PropsSelector, EstadoSelector } from "./types";

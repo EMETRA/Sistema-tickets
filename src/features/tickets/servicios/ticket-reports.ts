@@ -1,11 +1,11 @@
-import { metricsQuery } from "../../metricas/servicios/metrics";
-export type TicketReportSelection = {
+import { fn_obtenerConsultaMetricas } from "../../metricas/servicios/metrics";
+export type SeleccionReporteTicket = {
     from: string;
     to: string;
     tecnicoId: string;
     etiqueta: string;
 };
-export type TicketLabelReport = {
+export type ReporteEtiquetaTicket = {
     desde: string;
     hasta: string;
     tecnicoId: number | null;
@@ -40,32 +40,34 @@ export type TicketLabelReport = {
     offset: number;
     limit: number;
 };
-export function ticketReportQuery(selection: TicketReportSelection, offset = 0) {
-    const params = new URLSearchParams(
-        metricsQuery({ from: selection.from, to: selection.to, team: "" }, offset).split("?")[1],
+export function fn_obtenerConsultaReporteTicket(selection: SeleccionReporteTicket, offset = 0) {
+    const v_parametros = new URLSearchParams(
+        fn_obtenerConsultaMetricas({ from: selection.from, to: selection.to, team: "" }, offset).split(
+            "?",
+        )[1],
     );
     if (selection.tecnicoId) {
         if (!/^[1-9]\d*$/.test(selection.tecnicoId)) throw Error("Selecciona un técnico válido.");
-        params.set("tecnicoId", selection.tecnicoId);
+        v_parametros.set("tecnicoId", selection.tecnicoId);
     }
     if (selection.etiqueta) {
         if (!/^(?:[1-9]\d*|sin-historico|sin-etiquetas)$/.test(selection.etiqueta))
             throw Error("Selecciona una etiqueta válida.");
-        params.set("etiqueta", selection.etiqueta);
+        v_parametros.set("etiqueta", selection.etiqueta);
     }
-    return "/tickets/reports/labels?" + params;
+    return "/tickets/reports/labels?" + v_parametros;
 }
-export function ticketReportCsv(report: TicketLabelReport, applied: TicketReportSelection) {
-    const cell = (value: string | number | null) => {
-        const text = String(value ?? "");
-        const safe = /^[\s\u0000-\u001f\u200b-\u200f]*[=+@-]/.test(text) ? "'" + text : text;
-        return '"' + safe.replaceAll('"', '""') + '"';
+export function fn_obtenerCsvReporteTicket(report: ReporteEtiquetaTicket, applied: SeleccionReporteTicket) {
+    const fn_obtenerCelda = (value: string | number | null) => {
+        const v_texto = String(value ?? "");
+        const v_seguro = /^[\s\u0000-\u001f\u200b-\u200f]*[=+@-]/.test(v_texto) ? "'" + v_texto : v_texto;
+        return '"' + v_seguro.replaceAll('"', '""') + '"';
     };
-    const rows: (string | number | null)[][] = [
+    const v_filas: (string | number | null)[][] = [
         ["Desde", "Hasta", "Técnico ID", "Técnico", "Etiqueta ID", "Etiqueta", "Tickets resueltos"],
     ];
     for (const group of report.grupos)
-        rows.push([
+        v_filas.push([
             applied.from,
             applied.to,
             group.tecnicoId,
@@ -74,5 +76,5 @@ export function ticketReportCsv(report: TicketLabelReport, applied: TicketReport
             group.etiqueta,
             group.tickets,
         ]);
-    return "\ufeff" + rows.map((row) => row.map(cell).join(";")).join("\r\n") + "\r\n";
+    return "\ufeff" + v_filas.map((row) => row.map(fn_obtenerCelda).join(";")).join("\r\n") + "\r\n";
 }

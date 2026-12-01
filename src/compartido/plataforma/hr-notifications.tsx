@@ -2,37 +2,37 @@
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useAuthStore } from "@/compartido/estado/useAuthStore";
-import { platformFetch, PlatformError } from "./client";
-import { hrDate, HR_STATES, type HrNotice } from "../../features/rrhh/servicios/hr";
-import { Button } from "@/components/atoms/Button";
+import { useAlmacenAutenticacion } from "@/compartido/estado/useAuthStore";
+import { fn_consultarPlataforma, ErrorPlataforma } from "./client";
+import { fn_obtenerFechaRrhh, ESTADOS_RRHH, type AvisoRrhh } from "../../features/rrhh/servicios/hr";
+import { Boton } from "@/components/atoms/Button";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 import local from "@/features/rrhh/pantallas/HrWorkspace.module.scss";
-import { Skeleton } from "@/components/atoms/Skeleton";
-type Inbox = { habilitado: boolean; items: HrNotice[]; pendientes: number };
-const Context = createContext({
-    data: null as Inbox | null,
+import { Esqueleto } from "@/components/atoms/Skeleton";
+type Bandeja = { habilitado: boolean; items: AvisoRrhh[]; pendientes: number };
+const Contexto = createContext({
+    data: null as Bandeja | null,
     error: "",
     refresh: async () => {},
 });
-export function HrNotificationsProvider({ children }: { children: React.ReactNode }) {
-    const token = useAuthStore((s) => s.token),
-        hydrated = useAuthStore((s) => s.isHydrated);
-    const enabled = !!token && hydrated;
-    const query = useQuery({
-        queryKey: ["sesion", "hr-inbox", token],
-        enabled,
+export function ProveedorNotificacionesRrhh({ children }: { children: React.ReactNode }) {
+    const v_token = useAlmacenAutenticacion((s) => s.token),
+        v_estaHidratado = useAlmacenAutenticacion((s) => s.isHydrated);
+    const v_estaHabilitado = !!v_token && v_estaHidratado;
+    const v_consulta = useQuery({
+        queryKey: ["sesion", "hr-inbox", v_token],
+        enabled: v_estaHabilitado,
         retry: false,
         refetchOnWindowFocus: true,
-        queryFn: async ({ signal }): Promise<Inbox> => {
+        queryFn: async ({ signal }): Promise<Bandeja> => {
             try {
-                const r = await platformFetch<Inbox>("/hr/inbox", { signal });
-                if (!Array.isArray(r.items) || typeof r.pendientes !== "number")
+                const v_r = await fn_consultarPlataforma<Bandeja>("/hr/inbox", { signal });
+                if (!Array.isArray(v_r.items) || typeof v_r.pendientes !== "number")
                     throw Error("No se pudieron leer las notificaciones de RRHH.");
-                return r;
+                return v_r;
             } catch (e) {
                 // Módulo apagado: sin avisos y sin reintentos.
-                if (e instanceof PlatformError && e.code === "FEATURE_DISABLED")
+                if (e instanceof ErrorPlataforma && e.code === "FEATURE_DISABLED")
                     return { habilitado: false, items: [], pendientes: 0 };
                 throw e;
             }
@@ -40,47 +40,51 @@ export function HrNotificationsProvider({ children }: { children: React.ReactNod
         // Cada minuto si hay avisos activos; tras un error, espera creciente (30 s → 5 min);
         // sin acceso (401/403) deja de consultar.
         refetchInterval: (q) => {
-            const failure = q.state.error;
-            if (failure instanceof PlatformError && [401, 403].includes(failure.status)) return false;
-            if (failure)
+            const v_fallo = q.state.error;
+            if (v_fallo instanceof ErrorPlataforma && [401, 403].includes(v_fallo.status)) return false;
+            if (v_fallo)
                 return Math.min(300000, 30000 * 2 ** Math.min(4, Math.max(0, q.state.errorUpdateCount - 1)));
             return q.state.data?.habilitado ? 60000 : false;
         },
     });
-    const failure = query.error;
-    const data = enabled
-        ? failure instanceof PlatformError && [401, 403].includes(failure.status)
+    const v_fallo = v_consulta.error;
+    const v_datos = v_estaHabilitado
+        ? v_fallo instanceof ErrorPlataforma && [401, 403].includes(v_fallo.status)
             ? null
-            : (query.data ?? null)
+            : (v_consulta.data ?? null)
         : null;
-    const error = failure
-        ? (failure instanceof Error ? failure.message : "No se pudieron leer las notificaciones.") +
-          (failure instanceof PlatformError && failure.reference ? " Referencia: " + failure.reference : "")
+    const v_error = v_fallo
+        ? (v_fallo instanceof Error ? v_fallo.message : "No se pudieron leer las notificaciones.") +
+          (v_fallo instanceof ErrorPlataforma && v_fallo.reference ? " Referencia: " + v_fallo.reference : "")
         : "";
-    const { refetch } = query;
-    const refresh = useCallback(async () => {
-        await refetch();
-    }, [refetch]);
+    const { refetch: fn_recargar } = v_consulta;
+    const fn_actualizar = useCallback(async () => {
+        await fn_recargar();
+    }, [fn_recargar]);
     // Otras pantallas avisan que cambió algo de RRHH (p. ej. al enviar una actualización).
     useEffect(() => {
-        const update = () => void refetch();
-        window.addEventListener("tickets-hr-updated", update);
-        return () => window.removeEventListener("tickets-hr-updated", update);
-    }, [refetch]);
-    return <Context.Provider value={{ data, error, refresh }}>{children}</Context.Provider>;
+        const fn_recargarNotificaciones = () => void fn_recargar();
+        window.addEventListener("tickets-hr-updated", fn_recargarNotificaciones);
+        return () => window.removeEventListener("tickets-hr-updated", fn_recargarNotificaciones);
+    }, [fn_recargar]);
+    return (
+        <Contexto.Provider value={{ data: v_datos, error: v_error, refresh: fn_actualizar }}>
+            {children}
+        </Contexto.Provider>
+    );
 }
-export const useHrNotifications = () => useContext(Context);
-export function HrMandatoryNotice() {
-    const { data } = useHrNotifications();
-    if (!data?.pendientes) return null;
+export const useNotificacionesRrhh = () => useContext(Contexto);
+export function AvisoObligatorioRrhh() {
+    const { data: v_datos } = useNotificacionesRrhh();
+    if (!v_datos?.pendientes) return null;
     return (
         <aside className={local.notice} aria-label="Actualización obligatoria de RRHH">
             <div>
                 <strong>Actualización de datos obligatoria</strong>
                 <span>
-                    {data.pendientes === 1
+                    {v_datos.pendientes === 1
                         ? "Tienes una campaña pendiente."
-                        : "Tienes " + data.pendientes + " campañas pendientes."}{" "}
+                        : "Tienes " + v_datos.pendientes + " campañas pendientes."}{" "}
                     Revisa sus campos y fecha de cierre.
                 </span>
             </div>
@@ -88,26 +92,28 @@ export function HrMandatoryNotice() {
         </aside>
     );
 }
-export function HrNotificationsPage() {
-    const { data, error, refresh } = useHrNotifications();
+export function PaginaNotificacionesRrhh() {
+    const { data: v_datos, error: v_error, refresh: fn_actualizar } = useNotificacionesRrhh();
     return (
         <div className={styles.page}>
             <div className={styles.toolbar}>
                 <h1>Notificaciones</h1>
-                <Button variant="outlined" onClick={() => void refresh()}>
+                <Boton variant="outlined" onClick={() => void fn_actualizar()}>
                     Actualizar notificaciones
-                </Button>
+                </Boton>
             </div>
             <section className={styles.card}>
                 <h2>Actualización de datos de RRHH</h2>
-                {error && (
+                {v_error && (
                     <p role="alert" className={styles.error}>
-                        {error}
+                        {v_error}
                     </p>
                 )}
-                {!data && !error && <Skeleton variant="list" rows={3} label="Consultando notificaciones…" />}
-                {data && !data.items.length && <p>No hay campañas de actualización para tu cuenta.</p>}
-                {data?.items.map((c) => (
+                {!v_datos && !v_error && (
+                    <Esqueleto variant="list" rows={3} label="Consultando notificaciones…" />
+                )}
+                {v_datos && !v_datos.items.length && <p>No hay campañas de actualización para tu cuenta.</p>}
+                {v_datos?.items.map((c) => (
                     <article key={c.id} className={local.campaign}>
                         <div>
                             <h3>{c.nombre}</h3>
@@ -115,17 +121,17 @@ export function HrNotificationsPage() {
                             <p>
                                 <strong>
                                     {c.ventana === "CERRADA"
-                                        ? "Campaña cerrada · " + HR_STATES[c.estado]
+                                        ? "Campaña cerrada · " + ESTADOS_RRHH[c.estado]
                                         : c.ventana === "PROGRAMADA"
                                           ? "Programada"
                                           : c.pendiente
                                             ? "Obligatoria · Pendiente"
-                                            : HR_STATES[c.estado]}
+                                            : ESTADOS_RRHH[c.estado]}
                                 </strong>{" "}
                                 ·{" "}
                                 {c.ventana === "PROGRAMADA"
-                                    ? "Apertura: " + hrDate(c.inicio)
-                                    : "Cierre: " + hrDate(c.fin)}
+                                    ? "Apertura: " + fn_obtenerFechaRrhh(c.inicio)
+                                    : "Cierre: " + fn_obtenerFechaRrhh(c.fin)}
                             </p>
                         </div>
                         <Link href={"/mi-perfil?campana=" + encodeURIComponent(c.id)}>Ver actualización</Link>
@@ -140,14 +146,14 @@ export function HrNotificationsPage() {
     );
 }
 
-export function HrNotificationBadge() {
-    const { data } = useHrNotifications();
-    return data?.pendientes ? (
+export function InsigniaNotificacionRrhh() {
+    const { data: v_datos } = useNotificacionesRrhh();
+    return v_datos?.pendientes ? (
         <span
             className={local.badge}
-            aria-label={data.pendientes + " actualizaciones obligatorias pendientes"}
+            aria-label={v_datos.pendientes + " actualizaciones obligatorias pendientes"}
         >
-            {data.pendientes > 99 ? "99+" : data.pendientes}
+            {v_datos.pendientes > 99 ? "99+" : v_datos.pendientes}
         </span>
     ) : null;
 }

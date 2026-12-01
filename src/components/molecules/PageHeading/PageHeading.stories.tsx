@@ -1,13 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { PageHeading } from "./PageHeading";
-const meta = {
+import { TituloPagina } from "./PageHeading";
+const META = {
     title: "Molecules/PageHeading",
-    component: PageHeading,
+    component: TituloPagina,
     parameters: { layout: "padded" },
     args: {
         title: "Solicitudes registradas",
         description: "Consulta el estado y da seguimiento a tus solicitudes.",
     },
-} satisfies Meta<typeof PageHeading>;
-export default meta;
-export const Predeterminado: StoryObj<typeof meta> = {};
+} satisfies Meta<typeof TituloPagina>;
+export default META;
+export const Predeterminado: StoryObj<typeof META> = {};

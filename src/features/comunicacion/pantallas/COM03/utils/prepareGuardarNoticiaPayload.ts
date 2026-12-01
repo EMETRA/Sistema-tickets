@@ -1,25 +1,28 @@
-import { apiFetch, graphqlRequestClient } from "@/compartido/api/graphql/client";
-import { NoticiaCmsError } from "@/features/comunicacion/servicios/graphql/COM03/noticiaCmsError";
+import { fn_consultarApi, fn_obtenerClienteSolicitudGraphql } from "@/compartido/api/graphql/client";
+import { ErrorNoticiaCms } from "@/features/comunicacion/servicios/graphql/COM03/noticiaCmsError";
 import {
     type AccionNoticia,
     type NoticiaDetalle,
 } from "@/features/comunicacion/servicios/graphql/COM03/types";
-import type { NewsFormFile, NewsFormValues } from "@/features/comunicacion/componentes/NewsForm";
-import { cmsMediaUrl, type CmsResourceDto } from "@/features/comunicacion/servicios/cms/mappers";
-import { buildGuardarNoticiaPayload } from "./buildGuardarNoticiaPayload";
+import type {
+    ArchivoFormularioNoticias,
+    ValoresFormularioNoticias,
+} from "@/features/comunicacion/componentes/NewsForm";
+import { fn_obtenerUrlMediosCms, type DtoRecursoCms } from "@/features/comunicacion/servicios/cms/mappers";
+import { fn_construirCargaGuardarNoticia } from "./buildGuardarNoticiaPayload";
 
 type Autor = { id: number; nombre: string };
 export type RecursosGuardados = {
-    imagenes: Map<File, CmsResourceDto>;
-    videos: Map<string, CmsResourceDto>;
+    imagenes: Map<File, DtoRecursoCms>;
+    videos: Map<string, DtoRecursoCms>;
     autores: Map<string, Autor>;
 };
-export const crearCacheRecursos = (): RecursosGuardados => ({
+export const fn_crearCacheRecursos = (): RecursosGuardados => ({
     imagenes: new Map(),
     videos: new Map(),
     autores: new Map(),
 });
-const recursoConfirmado = (r: CmsResourceDto | null | undefined): r is CmsResourceDto =>
+const fn_esRecursoConfirmado = (r: DtoRecursoCms | null | undefined): r is DtoRecursoCms =>
     Boolean(
         r &&
         Number.isSafeInteger(Number(r.id)) &&
@@ -29,93 +32,98 @@ const recursoConfirmado = (r: CmsResourceDto | null | undefined): r is CmsResour
     );
 
 /** El cache dura lo mismo que el formulario: un reintento reutiliza ids y no vuelve a subir lo ya confirmado. */
-export async function prepareGuardarNoticiaPayload(
-    values: NewsFormValues,
+export async function fn_prepararCargaGuardarNoticia(
+    values: ValoresFormularioNoticias,
     initial: NoticiaDetalle | null,
     accion: AccionNoticia,
     cache: RecursosGuardados,
 ) {
-    const { pendientes } = buildGuardarNoticiaPayload(values, initial?.id ?? null, accion, "");
-    const imagenes = [
-        ...new Set(pendientes.flatMap((p) => (p.file && !cache.imagenes.has(p.file) ? [p.file] : []))),
+    const { pendientes: v_pendientes } = fn_construirCargaGuardarNoticia(
+        values,
+        initial?.id ?? null,
+        accion,
+        "",
+    );
+    const v_imagenes = [
+        ...new Set(v_pendientes.flatMap((p) => (p.file && !cache.imagenes.has(p.file) ? [p.file] : []))),
     ];
-    if (imagenes.reduce((n, f) => n + f.size, 0) > 20 * 1024 * 1024)
-        throw new NoticiaCmsError(null, 400, ["El tamaño total de las imágenes excede 20 MB"]);
+    if (v_imagenes.reduce((n, f) => n + f.size, 0) > 20 * 1024 * 1024)
+        throw new ErrorNoticiaCms(null, 400, ["El tamaño total de las imágenes excede 20 MB"]);
     // El interceptor acepta veinte archivos por solicitud; cada lote confirmado
     // se conserva aunque el siguiente falle y el usuario reintente.
-    for (let offset = 0; offset < imagenes.length; offset += 20) {
-        const lote = imagenes.slice(offset, offset + 20);
-        const form = new FormData();
-        lote.forEach((f) => form.append("archivos", f, f.name));
-        const subidas = await apiFetch<CmsResourceDto[]>("/api/COM03/recursos", undefined, {
+    for (let offset = 0; offset < v_imagenes.length; offset += 20) {
+        const v_lote = v_imagenes.slice(offset, offset + 20);
+        const v_formulario = new FormData();
+        v_lote.forEach((f) => v_formulario.append("archivos", f, f.name));
+        const v_subidas = await fn_consultarApi<DtoRecursoCms[]>("/api/COM03/recursos", undefined, {
             method: "POST",
-            body: form,
+            body: v_formulario,
         });
         if (
-            !Array.isArray(subidas) ||
-            subidas.length !== lote.length ||
-            subidas.some((r) => !recursoConfirmado(r))
+            !Array.isArray(v_subidas) ||
+            v_subidas.length !== v_lote.length ||
+            v_subidas.some((r) => !fn_esRecursoConfirmado(r))
         ) {
-            throw new NoticiaCmsError(null, 502, ["El servicio no confirmó todas las imágenes"]);
+            throw new ErrorNoticiaCms(null, 502, ["El servicio no confirmó todas las imágenes"]);
         }
-        lote.forEach((f, i) => cache.imagenes.set(f, subidas[i]));
+        v_lote.forEach((f, i) => cache.imagenes.set(f, v_subidas[i]));
     }
-    for (const pendiente of pendientes) {
+    for (const pendiente of v_pendientes) {
         if (!pendiente.url || cache.videos.has(pendiente.url)) continue;
-        const recurso = await apiFetch<CmsResourceDto>("/api/COM03/recursos/externos", undefined, {
+        const v_recurso = await fn_consultarApi<DtoRecursoCms>("/api/COM03/recursos/externos", undefined, {
             method: "POST",
             body: JSON.stringify({ url: pendiente.url, tipo: "video" }),
         });
-        if (!recursoConfirmado(recurso))
-            throw new NoticiaCmsError(null, 502, ["El servicio no confirmó el video"]);
-        cache.videos.set(pendiente.url, recurso);
+        if (!fn_esRecursoConfirmado(v_recurso))
+            throw new ErrorNoticiaCms(null, 502, ["El servicio no confirmó el video"]);
+        cache.videos.set(pendiente.url, v_recurso);
     }
-    const resolver = (file: NewsFormFile | null): NewsFormFile | null => {
+    const fn_resolver = (file: ArchivoFormularioNoticias | null): ArchivoFormularioNoticias | null => {
         if (!file) return null;
-        const recurso = file.file
+        const v_recurso = file.file
             ? cache.imagenes.get(file.file)
             : file.youtubeId && file.url
               ? cache.videos.get(file.url)
               : undefined;
-        return recurso
+        return v_recurso
             ? {
                   ...file,
-                  id: String(recurso.id),
+                  id: String(v_recurso.id),
                   file: null,
-                  url: cmsMediaUrl(recurso.url),
+                  url: fn_obtenerUrlMediosCms(v_recurso.url),
               }
             : file;
     };
-    const preparados: NewsFormValues = {
+    const v_preparados: ValoresFormularioNoticias = {
         ...values,
-        archivoPrincipal: resolver(values.archivoPrincipal),
+        archivoPrincipal: fn_resolver(values.archivoPrincipal),
         secciones: values.secciones.map((s) => ({
             ...s,
-            imagen: resolver(s.imagen),
+            imagen: fn_resolver(s.imagen),
         })),
-        galeria: values.galeria.map((f) => resolver(f)!),
+        galeria: values.galeria.map((f) => fn_resolver(f)!),
     };
-    const payload = buildGuardarNoticiaPayload(preparados, initial?.id ?? null, accion, "");
-    if (payload.pendientes.length)
-        throw new NoticiaCmsError(null, 502, ["Hay recursos sin confirmar; la noticia no se guardó"]);
+    const v_carga = fn_construirCargaGuardarNoticia(v_preparados, initial?.id ?? null, accion, "");
+    if (v_carga.pendientes.length)
+        throw new ErrorNoticiaCms(null, 502, ["Hay recursos sin confirmar; la noticia no se guardó"]);
 
-    const nombre = values.autor.trim();
-    if (initial && nombre === initial.autor.trim() && initial.autores?.length) {
-        payload.variables.input.autores = initial.autores.map((a) => ({
+    const v_nombre = values.autor.trim();
+    if (initial && v_nombre === initial.autor.trim() && initial.autores?.length) {
+        v_carga.variables.input.autores = initial.autores.map((a) => ({
             autorId: a.id,
             rol: a.rol,
             orden: a.orden,
         }));
-    } else if (!nombre) {
-        payload.variables.input.autores = [];
+    } else if (!v_nombre) {
+        v_carga.variables.input.autores = [];
     } else {
-        const key = nombre.toLocaleLowerCase("es-GT");
-        let autor = cache.autores.get(key);
-        if (!autor) {
-            const catalogo = await apiFetch<{ data: Autor[] }>("/api/COM03/autores");
+        const v_clave = v_nombre.toLocaleLowerCase("es-GT");
+        let v_autor = cache.autores.get(v_clave);
+        if (!v_autor) {
+            const v_catalogo = await fn_consultarApi<{ data: Autor[] }>("/api/COM03/autores");
             if (
-                !Array.isArray(catalogo.data) ||
-                catalogo.data.some(
+                !Array.isArray(v_catalogo.data) ||
+                v_catalogo.data.some(
                     (a) =>
                         !a ||
                         !Number.isSafeInteger(Number(a.id)) ||
@@ -123,30 +131,32 @@ export async function prepareGuardarNoticiaPayload(
                         typeof a.nombre !== "string",
                 )
             )
-                throw new NoticiaCmsError(null, 502, ["El servicio no confirmó el catálogo de autores"]);
-            const coinciden = catalogo.data.filter((a) => a.nombre.trim().toLocaleLowerCase("es-GT") === key);
-            if (coinciden.length > 1)
-                throw new NoticiaCmsError(null, 400, [
+                throw new ErrorNoticiaCms(null, 502, ["El servicio no confirmó el catálogo de autores"]);
+            const v_coinciden = v_catalogo.data.filter(
+                (a) => a.nombre.trim().toLocaleLowerCase("es-GT") === v_clave,
+            );
+            if (v_coinciden.length > 1)
+                throw new ErrorNoticiaCms(null, 400, [
                     "El catálogo tiene varios autores con ese nombre; usa un nombre único",
                 ]);
-            autor = coinciden[0];
-            if (!autor) {
-                const result = await graphqlRequestClient<{ crearAutorCms: Autor }>(
+            v_autor = v_coinciden[0];
+            if (!v_autor) {
+                const v_resultado = await fn_obtenerClienteSolicitudGraphql<{ crearAutorCms: Autor }>(
                     "mutation CrearAutor($input: CrearAutorCmsInput!) { crearAutorCms(input: $input) { id nombre } }",
-                    { variables: { input: { nombre } } },
+                    { variables: { input: { nombre: v_nombre } } },
                 );
-                autor = result.crearAutorCms;
+                v_autor = v_resultado.crearAutorCms;
                 if (
-                    !autor ||
-                    !Number.isSafeInteger(Number(autor.id)) ||
-                    Number(autor.id) < 1 ||
-                    typeof autor.nombre !== "string"
+                    !v_autor ||
+                    !Number.isSafeInteger(Number(v_autor.id)) ||
+                    Number(v_autor.id) < 1 ||
+                    typeof v_autor.nombre !== "string"
                 )
-                    throw new NoticiaCmsError(null, 502, ["El servicio no confirmó el autor"]);
+                    throw new ErrorNoticiaCms(null, 502, ["El servicio no confirmó el autor"]);
             }
-            cache.autores.set(key, autor);
+            cache.autores.set(v_clave, v_autor);
         }
-        payload.variables.input.autores = [{ autorId: autor.id, rol: "autor", orden: 1 }];
+        v_carga.variables.input.autores = [{ autorId: v_autor.id, rol: "autor", orden: 1 }];
     }
-    return payload;
+    return v_carga;
 }

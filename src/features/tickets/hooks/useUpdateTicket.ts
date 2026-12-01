@@ -1,39 +1,39 @@
 'use client';
-import { platformCommand,platformFetch } from '@/compartido/plataforma/client';
-import { getPlatformRuntime } from '@/compartido/plataforma/runtime';
+import { fn_obtenerComandoPlataforma,fn_consultarPlataforma } from '@/compartido/plataforma/client';
+import { fn_obtenerEntornoPlataforma } from '@/compartido/plataforma/runtime';
 import { useCallback, useState } from 'react';
-import { graphqlRequestClient } from '@/compartido/api/graphql/client';
-import { UPDATE_TICKET_MUTATION } from '@/features/tickets/servicios/graphql/updateTicket';
-import { type UpdateTicketInput, type UpdateTicketResponse } from '@/features/tickets/servicios/graphql/types';
+import { fn_obtenerClienteSolicitudGraphql } from '@/compartido/api/graphql/client';
+import { MUTACION_ACTUALIZAR_TICKET } from '@/features/tickets/servicios/graphql/updateTicket';
+import { type EntradaActualizarTicket, type RespuestaActualizarTicket } from '@/features/tickets/servicios/graphql/types';
 
-export function useUpdateTicket() {
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<Error | null>(null);
+export function useActualizarTicket() {
+    const [v_estaCargando, fn_asignarEstaCargando] = useState(false);
+    const [v_error, fn_asignarError] = useState<Error | null>(null);
 
-    const updateTicket = useCallback(async (id: string, input: UpdateTicketInput) => {
-        setLoading(true);
-        setError(null);
+    const fn_actualizarTicket = useCallback(async (id: string, input: EntradaActualizarTicket) => {
+        fn_asignarEstaCargando(true);
+        fn_asignarError(null);
         try {
-            const context=getPlatformRuntime();
-            if(context){
-                const summary=await platformFetch<{version:number}>('/tickets/'+id);
-                const action=input.usuarioAsignadoId?'assign':input.estadoId===3?'start':input.estadoId===5?'resolve':input.estadoId===4?'cancel':null;
-                if(!action)throw new Error('Actualiza los datos del ticket desde su bandeja.');
-                const result=await platformCommand<{id:number;estado:number}>('/tickets/'+id+'/'+action,'POST',{version:summary.version,...(action==='assign'?{usuarioId:input.usuarioAsignadoId}:{})},context.actor.admin,'Actualizar ticket #'+id);
-                return result;
+            const v_contexto=fn_obtenerEntornoPlataforma();
+            if(v_contexto){
+                const v_resumen=await fn_consultarPlataforma<{version:number}>('/tickets/'+id);
+                const v_accion=input.usuarioAsignadoId?'assign':input.estadoId===3?'start':input.estadoId===5?'resolve':input.estadoId===4?'cancel':null;
+                if(!v_accion)throw new Error('Actualiza los datos del ticket desde su bandeja.');
+                const v_resultado=await fn_obtenerComandoPlataforma<{id:number;estado:number}>('/tickets/'+id+'/'+v_accion,'POST',{version:v_resumen.version,...(v_accion==='assign'?{usuarioId:input.usuarioAsignadoId}:{})},v_contexto.actor.admin,'Actualizar ticket #'+id);
+                return v_resultado;
             }
-            const result = await graphqlRequestClient<UpdateTicketResponse>(
-                UPDATE_TICKET_MUTATION,
+            const v_resultado = await fn_obtenerClienteSolicitudGraphql<RespuestaActualizarTicket>(
+                MUTACION_ACTUALIZAR_TICKET,
                 { variables: { id, input } }
             );
-            return result.updateTicket;
+            return v_resultado.updateTicket;
         } catch (err) {
-            setError(err as Error);
+            fn_asignarError(err as Error);
             throw err;
         } finally {
-            setLoading(false);
+            fn_asignarEstaCargando(false);
         }
     }, []);
 
-    return { updateTicket, loading, error };
+    return { updateTicket: fn_actualizarTicket, loading: v_estaCargando, error: v_error };
 }

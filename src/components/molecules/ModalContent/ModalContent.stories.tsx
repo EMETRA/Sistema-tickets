@@ -1,28 +1,28 @@
 import type { Meta } from "@storybook/nextjs-vite";
-import { ModalContent } from "./index";
+import { ContenidoModal } from "./index";
 import { useState } from "react";
-import { Button } from "../../atoms/Button";
+import { Boton } from "../../atoms/Button";
 
-const meta: Meta<typeof ModalContent> = {
+const META: Meta<typeof ContenidoModal> = {
     title: "Molecules/ModalContent",
-    component: ModalContent,
+    component: ContenidoModal,
 };
 
-export default meta;
+export default META;
 
-export const InteractiveExample = () => {
-    const [open, setOpen] = useState(false);
+export const EjemploInteractivo = () => {
+    const [v_estaAbierto, fn_asignarEstaAbierto] = useState(false);
 
     return (
         <>
-            <Button onClick={() => setOpen(true)}>Abrir modal</Button>
+            <Boton onClick={() => fn_asignarEstaAbierto(true)}>Abrir modal</Boton>
 
-            <ModalContent
-                isOpen={open}
-                onClose={() => setOpen(false)}
+            <ContenidoModal
+                isOpen={v_estaAbierto}
+                onClose={() => fn_asignarEstaAbierto(false)}
                 onConfirm={() => {
                     alert("Ticket Cancelado");
-                    setOpen(false);
+                    fn_asignarEstaAbierto(false);
                 }}
                 title="Cancelar"
                 description="Estas seguro de cancelar este ticket, este ticket lo encontraras en el apartado de cancelados"
@@ -35,13 +35,13 @@ export const InteractiveExample = () => {
 
 /** Sin onConfirm: solo informa un resultado y ofrece «Cerrar». */
 export const Informativo = () => {
-    const [open, setOpen] = useState(false);
+    const [v_estaAbierto, fn_asignarEstaAbierto] = useState(false);
     return (
         <>
-            <Button onClick={() => setOpen(true)}>Abrir aviso</Button>
-            <ModalContent
-                isOpen={open}
-                onClose={() => setOpen(false)}
+            <Boton onClick={() => fn_asignarEstaAbierto(true)}>Abrir aviso</Boton>
+            <ContenidoModal
+                isOpen={v_estaAbierto}
+                onClose={() => fn_asignarEstaAbierto(false)}
                 tone="success"
                 title="Excel generado correctamente"
                 description="El archivo se descargó en tu equipo."
@@ -52,15 +52,15 @@ export const Informativo = () => {
 
 /** Compacta: Cancelar y Confirmar a la derecha, sin ícono. */
 export const Compacta = () => {
-    const [open, setOpen] = useState(false);
+    const [v_estaAbierto, fn_asignarEstaAbierto] = useState(false);
     return (
         <>
-            <Button onClick={() => setOpen(true)}>Abrir confirmación</Button>
-            <ModalContent
-                isOpen={open}
+            <Boton onClick={() => fn_asignarEstaAbierto(true)}>Abrir confirmación</Boton>
+            <ContenidoModal
+                isOpen={v_estaAbierto}
                 variant="compact"
-                onClose={() => setOpen(false)}
-                onConfirm={() => setOpen(false)}
+                onClose={() => fn_asignarEstaAbierto(false)}
+                onConfirm={() => fn_asignarEstaAbierto(false)}
                 title="Confirmar recepción"
                 description={"Se abrirá el expediente.\n\nNota: el caso pasará a revisión."}
             />

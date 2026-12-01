@@ -1,13 +1,17 @@
-export { default as NewsForm } from "./NewsForm";
-export { formatFileSize, fileDescription, filterAcceptedFiles } from "./utils";
+export { default as FormularioNoticias } from "./NewsForm";
+export {
+    fn_formatearTamanoArchivo,
+    fn_obtenerDescripcionArchivo,
+    fn_filtrarArchivosAceptados,
+} from "./utils";
 export type {
-    NewsFormProps,
-    NewsFormValues,
-    NewsFormFile,
-    NewsFormSection,
-    NewsFormErrors,
-    NewsFormTextField,
-    NewsSectionField,
-    NewsFormOptions,
-    NewsFormAccept,
+    PropsFormularioNoticias,
+    ValoresFormularioNoticias,
+    ArchivoFormularioNoticias,
+    SeccionFormularioNoticias,
+    ErroresFormularioNoticias,
+    CampoTextoFormularioNoticias,
+    CampoSeccionNoticias,
+    OpcionesFormularioNoticias,
+    AceptacionFormularioNoticias,
 } from "./types";

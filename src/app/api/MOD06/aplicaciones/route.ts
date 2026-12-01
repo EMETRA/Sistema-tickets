@@ -1,19 +1,22 @@
-import { falloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/module-response";
 import { NextResponse } from "next/server";
-import { graphqlRequest } from "@/compartido/api/graphql/client";
-import { GET_FUNCIONES_POR_USUARIO_APLICACIONES_QUERY } from "@/features/accesos/servicios/graphql/MOD06/getFuncionesPorUsuarioAplicaciones";
-import type { GetFuncionesPorUsuarioAplicacionesResponse } from "@/features/accesos/servicios/graphql/MOD06/types";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/client";
+import { CONSULTA_OBTENER_FUNCIONES_POR_USUARIO_APLICACIONES } from "@/features/accesos/servicios/graphql/MOD06/getFuncionesPorUsuarioAplicaciones";
+import type { RespuestaObtenerFuncionesPorUsuarioAplicaciones } from "@/features/accesos/servicios/graphql/MOD06/types";
 
 export async function GET() {
     try {
-        const response = await graphqlRequest<Record<string, unknown>>(
-            GET_FUNCIONES_POR_USUARIO_APLICACIONES_QUERY,
+        const v_respuesta = await fn_solicitarGraphql<Record<string, unknown>>(
+            CONSULTA_OBTENER_FUNCIONES_POR_USUARIO_APLICACIONES,
         );
 
-        const typedResponse = response as unknown as GetFuncionesPorUsuarioAplicacionesResponse;
+        const v_respuestaTipada = v_respuesta as unknown as RespuestaObtenerFuncionesPorUsuarioAplicaciones;
 
-        return NextResponse.json({ data: typedResponse.funcionesPorUsuarioAplicaciones }, { status: 200 });
+        return NextResponse.json(
+            { data: v_respuestaTipada.funcionesPorUsuarioAplicaciones },
+            { status: 200 },
+        );
     } catch (error: unknown) {
-        return falloModulo(error, "MOD06/aplicaciones");
+        return fn_responderFalloModulo(error, "MOD06/aplicaciones");
     }
 }

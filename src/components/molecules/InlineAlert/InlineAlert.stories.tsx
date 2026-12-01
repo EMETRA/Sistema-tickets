@@ -1,28 +1,28 @@
 import type { Meta } from "@storybook/nextjs-vite";
-import { InlineAlert } from "./index";
+import { AlertaEnLinea } from "./index";
 import { useState } from "react";
-import { Button } from "../../atoms/Button";
+import { Boton } from "../../atoms/Button";
 
-const meta: Meta<typeof InlineAlert> = {
+const META: Meta<typeof AlertaEnLinea> = {
     title: "Molecules/InlineAlert",
-    component: InlineAlert,
+    component: AlertaEnLinea,
 };
 
-export default meta;
+export default META;
 
-export const RevertAlert = () => {
-    const [open, setOpen] = useState(false);
+export const AlertaReversion = () => {
+    const [v_estaAbierto, fn_asignarEstaAbierto] = useState(false);
 
     return (
         <div style={{ height: "300px", padding: "20px" }}>
-            <Button onClick={() => setOpen(true)}>Simular cancelación de ticket</Button>
+            <Boton onClick={() => fn_asignarEstaAbierto(true)}>Simular cancelación de ticket</Boton>
 
-            <InlineAlert
-                isOpen={open}
-                onClose={() => setOpen(false)}
+            <AlertaEnLinea
+                isOpen={v_estaAbierto}
+                onClose={() => fn_asignarEstaAbierto(false)}
                 onAction={() => {
                     alert("Acción revertida con éxito");
-                    setOpen(false);
+                    fn_asignarEstaAbierto(false);
                 }}
                 title="Revertir cancelación"
                 description="Cierra la alerta si no quieres revertirlo o espera a que se cierre"

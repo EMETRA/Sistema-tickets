@@ -54,7 +54,7 @@ export interface ActividadEditorialNoticia {
 }
 
 /** Noticia del listado (TB_NOTICIA). No incluye la notificación push: esa viene de VIVI. */
-export interface NoticiaListItem {
+export interface ElementoListaNoticia {
     actividadEditorial?: ActividadEditorialNoticia;
     estadoNotificacion?: EstadoNotificacion | null;
     id: string;
@@ -80,7 +80,7 @@ export interface NoticiaListItem {
  */
 export type PermisoNoticia = "VIVI_NOTICIAS_LEER" | "VIVI_NOTICIAS_EDITAR" | "VIVI_NOTICIAS_PUBLICAR";
 
-export interface GetPermisosNoticiasResponse {
+export interface RespuestaObtenerPermisosNoticias {
     usuario: { permisos: string[] | null } | null;
     [key: string]: unknown;
 }
@@ -92,19 +92,19 @@ export interface EstadoNotificacionNoticia {
 }
 
 /** Fila del listado: la noticia + el estado de su push (null = sin notificación o sin dato) */
-export interface NoticiaListRow extends NoticiaListItem {
+export interface FilaListaNoticia extends ElementoListaNoticia {
     estadoNotificacion: EstadoNotificacion | null;
 }
 
-export interface NoticiasFilterInput {
+export interface EntradaFiltroNoticias {
     page?: number;
     limit?: number;
     estado?: EstadoNoticia | null;
     busqueda?: string | null;
 }
 
-export interface GetNoticiasResponse {
-    noticias: NoticiaListItem[];
+export interface RespuestaObtenerNoticias {
+    noticias: ElementoListaNoticia[];
 }
 
 // ============================================
@@ -126,11 +126,11 @@ export interface EtiquetaNoticia {
     slug: string;
 }
 
-export interface GetCategoriasNoticiaResponse {
+export interface RespuestaObtenerCategoriasNoticia {
     categoriasNoticia: CategoriaNoticia[];
 }
 
-export interface GetEtiquetasNoticiaResponse {
+export interface RespuestaObtenerEtiquetasNoticia {
     etiquetasNoticia: EtiquetaNoticia[];
 }
 
@@ -198,7 +198,7 @@ export interface NoticiaDetalle {
     adjuntos: RecursoNoticia[];
 }
 
-export interface GetNoticiaResponse {
+export interface RespuestaObtenerNoticia {
     noticia: NoticiaDetalle | null;
 }
 
@@ -228,7 +228,7 @@ export type VisibilidadNoticiaCms = "publica" | "privada";
  * `SeccionNoticiaCmsInput` (README, sección 3). Si el input trae `secciones`, reemplaza todas
  * las de la noticia; el orden lo da `orden`, no la posición en el arreglo.
  */
-export interface SeccionNoticiaCmsInput {
+export interface EntradaSeccionNoticiaCms {
     orden: number;
     encabezado?: string;
     /** Obligatorio en el contrato (String!). */
@@ -249,7 +249,7 @@ export interface SeccionNoticiaCmsInput {
  *     llamar a api-portal; regla de Feyser, 2026-10-07).
  *   - `autores: [{ autorId, rol?, orden? }]`: falta cómo obtener el catálogo de autores.
  */
-export interface GuardarNoticiaCmsInput {
+export interface EntradaGuardarNoticiaCms {
     ubicacion?: string | null;
     latitud?: number | null;
     longitud?: number | null;
@@ -284,7 +284,7 @@ export interface GuardarNoticiaCmsInput {
     /** Categoría y subcategoría (TB_CATEGORIA es un árbol). */
     categoriasIds?: number[];
     etiquetasIds?: number[];
-    secciones?: SeccionNoticiaCmsInput[];
+    secciones?: EntradaSeccionNoticiaCms[];
     /**
      * Imágenes y videos de la galería, en el orden en que se muestran (README 2026-10-07, sección 3).
      * Reemplazo total: omitir = conservar; `[]` = borrar la galería.
@@ -292,8 +292,8 @@ export interface GuardarNoticiaCmsInput {
     galeriaRecursosIds?: number[];
 }
 
-export interface GuardarNoticiaCmsVariables {
-    input: GuardarNoticiaCmsInput;
+export interface VariablesGuardarNoticiaCms {
+    input: EntradaGuardarNoticiaCms;
 }
 
 /** `guardada` = borrador, privada o programada; `publicada` = ya salió al outbox (README). */
@@ -308,7 +308,7 @@ export interface PublicacionNoticiaCms {
 }
 
 /** `GuardarNoticiaCmsPayload` (README, sección 3). */
-export interface GuardarNoticiaCmsResult {
+export interface DetalleResultadoGuardarNoticiaCms {
     resultado: ResultadoGuardarNoticiaCms;
     /** true = reintento con la misma clave y el mismo contenido; no volvió a publicar. Es éxito. */
     idempotente: boolean;
@@ -325,8 +325,8 @@ export interface GuardarNoticiaCmsResult {
     publicacion: PublicacionNoticiaCms | null;
 }
 
-export interface GuardarNoticiaCmsResponse {
-    guardarNoticiaCms: GuardarNoticiaCmsResult;
+export interface RespuestaGuardarNoticiaCms {
+    guardarNoticiaCms: DetalleResultadoGuardarNoticiaCms;
     [key: string]: unknown;
 }
 

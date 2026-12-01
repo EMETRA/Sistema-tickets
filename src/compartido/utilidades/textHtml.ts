@@ -1,4 +1,4 @@
-const HTML_ESCAPES: Record<string, string> = {
+const ESCAPES_HTML: Record<string, string> = {
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
@@ -6,8 +6,8 @@ const HTML_ESCAPES: Record<string, string> = {
     "'": "&#39;",
 };
 
-function escapeHtml(value: string): string {
-    return value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
+function fn_escaparHtml(value: string): string {
+    return value.replace(/[&<>"']/g, (char) => ESCAPES_HTML[char]);
 }
 
 /**
@@ -18,13 +18,13 @@ function escapeHtml(value: string): string {
  *
  * Ejemplo: "Hola\nmundo\n\nOtro" → "<p>Hola<br>mundo</p><p>Otro</p>"
  */
-export function textToHtml(text: string): string {
+export function fn_convertirTextoAHtml(text: string): string {
     return text
         .replace(/\r\n/g, "\n")
         .split(/\n\s*\n/)
         .map((block) => block.trim())
         .filter(Boolean)
-        .map((block) => `<p>${block.split("\n").map(escapeHtml).join("<br>")}</p>`)
+        .map((block) => `<p>${block.split("\n").map(fn_escaparHtml).join("<br>")}</p>`)
         .join("");
 }
 
@@ -33,8 +33,8 @@ export function textToHtml(text: string): string {
  * Es el camino inverso de textToHtml: párrafos → línea en blanco, <br> → salto de línea.
  * Cualquier otra etiqueta se descarta y se conserva solo su texto.
  */
-export function htmlToText(html: string): string {
-    const text = html
+export function fn_convertirHtmlATexto(html: string): string {
+    const v_texto = html
         .replace(/<br\s*\/?>/gi, "\n")
         .replace(/<\/p\s*>/gi, "\n\n")
         .replace(/<[^>]*>/g, "")
@@ -45,5 +45,5 @@ export function htmlToText(html: string): string {
         .replace(/&nbsp;/g, " ")
         .replace(/&amp;/g, "&");
 
-    return text.replace(/\n{3,}/g, "\n\n").trim();
+    return v_texto.replace(/\n{3,}/g, "\n\n").trim();
 }

@@ -1,7 +1,7 @@
 /**
  * Types para Users
  */
-export interface User {
+export interface Usuario {
     avatar?: string | null;
     email: string;
     id: string;
@@ -11,6 +11,6 @@ export interface User {
     departamento: string | null;
 }
 
-export interface GetUsersResponse {
-    users: User[];
+export interface RespuestaObtenerUsuarios {
+    users: Usuario[];
 }

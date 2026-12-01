@@ -1,7 +1,7 @@
 /** Espacios del «Panel institucional» y el propósito de cada pantalla. */
-export type SpaceMeta = { space: string; description: string; title?: string };
+export type MetaEspacio = { space: string; description: string; title?: string };
 
-const SECTIONS: Record<string, SpaceMeta> = {
+const SECCIONES: Record<string, MetaEspacio> = {
     "/mis-tickets": {
         space: "Mi trabajo",
         title: "Mis solicitudes",
@@ -69,9 +69,9 @@ const SECTIONS: Record<string, SpaceMeta> = {
     "/ajustes": { space: "Mi cuenta", description: "Apariencia del panel y accesos a tu cuenta." },
 };
 
-export function spaceMeta(pathname: string, staff: boolean): SpaceMeta | null {
-    const meta = SECTIONS[pathname];
-    if (!meta) return null;
+export function fn_obtenerMetaEspacio(pathname: string, staff: boolean): MetaEspacio | null {
+    const v_meta = SECCIONES[pathname];
+    if (!v_meta) return null;
     // Para quien no es de Informática, sus herramientas se agrupan como «Herramientas».
-    return meta.space === "Informática" && !staff ? { ...meta, space: "Herramientas" } : meta;
+    return v_meta.space === "Informática" && !staff ? { ...v_meta, space: "Herramientas" } : v_meta;
 }

@@ -1,1 +1,1 @@
-export { CalendarRail } from "./CalendarRail";
+export { RielCalendario } from "./CalendarRail";

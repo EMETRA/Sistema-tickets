@@ -3,179 +3,185 @@ import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { recoveryCode, recoveryEmail, recoveryPassword } from "@/compartido/autenticacion/recovery-rules";
+import {
+    CODIGO_RECUPERACION,
+    CORREO_RECUPERACION,
+    CLAVE_RECUPERACION,
+} from "@/compartido/autenticacion/recovery-rules";
 import Link from "next/link";
-import { AccessLayout } from "@/components/templates/AccessLayout/AccessLayout";
-import { FormField } from "@/components/molecules/FormField";
-import { Input } from "@/components/atoms/Input";
-import { Button } from "@/components/atoms/Button";
+import { PlantillaAcceso } from "@/components/templates/AccessLayout/AccessLayout";
+import { CampoFormulario } from "@/components/molecules/FormField";
+import { Entrada } from "@/components/atoms/Input";
+import { Boton } from "@/components/atoms/Button";
 import styles from "./ForgotPassword.module.scss";
 
-const codeSchema = z
+const ESQUEMA_CODIGO = z
     .object({
-        otp: recoveryCode,
-        password: recoveryPassword,
+        otp: CODIGO_RECUPERACION,
+        password: CLAVE_RECUPERACION,
         repeatPassword: z.string().min(1, "Repite la contraseña nueva."),
     })
     .refine((v) => v.password === v.repeatPassword, {
         path: ["repeatPassword"],
         message: "Las contraseñas no coinciden.",
     });
-type CodeValues = z.infer<typeof codeSchema>;
+type ValoresCodigo = z.infer<typeof ESQUEMA_CODIGO>;
 
-export default function ForgotPassword() {
+export default function ClaveOlvidada() {
     // Un formulario por paso; las reglas son las mismas que valida el servidor.
-    const emailForm = useForm<{ email: string }>({
-        resolver: zodResolver(z.object({ email: recoveryEmail })),
+    const v_formularioCorreo = useForm<{ email: string }>({
+        resolver: zodResolver(z.object({ email: CORREO_RECUPERACION })),
         defaultValues: { email: "" },
     });
-    const codeForm = useForm<CodeValues>({
-        resolver: zodResolver(codeSchema),
+    const v_formularioCodigo = useForm<ValoresCodigo>({
+        resolver: zodResolver(ESQUEMA_CODIGO),
         defaultValues: { otp: "", password: "", repeatPassword: "" },
     });
-    const [step, setStep] = useState<"email" | "code" | "done">("email");
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState("");
-    const [message, setMessage] = useState("");
-    const submitting = useRef(false);
-    const send = async (body: object) => {
-        if (submitting.current) return;
-        setError("");
-        submitting.current = true;
-        setBusy(true);
+    const [v_paso, fn_asignarPaso] = useState<"email" | "code" | "done">("email");
+    const [v_estaOcupado, fn_asignarEstaOcupado] = useState(false);
+    const [v_error, fn_asignarError] = useState("");
+    const [v_mensaje, fn_asignarMensaje] = useState("");
+    const v_enviando = useRef(false);
+    const fn_enviarSolicitud = async (body: object) => {
+        if (v_enviando.current) return;
+        fn_asignarError("");
+        v_enviando.current = true;
+        fn_asignarEstaOcupado(true);
         try {
-            const response = await fetch("/api/auth/recovery", {
-                method: step === "email" ? "POST" : "PUT",
+            const v_respuesta = await fetch("/api/auth/recovery", {
+                method: v_paso === "email" ? "POST" : "PUT",
                 headers: { "Content-Type": "application/json" },
                 signal: AbortSignal.timeout(20000),
                 body: JSON.stringify(body),
             });
-            const data = (await response.json()) as { message?: string };
-            if (!response.ok) throw new Error(data.message || "No se pudo completar la recuperación.");
-            setMessage(data.message || "Solicitud procesada.");
-            setStep(step === "email" ? "code" : "done");
-            codeForm.reset({ otp: "", password: "", repeatPassword: "" });
+            const v_datos = (await v_respuesta.json()) as { message?: string };
+            if (!v_respuesta.ok) throw new Error(v_datos.message || "No se pudo completar la recuperación.");
+            fn_asignarMensaje(v_datos.message || "Solicitud procesada.");
+            fn_asignarPaso(v_paso === "email" ? "code" : "done");
+            v_formularioCodigo.reset({ otp: "", password: "", repeatPassword: "" });
         } catch (error) {
-            setError(error instanceof Error ? error.message : "No se pudo completar la recuperación.");
+            fn_asignarError(error instanceof Error ? error.message : "No se pudo completar la recuperación.");
         } finally {
-            submitting.current = false;
-            setBusy(false);
+            v_enviando.current = false;
+            fn_asignarEstaOcupado(false);
         }
     };
-    const submit =
-        step === "email"
-            ? emailForm.handleSubmit(({ email }) => send({ correo: email.trim() }))
-            : codeForm.handleSubmit(({ otp, password }) => send({ OTP: otp, clave: password }));
+    const fn_enviar =
+        v_paso === "email"
+            ? v_formularioCorreo.handleSubmit(({ email }) => fn_enviarSolicitud({ correo: email.trim() }))
+            : v_formularioCodigo.handleSubmit(({ otp, password }) =>
+                  fn_enviarSolicitud({ OTP: otp, clave: password }),
+              );
     return (
-        <AccessLayout>
+        <PlantillaAcceso>
             <div className={styles.header}>
                 <span>Acceso institucional</span>
-                <h2>{step === "done" ? "Acceso recuperado" : "Recuperar contraseña"}</h2>
+                <h2>{v_paso === "done" ? "Acceso recuperado" : "Recuperar contraseña"}</h2>
                 <p>
-                    {step === "email"
+                    {v_paso === "email"
                         ? "Solicita un código para restablecer tu acceso con tu correo institucional."
-                        : step === "code"
+                        : v_paso === "code"
                           ? "Escribe el código recibido y una nueva contraseña."
                           : "Regresa al inicio de sesión para ingresar con tu nueva contraseña."}
                 </p>
             </div>
-            {message && (
+            {v_mensaje && (
                 <p className={styles.message} role="status">
-                    {message}
+                    {v_mensaje}
                 </p>
             )}
-            {step !== "done" && (
-                <form onSubmit={submit} noValidate className={styles.form}>
-                    {step === "email" ? (
-                        <FormField
+            {v_paso !== "done" && (
+                <form onSubmit={fn_enviar} noValidate className={styles.form}>
+                    {v_paso === "email" ? (
+                        <CampoFormulario
                             label="Correo institucional"
                             htmlFor="recovery-email"
                             required
-                            error={emailForm.formState.errors.email?.message}
+                            error={v_formularioCorreo.formState.errors.email?.message}
                         >
-                            <Input
+                            <Entrada
                                 id="recovery-email"
                                 type="email"
                                 autoComplete="email"
-                                {...emailForm.register("email")}
-                                readOnly={busy}
-                                aria-invalid={!!emailForm.formState.errors.email}
+                                {...v_formularioCorreo.register("email")}
+                                readOnly={v_estaOcupado}
+                                aria-invalid={!!v_formularioCorreo.formState.errors.email}
                             />
-                        </FormField>
+                        </CampoFormulario>
                     ) : (
                         <>
-                            <FormField
+                            <CampoFormulario
                                 label="Código de recuperación"
                                 htmlFor="recovery-code"
                                 required
-                                error={codeForm.formState.errors.otp?.message}
+                                error={v_formularioCodigo.formState.errors.otp?.message}
                             >
-                                <Input
+                                <Entrada
                                     id="recovery-code"
                                     inputMode="numeric"
                                     maxLength={6}
                                     autoComplete="one-time-code"
-                                    {...codeForm.register("otp", {
+                                    {...v_formularioCodigo.register("otp", {
                                         setValueAs: (v) => String(v).replace(/[^0-9]/g, ""),
                                     })}
-                                    readOnly={busy}
-                                    aria-invalid={!!codeForm.formState.errors.otp}
+                                    readOnly={v_estaOcupado}
+                                    aria-invalid={!!v_formularioCodigo.formState.errors.otp}
                                 />
-                            </FormField>
-                            <FormField
+                            </CampoFormulario>
+                            <CampoFormulario
                                 label="Nueva contraseña"
                                 htmlFor="recovery-password"
                                 required
-                                error={codeForm.formState.errors.password?.message}
+                                error={v_formularioCodigo.formState.errors.password?.message}
                             >
-                                <Input
+                                <Entrada
                                     id="recovery-password"
                                     type="password"
                                     autoComplete="new-password"
                                     maxLength={128}
-                                    {...codeForm.register("password")}
-                                    readOnly={busy}
-                                    aria-invalid={!!codeForm.formState.errors.password}
+                                    {...v_formularioCodigo.register("password")}
+                                    readOnly={v_estaOcupado}
+                                    aria-invalid={!!v_formularioCodigo.formState.errors.password}
                                 />
-                            </FormField>
+                            </CampoFormulario>
                             <p className={styles.hint}>
                                 Usa al menos 8 caracteres, mayúsculas, minúsculas, un número y un símbolo
                                 (@$!%*?&amp;ñáéíóú).
                             </p>
-                            <FormField
+                            <CampoFormulario
                                 label="Repetir contraseña"
                                 htmlFor="recovery-repeat"
                                 required
-                                error={codeForm.formState.errors.repeatPassword?.message}
+                                error={v_formularioCodigo.formState.errors.repeatPassword?.message}
                             >
-                                <Input
+                                <Entrada
                                     id="recovery-repeat"
                                     type="password"
                                     autoComplete="new-password"
-                                    {...codeForm.register("repeatPassword")}
-                                    readOnly={busy}
-                                    aria-invalid={!!codeForm.formState.errors.repeatPassword}
+                                    {...v_formularioCodigo.register("repeatPassword")}
+                                    readOnly={v_estaOcupado}
+                                    aria-invalid={!!v_formularioCodigo.formState.errors.repeatPassword}
                                 />
-                            </FormField>
+                            </CampoFormulario>
                         </>
                     )}
-                    {error && (
+                    {v_error && (
                         <p role="alert" className={styles.error}>
-                            {error}
+                            {v_error}
                         </p>
                     )}
-                    <Button fullWidth type="submit" state={busy ? "loading" : "default"}>
-                        {step === "email" ? "Solicitar recuperación" : "Actualizar contraseña"}
-                    </Button>
-                    {step === "code" && (
+                    <Boton fullWidth type="submit" state={v_estaOcupado ? "loading" : "default"}>
+                        {v_paso === "email" ? "Solicitar recuperación" : "Actualizar contraseña"}
+                    </Boton>
+                    {v_paso === "code" && (
                         <button
                             type="button"
                             className={styles.retry}
-                            disabled={busy}
+                            disabled={v_estaOcupado}
                             onClick={() => {
-                                setStep("email");
-                                setMessage("");
-                                codeForm.reset({ otp: "", password: "", repeatPassword: "" });
+                                fn_asignarPaso("email");
+                                fn_asignarMensaje("");
+                                v_formularioCodigo.reset({ otp: "", password: "", repeatPassword: "" });
                             }}
                         >
                             Solicitar otro código
@@ -186,6 +192,6 @@ export default function ForgotPassword() {
             <Link href="/login" className={styles.back}>
                 Volver a iniciar sesión
             </Link>
-        </AccessLayout>
+        </PlantillaAcceso>
     );
 }

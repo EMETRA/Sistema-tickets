@@ -1,8 +1,8 @@
-import type { PlatformContextData } from "./types";
-let current: PlatformContextData | null = null;
-export function setPlatformRuntime(value: PlatformContextData | null) {
-    current = value;
+import type { DatosContextoPlataforma } from "./types";
+let v_actual: DatosContextoPlataforma | null = null;
+export function fn_asignarEntornoPlataforma(value: DatosContextoPlataforma | null) {
+    v_actual = value;
 }
-export function getPlatformRuntime() {
-    return current;
+export function fn_obtenerEntornoPlataforma() {
+    return v_actual;
 }

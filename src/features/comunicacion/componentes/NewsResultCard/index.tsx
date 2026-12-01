@@ -1,2 +1,6 @@
-export { default as NewsResultCard } from "./NewsResultCard";
-export type { NewsResultCardProps, NewsResultStatus, NewsResultAction } from "./types";
+export { default as TarjetaResultadoNoticias } from "./NewsResultCard";
+export type {
+    PropsTarjetaResultadoNoticias,
+    EstadoResultadoNoticias,
+    AccionResultadoNoticias,
+} from "./types";

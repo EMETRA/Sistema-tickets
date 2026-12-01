@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { IconButton } from ".";
+import { BotonIcono } from ".";
 
-const meta = {
+const META = {
     title: "Atoms/IconButton",
-    component: IconButton,
+    component: BotonIcono,
     parameters: {
         layout: "centered",
     },
@@ -40,15 +40,15 @@ const meta = {
             description: "Función a ejecutar al hacer clic",
         },
     },
-} satisfies Meta<typeof IconButton>;
+} satisfies Meta<typeof BotonIcono>;
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
 /**
  * Estado por defecto del IconButton
  */
-export const Default: Story = {
+export const Predeterminado: Historia = {
     args: {
         icon: "settings",
         size: 24,
@@ -58,7 +58,7 @@ export const Default: Story = {
 /**
  * IconButton con icono de home
  */
-export const Home: Story = {
+export const Inicio: Historia = {
     args: {
         icon: "home",
         size: 24,
@@ -68,7 +68,7 @@ export const Home: Story = {
 /**
  * IconButton con icono de usuarios
  */
-export const Users: Story = {
+export const Usuarios: Historia = {
     args: {
         icon: "users",
         size: 24,
@@ -78,7 +78,7 @@ export const Users: Story = {
 /**
  * IconButton con icono de ticket
  */
-export const Ticket: Story = {
+export const Ticket: Historia = {
     args: {
         icon: "ticket",
         size: 24,
@@ -88,7 +88,7 @@ export const Ticket: Story = {
 /**
  * IconButton con icono de campana
  */
-export const Bell: Story = {
+export const Campana: Historia = {
     args: {
         icon: "bell-regular",
         size: 24,
@@ -98,7 +98,7 @@ export const Bell: Story = {
 /**
  * IconButton con icono de bloqueo de usuario
  */
-export const UserLock: Story = {
+export const BloqueoUsuario: Historia = {
     args: {
         icon: "user-lock-solid",
         size: 24,
@@ -108,7 +108,7 @@ export const UserLock: Story = {
 /**
  * IconButton con tamaño pequeño (16px)
  */
-export const Small: Story = {
+export const Pequeno: Historia = {
     args: {
         icon: "settings",
         size: 16,
@@ -118,7 +118,7 @@ export const Small: Story = {
 /**
  * IconButton con tamaño grande (32px)
  */
-export const Large: Story = {
+export const Grande: Historia = {
     args: {
         icon: "settings",
         size: 32,
@@ -128,7 +128,7 @@ export const Large: Story = {
 /**
  * IconButton con tamaño extra grande (48px)
  */
-export const ExtraLarge: Story = {
+export const ExtraGrande: Historia = {
     args: {
         icon: "settings",
         size: 48,
@@ -138,7 +138,7 @@ export const ExtraLarge: Story = {
 /**
  * IconButton en estado deshabilitado
  */
-export const Disabled: Story = {
+export const Deshabilitado: Historia = {
     args: {
         icon: "settings",
         size: 24,
@@ -146,7 +146,7 @@ export const Disabled: Story = {
     },
 };
 
-export const Borderless: Story = {
+export const SinBorde: Historia = {
     args: {
         icon: "settings",
         size: 24,

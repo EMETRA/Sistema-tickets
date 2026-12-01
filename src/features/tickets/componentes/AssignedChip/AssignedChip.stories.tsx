@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { AssignedChip } from "./AssignedChip";
+import { ChipAsignado } from "./AssignedChip";
 
-const meta = {
+const META = {
     title: "Molecules/AssignedChip",
-    component: AssignedChip,
+    component: ChipAsignado,
     parameters: {
         layout: "padded",
     },
@@ -26,15 +26,15 @@ const meta = {
             description: "Iniciales del usuario",
         },
     },
-} satisfies Meta<typeof AssignedChip>;
+} satisfies Meta<typeof ChipAsignado>;
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
 /**
  * Estado sin asignación - muestra avatar genérico y texto "Sin Asignacion"
  */
-export const Unassigned: Story = {
+export const SinAsignar: Historia = {
     args: {
         assigned: false,
     },
@@ -43,7 +43,7 @@ export const Unassigned: Story = {
 /**
  * Usuario asignado con iniciales
  */
-export const AssignedWithInitials: Story = {
+export const AsignadoConIniciales: Historia = {
     args: {
         assigned: true,
         userName: "Miguel Hernández",
@@ -54,7 +54,7 @@ export const AssignedWithInitials: Story = {
 /**
  * Usuario asignado con imagen
  */
-export const AssignedWithImage: Story = {
+export const AsignadoConImagen: Historia = {
     args: {
         assigned: true,
         userName: "Ana García",
@@ -65,7 +65,7 @@ export const AssignedWithImage: Story = {
 /**
  * Usuario asignado con iniciales personalizadas
  */
-export const AssignedCustomInitials: Story = {
+export const InicialesPersonalizadasAsignadas: Historia = {
     args: {
         assigned: true,
         userName: "Carlos Ramírez López",
@@ -76,7 +76,7 @@ export const AssignedCustomInitials: Story = {
 /**
  * Usuario con nombre corto
  */
-export const AssignedShortName: Story = {
+export const NombreCortoAsignado: Historia = {
     args: {
         assigned: true,
         userName: "Juan Pérez",
@@ -87,12 +87,12 @@ export const AssignedShortName: Story = {
 /**
  * Comparación de ambos estados
  */
-export const Comparison = {
+export const Comparacion = {
     render: () => (
         <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-            <AssignedChip assigned={false} />
-            <AssignedChip assigned={true} userName="Miguel Hernández" avatarInitials="M" />
-            <AssignedChip assigned={true} userName="Ana García" avatarSrc="https://i.pravatar.cc/150?img=5" />
+            <ChipAsignado assigned={false} />
+            <ChipAsignado assigned={true} userName="Miguel Hernández" avatarInitials="M" />
+            <ChipAsignado assigned={true} userName="Ana García" avatarSrc="https://i.pravatar.cc/150?img=5" />
         </div>
     ),
 };

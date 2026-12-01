@@ -1,18 +1,18 @@
 "use client";
 import { keepPreviousData } from "@tanstack/react-query";
-import { queryErrorMessage, usePlatformQuery } from "@/compartido/plataforma/query";
+import { fn_obtenerMensajeErrorConsulta, useConsultaPlataforma } from "@/compartido/plataforma/query";
 import { useEffect, useState } from "react";
-import { WorkspaceIcon } from "@/components/atoms/WorkspaceIcon/WorkspaceIcon";
+import { IconoEspacio } from "@/components/atoms/WorkspaceIcon/WorkspaceIcon";
 import {
-    inventoryClass,
-    type InventoryItem,
+    fn_obtenerClaseInventario,
+    type ElementoInventario,
 } from "@/features/registros/componentes/ResourceWorkspace/InventoryPicker";
 import common from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 import styles from "./AssetsPanel.module.scss";
-import { Skeleton } from "@/components/atoms/Skeleton";
+import { Esqueleto } from "@/components/atoms/Skeleton";
 
-type Result = { items: InventoryItem[]; hayMas: boolean; message?: string };
-const ICONS: Record<string, string> = {
+type Resultado = { items: ElementoInventario[]; hayMas: boolean; message?: string };
+const ICONOS: Record<string, string> = {
     COMPUTADORA: "desktop-solid",
     PORTATIL: "desktop-solid",
     IMPRESORA: "print-solid",
@@ -21,7 +21,7 @@ const ICONS: Record<string, string> = {
     ROUTER: "network-wired-solid",
     ACCESS_POINT: "network-wired-solid",
 };
-const FILTERS = [
+const FILTROS = [
     ["numero", "Número de inventario"],
     ["tarjeta", "Tarjeta de responsabilidad"],
     ["empleado", "Código de empleado"],
@@ -31,7 +31,7 @@ const FILTERS = [
  * Inventario de Activos Fijos con un buscador principal, filtros
  * bajo demanda y el estado de la ficha técnica como etiqueta.
  */
-export function AssetInventory({
+export function InventarioActivos({
     type = "activos",
     usuarioId,
     equipoId,
@@ -43,45 +43,47 @@ export function AssetInventory({
     usuarioId?: string;
     equipoId?: string;
     empleado?: number;
-    onSelect?: (item: InventoryItem) => void;
+    onSelect?: (item: ElementoInventario) => void;
     onOpen?: (id: string) => void;
 }) {
-    const [text, setText] = useState(""),
-        [extra, setExtra] = useState<Record<string, string>>({}),
-        [draft, setDraft] = useState<Record<string, string>>({}),
-        [more, setMore] = useState(false),
-        [offset, setOffset] = useState(0);
-    const [q, setQ] = useState("");
+    const [v_texto, fn_asignarTexto] = useState(""),
+        [v_adicional, fn_asignarAdicional] = useState<Record<string, string>>({}),
+        [v_borrador, fn_asignarBorrador] = useState<Record<string, string>>({}),
+        [v_hayMas, fn_asignarHayMas] = useState(false),
+        [v_desplazamiento, fn_asignarDesplazamiento] = useState(0);
+    const [v_textoBusqueda, fn_asignarTextoBusqueda] = useState("");
     // El texto libre se aplica al dejar de escribir.
     useEffect(() => {
-        const timer = setTimeout(() => {
-            setQ(text.trim());
-            setOffset(0);
+        const v_temporizador = setTimeout(() => {
+            fn_asignarTextoBusqueda(v_texto.trim());
+            fn_asignarDesplazamiento(0);
         }, 400);
-        return () => clearTimeout(timer);
-    }, [text]);
-    const params = new URLSearchParams();
-    if (q) params.set("q", q);
-    for (const [key, value] of Object.entries(extra)) if (value) params.set(key, value);
-    if (usuarioId) params.set("usuarioId", usuarioId);
-    if (equipoId) params.set("equipoId", equipoId);
-    if (fixedEmployee) params.set("empleado", String(fixedEmployee));
-    params.set("offset", String(offset));
-    const query = usePlatformQuery<Result>(`/inventory/${type}?${params}`, {
+        return () => clearTimeout(v_temporizador);
+    }, [v_texto]);
+    const v_parametros = new URLSearchParams();
+    if (v_textoBusqueda) v_parametros.set("q", v_textoBusqueda);
+    for (const [key, value] of Object.entries(v_adicional)) if (value) v_parametros.set(key, value);
+    if (usuarioId) v_parametros.set("usuarioId", usuarioId);
+    if (equipoId) v_parametros.set("equipoId", equipoId);
+    if (fixedEmployee) v_parametros.set("empleado", String(fixedEmployee));
+    v_parametros.set("offset", String(v_desplazamiento));
+    const v_consulta = useConsultaPlataforma<Resultado>(`/inventory/${type}?${v_parametros}`, {
         placeholderData: keepPreviousData,
     });
-    const result = query.data ?? null;
-    const busy = query.isFetching;
-    const error = query.error ? queryErrorMessage(query.error, "No se pudo consultar Activos Fijos.") : "";
+    const v_resultado = v_consulta.data ?? null;
+    const v_estaOcupado = v_consulta.isFetching;
+    const v_error = v_consulta.error
+        ? fn_obtenerMensajeErrorConsulta(v_consulta.error, "No se pudo consultar Activos Fijos.")
+        : "";
 
-    const items = result?.items || [];
-    const withFicha = items.filter((i) => i.fichaId).length;
-    const pending = items.filter((i) => !i.fichaId && i.fichaCompleta).length;
-    const incomplete = items.filter((i) => !i.fichaCompleta).length;
-    const active = Object.entries(extra).filter(([, v]) => v);
+    const v_elementos = v_resultado?.items || [];
+    const v_conFicha = v_elementos.filter((i) => i.fichaId).length;
+    const v_pendiente = v_elementos.filter((i) => !i.fichaId && i.fichaCompleta).length;
+    const v_incompleto = v_elementos.filter((i) => !i.fichaCompleta).length;
+    const v_activo = Object.entries(v_adicional).filter(([, v]) => v);
 
     return (
-        <section className={styles.inventory} aria-label="Inventario institucional" aria-busy={busy}>
+        <section className={styles.inventory} aria-label="Inventario institucional" aria-busy={v_estaOcupado}>
             <div className={styles.searchBar}>
                 <label className={styles.search}>
                     <span className={common.srOnly}>Buscar bienes</span>
@@ -97,52 +99,54 @@ export function AssetInventory({
                     <input
                         type="search"
                         placeholder="Buscar por descripción, serie o modelo…"
-                        value={text}
-                        onChange={(e) => setText(e.target.value)}
+                        value={v_texto}
+                        onChange={(e) => fn_asignarTexto(e.target.value)}
                     />
                 </label>
                 <button
                     type="button"
                     className={styles.moreFilters}
-                    aria-expanded={more}
+                    aria-expanded={v_hayMas}
                     onClick={() => {
-                        setDraft(extra);
-                        setMore(!more);
+                        fn_asignarBorrador(v_adicional);
+                        fn_asignarHayMas(!v_hayMas);
                     }}
                 >
-                    Más filtros{active.length ? ` · ${active.length}` : ""}
+                    Más filtros{v_activo.length ? ` · ${v_activo.length}` : ""}
                 </button>
                 <button
                     type="button"
                     className={styles.ghost}
                     aria-label="Actualizar bienes"
-                    onClick={() => void query.refetch()}
+                    onClick={() => void v_consulta.refetch()}
                 >
                     Actualizar
                 </button>
             </div>
-            {more && (
+            {v_hayMas && (
                 <form
                     className={styles.filterPanel}
                     onSubmit={(e) => {
                         e.preventDefault();
-                        setExtra(draft);
-                        setOffset(0);
-                        setMore(false);
+                        fn_asignarAdicional(v_borrador);
+                        fn_asignarDesplazamiento(0);
+                        fn_asignarHayMas(false);
                     }}
                 >
-                    {FILTERS.filter(([key]) => !(key === "empleado" && fixedEmployee)).map(([key, label]) => (
+                    {FILTROS.filter(([key]) => !(key === "empleado" && fixedEmployee)).map(([key, label]) => (
                         <label key={key}>
                             <span>{label}</span>
                             <input
                                 inputMode="numeric"
-                                value={draft[key] || ""}
-                                onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value.trim() }))}
+                                value={v_borrador[key] || ""}
+                                onChange={(e) =>
+                                    fn_asignarBorrador((d) => ({ ...d, [key]: e.target.value.trim() }))
+                                }
                             />
                         </label>
                     ))}
                     <div className={styles.filterActions}>
-                        <button type="button" className={styles.ghost} onClick={() => setDraft({})}>
+                        <button type="button" className={styles.ghost} onClick={() => fn_asignarBorrador({})}>
                             Limpiar
                         </button>
                         <button type="submit" className={styles.apply}>
@@ -151,47 +155,47 @@ export function AssetInventory({
                     </div>
                 </form>
             )}
-            {active.length > 0 && (
+            {v_activo.length > 0 && (
                 <div className={styles.activeFilters}>
-                    {active.map(([key, value]) => (
+                    {v_activo.map(([key, value]) => (
                         <button
                             key={key}
                             type="button"
-                            onClick={() => setExtra((e) => ({ ...e, [key]: "" }))}
-                            aria-label={`Quitar filtro ${FILTERS.find(([k]) => k === key)?.[1]} ${value}`}
+                            onClick={() => fn_asignarAdicional((e) => ({ ...e, [key]: "" }))}
+                            aria-label={`Quitar filtro ${FILTROS.find(([k]) => k === key)?.[1]} ${value}`}
                         >
-                            {FILTERS.find(([k]) => k === key)?.[1]}: <strong>{value}</strong>{" "}
+                            {FILTROS.find(([k]) => k === key)?.[1]}: <strong>{value}</strong>{" "}
                             <span aria-hidden="true">×</span>
                         </button>
                     ))}
                 </div>
             )}
-            {error && (
+            {v_error && (
                 <p role="alert" className={common.error}>
-                    {error}
+                    {v_error}
                 </p>
             )}
-            {result?.message && <p role="status">{result.message}</p>}
-            {result && !result.message && (
+            {v_resultado?.message && <p role="status">{v_resultado.message}</p>}
+            {v_resultado && !v_resultado.message && (
                 <>
                     <p className={styles.tally} role="status">
                         <span>
-                            <strong>{items.length}</strong> bienes en esta página
+                            <strong>{v_elementos.length}</strong> bienes en esta página
                         </span>
-                        <span data-tone="success">{withFicha} con ficha técnica</span>
-                        <span data-tone="warning">{pending} sin ficha</span>
-                        {incomplete > 0 && (
-                            <span data-tone="neutral">{incomplete} incompletos en origen</span>
+                        <span data-tone="success">{v_conFicha} con ficha técnica</span>
+                        <span data-tone="warning">{v_pendiente} sin ficha</span>
+                        {v_incompleto > 0 && (
+                            <span data-tone="neutral">{v_incompleto} incompletos en origen</span>
                         )}
                     </p>
                     <ul className={styles.assetList}>
-                        {items.map((i, index) => {
-                            const clase = inventoryClass(i.descripcion, false);
+                        {v_elementos.map((i, index) => {
+                            const v_clase = fn_obtenerClaseInventario(i.descripcion, false);
                             return (
                                 <li key={`${i.referencia}:${i.tarjeta}:${i.empleado}:${index}`}>
                                     <span className={styles.assetIcon} aria-hidden="true">
-                                        <WorkspaceIcon
-                                            name={ICONS[clase || ""] || "desktop-solid"}
+                                        <IconoEspacio
+                                            name={ICONOS[v_clase || ""] || "desktop-solid"}
                                             size={18}
                                         />
                                     </span>
@@ -258,29 +262,29 @@ export function AssetInventory({
                             );
                         })}
                     </ul>
-                    {!items.length && (
+                    {!v_elementos.length && (
                         <p className={styles.emptyList}>
                             Ningún bien coincide. Revisa la descripción, la serie o los filtros aplicados.
                         </p>
                     )}
-                    {(offset > 0 || result.hayMas) && (
+                    {(v_desplazamiento > 0 || v_resultado.hayMas) && (
                         <div className={styles.pager}>
                             <button
                                 type="button"
                                 className={styles.ghost}
-                                disabled={busy || !offset}
+                                disabled={v_estaOcupado || !v_desplazamiento}
                                 aria-label="Bienes anteriores"
-                                onClick={() => setOffset((v) => Math.max(0, v - 50))}
+                                onClick={() => fn_asignarDesplazamiento((v) => Math.max(0, v - 50))}
                             >
                                 ← Anteriores
                             </button>
-                            <span>Página {Math.floor(offset / 50) + 1}</span>
+                            <span>Página {Math.floor(v_desplazamiento / 50) + 1}</span>
                             <button
                                 type="button"
                                 className={styles.ghost}
-                                disabled={busy || !result.hayMas}
+                                disabled={v_estaOcupado || !v_resultado.hayMas}
                                 aria-label="Bienes siguientes"
-                                onClick={() => setOffset((v) => v + 50)}
+                                onClick={() => fn_asignarDesplazamiento((v) => v + 50)}
                             >
                                 Siguientes →
                             </button>
@@ -288,8 +292,10 @@ export function AssetInventory({
                     )}
                 </>
             )}
-            {busy && !result && <Skeleton variant="table" rows={6} label="Consultando Activos Fijos…" />}
+            {v_estaOcupado && !v_resultado && (
+                <Esqueleto variant="table" rows={6} label="Consultando Activos Fijos…" />
+            )}
         </section>
     );
 }
-export default AssetInventory;
+export default InventarioActivos;

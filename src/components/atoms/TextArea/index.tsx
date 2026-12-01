@@ -1,2 +1,2 @@
-export { default as TextArea } from "./TextArea";
-export type { TextAreaProps, TextAreaState } from "./types";
+export { default as AreaTexto } from "./TextArea";
+export type { PropsAreaTexto, EstadoAreaTexto } from "./types";

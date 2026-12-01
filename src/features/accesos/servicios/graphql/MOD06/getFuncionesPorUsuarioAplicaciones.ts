@@ -5,7 +5,7 @@
  * - aplicacion
  * - nombre
  */
-export const GET_FUNCIONES_POR_USUARIO_APLICACIONES_QUERY = `
+export const CONSULTA_OBTENER_FUNCIONES_POR_USUARIO_APLICACIONES = `
   query FuncionesPorUsuarioAplicaciones {
     funcionesPorUsuarioAplicaciones {
       aplicacion

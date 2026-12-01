@@ -1,2 +1,2 @@
-export { default as UserChip } from "./UserChip";
+export { default as ChipUsuario } from "./UserChip";
 export * from "./types";

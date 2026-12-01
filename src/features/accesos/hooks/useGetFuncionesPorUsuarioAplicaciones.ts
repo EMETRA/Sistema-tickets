@@ -1,34 +1,34 @@
 import { useCallback, useEffect, useState } from 'react';
-import { apiFetch } from '@/compartido/api/graphql/client';
+import { fn_consultarApi } from '@/compartido/api/graphql/client';
 import type { FuncionesPorUsuarioAplicacion } from "@/features/accesos/servicios/graphql/MOD06/types";
 
-export const useGetFuncionesPorUsuarioAplicaciones = () => {
-    const [data, setData] = useState<FuncionesPorUsuarioAplicacion[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<Error | null>(null);
+export const useObtenerFuncionesPorUsuarioAplicaciones = () => {
+    const [v_datos, fn_asignarDatos] = useState<FuncionesPorUsuarioAplicacion[]>([]);
+    const [v_estaCargando, fn_asignarEstaCargando] = useState(false);
+    const [v_error, fn_asignarError] = useState<Error | null>(null);
 
-    const refetch = useCallback(async () => {
-        setLoading(true);
-        setError(null);
+    const fn_recargar = useCallback(async () => {
+        fn_asignarEstaCargando(true);
+        fn_asignarError(null);
         try {
-            const res = await apiFetch<{ data: FuncionesPorUsuarioAplicacion[] }>('/api/MOD06/aplicaciones');
-            setData(res.data ?? []);
+            const v_respuesta = await fn_consultarApi<{ data: FuncionesPorUsuarioAplicacion[] }>('/api/MOD06/aplicaciones');
+            fn_asignarDatos(v_respuesta.data ?? []);
         } catch (err) {
-            setError(err instanceof Error ? err : new Error(String(err)));
-            setData([]);
+            fn_asignarError(err instanceof Error ? err : new Error(String(err)));
+            fn_asignarDatos([]);
         } finally {
-            setLoading(false);
+            fn_asignarEstaCargando(false);
         }
     }, []);
 
     useEffect(() => {
-        refetch();
-    }, [refetch]);
+        fn_recargar();
+    }, [fn_recargar]);
 
     return {
-        data,
-        loading,
-        error,
-        refetch,
+        data: v_datos,
+        loading: v_estaCargando,
+        error: v_error,
+        refetch: fn_recargar,
     };
 };

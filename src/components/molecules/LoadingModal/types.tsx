@@ -1,7 +1,7 @@
 /**
  * Props del componente LoadingModal
  */
-export interface LoadingModalProps {
+export interface PropsModalCargando {
     /**
      * Si el modal está visible
      */

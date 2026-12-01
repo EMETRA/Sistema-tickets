@@ -8,7 +8,7 @@
  * - Obtiene lista de tickets creados por un usuario específico
  * - Retorna todos los campos del ticket
  */
-export const GET_TICKETS_BY_USER_ID_QUERY = `
+export const CONSULTA_OBTENER_TICKETS_POR_ID_USUARIO = `
   query TicketsByUsuarioCreador($idUsuario: Int!) {
     ticketsByUsuarioCreador(id_usuario: $idUsuario) {
       categoriaId

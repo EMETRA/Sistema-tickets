@@ -1,4 +1,4 @@
-export type ObservedContainer = {
+export type ContenedorObservado = {
     nombre: string;
     estado: string;
     salud: string | null;
@@ -7,32 +7,32 @@ export type ObservedContainer = {
     logs?: string;
     logsEstado?: string;
 };
-export type ServerSnapshot = {
+export type InstantaneaServidor = {
     disponible: boolean;
     estado: string;
     observadoEn: string | null;
     metricas: Record<string, number> | null;
-    contenedores: ObservedContainer[];
+    contenedores: ContenedorObservado[];
 };
-export type ContainerFilter = "todos" | "running" | "atencion" | "detenidos";
-export function needsAttention(c: ObservedContainer) {
+export type FiltroContenedor = "todos" | "running" | "atencion" | "detenidos";
+export function fn_necesitaAtencion(c: ContenedorObservado) {
     return c.salud === "unhealthy" || ["restarting", "dead"].includes(c.estado);
 }
-export function matchesContainer(c: ObservedContainer, query: string, filter: ContainerFilter) {
-    const match = [c.nombre, c.imagen, c.version].some((value) =>
+export function fn_coincideContenedor(c: ContenedorObservado, query: string, filter: FiltroContenedor) {
+    const v_esCoincidencia = [c.nombre, c.imagen, c.version].some((value) =>
         value?.toLowerCase().includes(query.trim().toLowerCase()),
     );
     return (
-        match &&
+        v_esCoincidencia &&
         (filter === "todos" ||
             (filter === "atencion"
-                ? needsAttention(c)
+                ? fn_necesitaAtencion(c)
                 : filter === "running"
                   ? c.estado === "running"
                   : ["exited", "paused", "created"].includes(c.estado)))
     );
 }
-export function executionLabel(state: string) {
+export function fn_obtenerEtiquetaEjecucion(state: string) {
     return (
         (
             {
@@ -47,7 +47,7 @@ export function executionLabel(state: string) {
         )[state] || state
     );
 }
-export function healthLabel(state: string | null) {
+export function fn_obtenerEtiquetaSalud(state: string | null) {
     return (
         (
             {
@@ -58,7 +58,7 @@ export function healthLabel(state: string | null) {
         )[state || ""] || "Sin comprobación"
     );
 }
-export function logMessage(c?: ObservedContainer) {
+export function fn_registrarMensaje(c?: ContenedorObservado) {
     if (!c) return "Este contenedor ya no aparece en la última observación. Selecciona otro contenedor.";
     if (c.logs?.trim()) return "";
     return (
@@ -77,15 +77,15 @@ export function logMessage(c?: ObservedContainer) {
         "Esta observación no incluye líneas de log. Comprueba que el nombre exacto esté habilitado y que haya actividad en los últimos cinco minutos. Si el observador es anterior, actualízalo para conocer el motivo."
     );
 }
-export function usagePercent(used?: number, total?: number) {
+export function fn_obtenerPorcentajeUso(used?: number, total?: number) {
     return total && used !== undefined ? Math.min(100, Math.max(0, (used / total) * 100)) : null;
 }
-export function gib(value: number) {
+export function fn_obtenerGib(value: number) {
     return (value / 1073741824).toFixed(1);
 }
-export function uptime(seconds?: number) {
+export function fn_obtenerDisponibilidad(seconds?: number) {
     if (seconds === undefined) return "No informado";
-    const days = Math.floor(seconds / 86400),
-        hours = Math.floor((seconds % 86400) / 3600);
-    return days ? `${days} d ${hours} h` : `${hours} h ${Math.floor((seconds % 3600) / 60)} min`;
+    const v_dias = Math.floor(seconds / 86400),
+        v_horas = Math.floor((seconds % 86400) / 3600);
+    return v_dias ? `${v_dias} d ${v_horas} h` : `${v_horas} h ${Math.floor((seconds % 3600) / 60)} min`;
 }

@@ -1,71 +1,81 @@
 "use client";
-import { StateNotice } from "@/components/molecules/StateNotice";
+import { AvisoEstado } from "@/components/molecules/StateNotice";
 import { createContext, useContext } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { platformKey } from "@/compartido/plataforma/query";
-import { platformFetch } from "@/compartido/plataforma/client";
-import { useAuthStore } from "@/compartido/estado/useAuthStore";
-import { Button } from "@/components/atoms/Button";
+import { fn_obtenerClavePlataforma } from "@/compartido/plataforma/query";
+import { fn_consultarPlataforma } from "@/compartido/plataforma/client";
+import { useAlmacenAutenticacion } from "@/compartido/estado/useAuthStore";
+import { Boton } from "@/components/atoms/Button";
 import Link from "next/link";
-import { Skeleton } from "@/components/atoms/Skeleton";
-type Actions = {
+import { Esqueleto } from "@/components/atoms/Skeleton";
+type Acciones = {
     LEER: boolean;
     INSERTAR: boolean;
     EDITAR: boolean;
     ELIMINAR: boolean;
 };
-type Access = { moduloId: string; allowed: boolean; actions: Actions };
-const Context = createContext<Actions>({
+type Acceso = { moduloId: string; allowed: boolean; actions: Acciones };
+const Contexto = createContext<Acciones>({
     LEER: false,
     INSERTAR: false,
     EDITAR: false,
     ELIMINAR: false,
 });
-export const useModuleActions = () => useContext(Context);
-export function ModuleAccessGate({ moduleId, children }: { moduleId: string; children: React.ReactNode }) {
-    const token = useAuthStore((s) => s.token),
-        hydrated = useAuthStore((s) => s.isHydrated);
+export const useAccionesModulo = () => useContext(Contexto);
+export function CompuertaAccesoModulo({
+    moduleId,
+    children,
+}: {
+    moduleId: string;
+    children: React.ReactNode;
+}) {
+    const v_token = useAlmacenAutenticacion((s) => s.token),
+        v_estaHidratado = useAlmacenAutenticacion((s) => s.isHydrated);
     // El acceso depende de la sesión: la clave incluye el token para no reutilizar el de otra cuenta.
-    const access = useQuery({
-        queryKey: [...platformKey("/module-access/" + moduleId), token],
-        enabled: !!token && hydrated,
+    const v_tieneAcceso = useQuery({
+        queryKey: [...fn_obtenerClavePlataforma("/module-access/" + moduleId), v_token],
+        enabled: !!v_token && v_estaHidratado,
         retry: false,
         queryFn: async ({ signal }) => {
-            const data = await platformFetch<Access>("/module-access/" + encodeURIComponent(moduleId), {
-                signal,
-            });
+            const v_datos = await fn_consultarPlataforma<Acceso>(
+                "/module-access/" + encodeURIComponent(moduleId),
+                {
+                    signal,
+                },
+            );
             if (
-                !data ||
-                data.moduloId !== moduleId ||
-                typeof data.allowed !== "boolean" ||
-                !data.actions ||
+                !v_datos ||
+                v_datos.moduloId !== moduleId ||
+                typeof v_datos.allowed !== "boolean" ||
+                !v_datos.actions ||
                 ["LEER", "INSERTAR", "EDITAR", "ELIMINAR"].some(
-                    (action) => typeof data.actions[action as keyof Actions] !== "boolean",
+                    (action) => typeof v_datos.actions[action as keyof Acciones] !== "boolean",
                 )
             )
                 throw new Error("Respuesta de acceso inválida");
-            return data;
+            return v_datos;
         },
     });
-    const check = access.data
-        ? { data: access.data }
-        : access.error
+    const v_verificacion = v_tieneAcceso.data
+        ? { data: v_tieneAcceso.data }
+        : v_tieneAcceso.error
           ? { data: undefined, error: "No se pudo comprobar tu acceso al formulario." }
           : null;
-    if (!hydrated || !check) return <Skeleton variant="detail" label="Comprobando acceso al formulario…" />;
-    if ("error" in check && check.error)
+    if (!v_estaHidratado || !v_verificacion)
+        return <Esqueleto variant="detail" label="Comprobando acceso al formulario…" />;
+    if ("error" in v_verificacion && v_verificacion.error)
         return (
-            <StateNotice
+            <AvisoEstado
                 tone="error"
                 title="Acceso pendiente de comprobar"
-                description={check.error}
+                description={v_verificacion.error}
                 helpTopic="acceso"
-                actions={<Button onClick={() => void access.refetch()}>Reintentar acceso</Button>}
+                actions={<Boton onClick={() => void v_tieneAcceso.refetch()}>Reintentar acceso</Boton>}
             />
         );
-    if (!check.data?.allowed)
+    if (!v_verificacion.data?.allowed)
         return (
-            <StateNotice
+            <AvisoEstado
                 tone="forbidden"
                 title="Sin acceso a este formulario"
                 description="Tu cuenta no tiene los permisos necesarios para realizar este proceso. Puedes solicitar acceso a Informática."
@@ -77,5 +87,5 @@ export function ModuleAccessGate({ moduleId, children }: { moduleId: string; chi
                 }
             />
         );
-    return <Context.Provider value={check.data.actions}>{children}</Context.Provider>;
+    return <Contexto.Provider value={v_verificacion.data.actions}>{children}</Contexto.Provider>;
 }

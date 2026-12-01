@@ -1,12 +1,12 @@
 import type { DetalleJuzgado } from "@/features/juzgado/servicios/graphql/juzgado";
-import { Button } from "@/components/atoms/Button";
+import { Boton } from "@/components/atoms/Button";
 import { AnalisisEvidencias } from "./AnalisisEvidencias";
 import { EvidenciasCaso } from "./EvidenciasCaso";
 import styles from "./JUZ01Detail.module.scss";
 
 type Caso = DetalleJuzgado["caso"];
 
-const fecha = (valor?: string | null) => {
+const fn_obtenerFecha = (valor?: string | null) => {
     if (!valor) return "—";
     if (!valor.endsWith("Z")) return valor;
     return new Date(valor).toLocaleString("es-GT", { timeZone: "America/Guatemala" });
@@ -26,28 +26,28 @@ function Datos({ campos }: { campos: [string, string | null | undefined][] }) {
 }
 
 export function ConsultaMultaPmt({ caso, onBack }: { caso: Caso; onBack: () => void }) {
-    const multa = caso.multa;
-    if (!multa) return null;
-    const monto =
-        multa.monto && Number.isFinite(Number(multa.monto))
+    const v_multa = caso.multa;
+    if (!v_multa) return null;
+    const v_monto =
+        v_multa.monto && Number.isFinite(Number(v_multa.monto))
             ? new Intl.NumberFormat("es-GT", { style: "currency", currency: "GTQ" }).format(
-                  Number(multa.monto),
+                  Number(v_multa.monto),
               )
-            : multa.monto;
+            : v_multa.monto;
     return (
         <div className={styles.mainContainer}>
             <header className={styles.pmtHeader}>
                 <div>
                     <h2>
-                        Multa {multa.serie}-{multa.numero}
+                        Multa {v_multa.serie}-{v_multa.numero}
                     </h2>
                     <p>
-                        {multa.placa} · Caso {caso.codigoCaso}
+                        {v_multa.placa} · Caso {caso.codigoCaso}
                     </p>
                 </div>
-                <Button variant="outlined" onClick={onBack}>
+                <Boton variant="outlined" onClick={onBack}>
                     Volver a la consulta
-                </Button>
+                </Boton>
             </header>
             <div className={styles.pmtColumns}>
                 <section className={styles.sectionCard} aria-labelledby="pmt-evidencias">
@@ -72,9 +72,9 @@ export function ConsultaMultaPmt({ caso, onBack }: { caso: Caso; onBack: () => v
                                 caso.procedimiento === "REVISION_PMT_V2"
                                     ? "Fecha de captura"
                                     : "Fecha del hecho",
-                                fecha(caso.fechaHecho),
+                                fn_obtenerFecha(caso.fechaHecho),
                             ],
-                            ["Recibido", fecha(caso.registradaEn)],
+                            ["Recibido", fn_obtenerFecha(caso.registradaEn)],
                             [
                                 "Lugar",
                                 caso.lugar ||
@@ -91,14 +91,14 @@ export function ConsultaMultaPmt({ caso, onBack }: { caso: Caso; onBack: () => v
                         <h2 id="pmt-multa">Multa emitida por PMT</h2>
                         <Datos
                             campos={[
-                                ["Ciudad", multa.ciudad],
-                                ["Regla aplicada", multa.regla],
-                                ["Agente", multa.agente],
-                                ["Fecha de la multa", fecha(multa.fecha)],
-                                ["Fecha de pago", fecha(multa.fechaPago)],
-                                ["Monto", monto],
-                                ["Lugar", multa.lugar],
-                                ["Fundamento", multa.fundamento],
+                                ["Ciudad", v_multa.ciudad],
+                                ["Regla aplicada", v_multa.regla],
+                                ["Agente", v_multa.agente],
+                                ["Fecha de la multa", fn_obtenerFecha(v_multa.fecha)],
+                                ["Fecha de pago", fn_obtenerFecha(v_multa.fechaPago)],
+                                ["Monto", v_monto],
+                                ["Lugar", v_multa.lugar],
+                                ["Fundamento", v_multa.fundamento],
                             ]}
                         />
                     </section>

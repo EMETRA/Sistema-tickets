@@ -8,10 +8,10 @@ import type {
     ActividadEditorialNoticia,
     CategoriaNoticia,
     NoticiaDetalle,
-    NoticiaListItem,
+    ElementoListaNoticia,
     RecursoNoticia,
 } from "@/features/comunicacion/servicios/graphql/COM03/types";
-export type CmsResourceDto = {
+export type DtoRecursoCms = {
     id: number;
     tipo: string;
     url: string;
@@ -23,7 +23,7 @@ export type CmsResourceDto = {
     pie_imagen?: string | null;
     creditos?: string | null;
 };
-export type CmsNewsDto = {
+export type DtoNoticiasCms = {
     actividadEditorial?: ActividadEditorialNoticia;
     creado_por?: number | null;
     actualizado_por?: number | null;
@@ -45,22 +45,22 @@ export type CmsNewsDto = {
     autores?: { id: number; nombre: string; rol: string; orden: number }[];
     categorias?: { id: number; nombre: string; slug: string }[];
     etiquetas?: { id: number }[];
-    recurso_principal?: CmsResourceDto | null;
+    recurso_principal?: DtoRecursoCms | null;
     secciones?: {
         id: number;
         orden: number;
         encabezado?: string | null;
         contenido_html?: string | null;
-        recurso?: CmsResourceDto | null;
+        recurso?: DtoRecursoCms | null;
     }[];
-    galeria?: { orden: number; recurso: CmsResourceDto }[];
+    galeria?: { orden: number; recurso: DtoRecursoCms }[];
     notificacionPush?: {
         estado: string;
         versionPublicacion?: number;
         alcance?: string;
     };
 };
-const pushStates: Record<string, EstadoNotificacion> = {
+const ESTADOS_EMPUJE: Record<string, EstadoNotificacion> = {
     enviada: EstadoNotificacion.ENVIADO,
     pendiente: EstadoNotificacion.PENDIENTE,
     fallida: EstadoNotificacion.ERROR,
@@ -70,18 +70,18 @@ const pushStates: Record<string, EstadoNotificacion> = {
     sin_publicacion: EstadoNotificacion.SIN_PUBLICACION,
     no_disponible: EstadoNotificacion.NO_DISPONIBLE,
 };
-export function estadoPush(estado?: string): EstadoNotificacion {
-    return pushStates[estado || ""] || EstadoNotificacion.NO_DISPONIBLE;
+export function fn_empujarEstado(estado?: string): EstadoNotificacion {
+    return ESTADOS_EMPUJE[estado || ""] || EstadoNotificacion.NO_DISPONIBLE;
 }
-export function cmsMediaUrl(url: string): string {
+export function fn_obtenerUrlMediosCms(url: string): string {
     return url.startsWith("/uploads/noticias/") ? `/api/COM03/media/${url.slice("/uploads/".length)}` : url;
 }
-export function mapRecurso(dto?: CmsResourceDto | null): RecursoNoticia | null {
+export function fn_mapearRecurso(dto?: DtoRecursoCms | null): RecursoNoticia | null {
     if (!dto) return null;
     return {
         id: String(dto.id),
         tipo: dto.tipo as TipoRecurso,
-        url: cmsMediaUrl(dto.url),
+        url: fn_obtenerUrlMediosCms(dto.url),
         tipoMime: dto.tipo_mime ?? null,
         ancho: dto.ancho ?? null,
         alto: dto.alto ?? null,
@@ -91,13 +91,13 @@ export function mapRecurso(dto?: CmsResourceDto | null): RecursoNoticia | null {
         creditos: dto.creditos ?? null,
     };
 }
-export function mapNoticia(dto: CmsNewsDto): NoticiaListItem {
-    const actor = (id?: number | null) =>
+export function fn_mapearNoticia(dto: DtoNoticiasCms): ElementoListaNoticia {
+    const fn_obtenerActor = (id?: number | null) =>
         id && Number.isSafeInteger(id) && id > 0 ? { id, nombre: null } : null;
     return {
         actividadEditorial: dto.actividadEditorial ?? {
-            creadoPor: actor(dto.creado_por),
-            actualizadoPor: actor(dto.actualizado_por),
+            creadoPor: fn_obtenerActor(dto.creado_por),
+            actualizadoPor: fn_obtenerActor(dto.actualizado_por),
             creadoEn: dto.creado ?? null,
             actualizadoEn: dto.actualizado ?? null,
         },
@@ -109,58 +109,59 @@ export function mapNoticia(dto: CmsNewsDto): NoticiaListItem {
         visibilidad: dto.visibilidad as VisibilidadNoticia,
         autor: dto.autor?.nombre || "",
         fecha: dto.fecha_publicacion ?? null,
-        estadoNotificacion: estadoPush(dto.notificacionPush?.estado),
+        estadoNotificacion: fn_empujarEstado(dto.notificacionPush?.estado),
     };
 }
-export function mapDetalle(dto: CmsNewsDto, categorias: CategoriaNoticia[]): NoticiaDetalle {
-    const ids = (dto.categorias || []).map((c) => String(c.id));
-    const root = ids.find((id) => categorias.find((c) => c.id === id)?.categoriaPadreId === null) || null;
-    const child = root
-        ? ids.find((id) => categorias.find((c) => c.id === id)?.categoriaPadreId === root && id !== root) ||
-          null
+export function fn_mapearDetalle(dto: DtoNoticiasCms, categorias: CategoriaNoticia[]): NoticiaDetalle {
+    const v_ids = (dto.categorias || []).map((c) => String(c.id));
+    const v_raiz = v_ids.find((id) => categorias.find((c) => c.id === id)?.categoriaPadreId === null) || null;
+    const v_hijo = v_raiz
+        ? v_ids.find(
+              (id) => categorias.find((c) => c.id === id)?.categoriaPadreId === v_raiz && id !== v_raiz,
+          ) || null
         : null;
     return {
-        ...mapNoticia(dto),
+        ...fn_mapearNoticia(dto),
         resumen: dto.resumen || "",
         ubicacion: dto.ubicacion ?? null,
         latitud: dto.latitud ?? null,
         longitud: dto.longitud ?? null,
-        categoriaId: root,
-        subcategoriaId: child,
-        categoriaIdsAdicionales: ids.filter((id) => id !== root && id !== child),
+        categoriaId: v_raiz,
+        subcategoriaId: v_hijo,
+        categoriaIdsAdicionales: v_ids.filter((id) => id !== v_raiz && id !== v_hijo),
         etiquetaIds: (dto.etiquetas || []).map((e) => String(e.id)),
         fechaPublicacion: dto.fecha_publicacion ?? null,
         tiempoLectura: dto.tiempo_lectura ?? null,
-        recursoPrincipal: mapRecurso(dto.recurso_principal),
+        recursoPrincipal: fn_mapearRecurso(dto.recurso_principal),
         autores: dto.autores || [],
         secciones: (dto.secciones || []).map((s) => ({
             id: String(s.id),
             orden: s.orden,
             encabezado: s.encabezado || "",
             contenidoHtml: s.contenido_html || "",
-            recurso: mapRecurso(s.recurso),
+            recurso: fn_mapearRecurso(s.recurso),
         })),
         galeria: [...(dto.galeria || [])]
             .sort((a, b) => a.orden - b.orden)
             .flatMap((g) => {
-                const r = mapRecurso(g.recurso);
-                return r ? [r] : [];
+                const v_r = fn_mapearRecurso(g.recurso);
+                return v_r ? [v_r] : [];
             }),
         adjuntos: [],
     };
 }
-export type CmsCategoryDto = {
+export type DtoCategoriaCms = {
     id: number;
     nombre: string;
     slug: string;
     padre?: { id: number } | number | null;
 };
-export function mapCategoria(c: CmsCategoryDto): CategoriaNoticia {
-    const padre = typeof c.padre === "object" ? c.padre?.id : c.padre;
+export function fn_mapearCategoria(c: DtoCategoriaCms): CategoriaNoticia {
+    const v_padre = typeof c.padre === "object" ? c.padre?.id : c.padre;
     return {
         id: String(c.id),
         nombre: c.nombre,
         slug: c.slug,
-        categoriaPadreId: padre == null ? null : String(padre),
+        categoriaPadreId: v_padre == null ? null : String(v_padre),
     };
 }

@@ -1,41 +1,41 @@
 import type { Meta } from "@storybook/nextjs-vite";
-import { ModalUserSelect } from "./ModalUserSelect";
-import { Button } from "../../../../components/atoms/Button";
-import { Text } from "../../../../components/atoms/Text";
+import { ModalSeleccionUsuario } from "./ModalUserSelect";
+import { Boton } from "../../../../components/atoms/Button";
+import { Texto } from "../../../../components/atoms/Text";
 import { useEffect, useState } from "react";
 
 // El módulo de datos ficticios original ya no existe; la historia usa los suyos.
-type AssignableUser = { id: string; workstation: string; userInfo: { userName: string } };
-const getAssignableUsersDummy = async (): Promise<AssignableUser[]> => [
+type UsuarioAsignable = { id: string; workstation: string; userInfo: { userName: string } };
+const fn_obtenerUsuariosFicticiosAsignables = async (): Promise<UsuarioAsignable[]> => [
     { id: "1", workstation: "Soporte técnico", userInfo: { userName: "Técnico ficticio" } },
     { id: "2", workstation: "Desarrollo", userInfo: { userName: "Desarrolladora ficticia" } },
 ];
 
-const meta: Meta<typeof ModalUserSelect> = {
+const META: Meta<typeof ModalSeleccionUsuario> = {
     title: "Molecules/ModalUserSelect",
-    component: ModalUserSelect,
+    component: ModalSeleccionUsuario,
 };
 
-export default meta;
+export default META;
 
-export const InteractiveExample = () => {
-    const [open, setOpen] = useState(false);
-    const [allUsers, setAllUsers] = useState<AssignableUser[]>([]);
-    const [assignedUser, setAssignedUser] = useState<AssignableUser | null>(null);
+export const EjemploInteractivo = () => {
+    const [v_estaAbierto, fn_asignarEstaAbierto] = useState(false);
+    const [v_todosUsuarios, fn_asignarTodosUsuarios] = useState<UsuarioAsignable[]>([]);
+    const [v_usuarioAsignado, fn_asignarUsuarioAsignado] = useState<UsuarioAsignable | null>(null);
 
     useEffect(() => {
-        const loadUsers = async () => {
-            const users = await getAssignableUsersDummy();
-            setAllUsers(users);
+        const fn_cargarUsuarios = async () => {
+            const v_usuarios = await fn_obtenerUsuariosFicticiosAsignables();
+            fn_asignarTodosUsuarios(v_usuarios);
         };
 
-        loadUsers();
+        fn_cargarUsuarios();
     }, []);
 
-    const handleConfirm = (selectedUserId: string) => {
-        const user = allUsers.find((item) => item.id === selectedUserId) || null;
-        setAssignedUser(user);
-        setOpen(false);
+    const fn_manejarConfirmacion = (selectedUserId: string) => {
+        const v_usuario = v_todosUsuarios.find((item) => item.id === selectedUserId) || null;
+        fn_asignarUsuarioAsignado(v_usuario);
+        fn_asignarEstaAbierto(false);
     };
 
     return (
@@ -48,20 +48,25 @@ export const InteractiveExample = () => {
                 padding: "20px",
             }}
         >
-            <Button onClick={() => setOpen(true)}>Asignar usuario</Button>
+            <Boton onClick={() => fn_asignarEstaAbierto(true)}>Asignar usuario</Boton>
 
-            {assignedUser ? (
+            {v_usuarioAsignado ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                    <Text variant="caption">Usuario asignado:</Text>
-                    <Text variant="body">
-                        <strong>{assignedUser.userInfo.userName}</strong> — {assignedUser.workstation}
-                    </Text>
+                    <Texto variant="caption">Usuario asignado:</Texto>
+                    <Texto variant="body">
+                        <strong>{v_usuarioAsignado.userInfo.userName}</strong> —{" "}
+                        {v_usuarioAsignado.workstation}
+                    </Texto>
                 </div>
             ) : (
-                <Text variant="caption">Sin usuario asignado</Text>
+                <Texto variant="caption">Sin usuario asignado</Texto>
             )}
 
-            <ModalUserSelect isOpen={open} onClose={() => setOpen(false)} onConfirm={handleConfirm} />
+            <ModalSeleccionUsuario
+                isOpen={v_estaAbierto}
+                onClose={() => fn_asignarEstaAbierto(false)}
+                onConfirm={fn_manejarConfirmacion}
+            />
         </div>
     );
 };

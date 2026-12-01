@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { UserChip } from "./UserChip";
+import { ChipUsuario } from "./UserChip";
 
-const meta = {
+const META = {
     title: "Atoms/UserChip",
-    component: UserChip,
+    component: ChipUsuario,
     parameters: {
         layout: "padded",
     },
@@ -24,15 +24,15 @@ const meta = {
             },
         },
     },
-} satisfies Meta<typeof UserChip>;
+} satisfies Meta<typeof ChipUsuario>;
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
 /**
  * Usuario con iniciales
  */
-export const WithInitials: Story = {
+export const ConIniciales: Historia = {
     args: {
         userName: "Miguel Hernández",
         avatarProps: {
@@ -44,7 +44,7 @@ export const WithInitials: Story = {
 /**
  * Usuario con imagen
  */
-export const WithImage: Story = {
+export const ConImagen: Historia = {
     args: {
         userName: "Ana García",
         avatarProps: {

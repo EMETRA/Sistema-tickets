@@ -1,6 +1,6 @@
 import type { TipoUsoVehiculo } from "@/features/vehiculos/servicios/graphql/types";
 
-export interface UsoVehiculoOption {
+export interface OpcionUsoVehiculo {
     value: TipoUsoVehiculo;
     label: string;
 }
@@ -10,7 +10,7 @@ export interface UsoVehiculoOption {
  * El backend solo expone los códigos crudos; esta es una traducción de
  * mejor esfuerzo que debe confirmarse con SAT/negocio y ajustarse si hace falta.
  */
-export const USO_VEHICULO_OPTIONS: UsoVehiculoOption[] = [
+export const OPCIONES_USO_VEHICULO: OpcionUsoVehiculo[] = [
     { value: "P0", label: "P0 - Particular" },
     { value: "A0", label: "A0 - Alquiler" },
     { value: "C0", label: "C0 - Comercial" },
@@ -26,7 +26,7 @@ export const USO_VEHICULO_OPTIONS: UsoVehiculoOption[] = [
     { value: "TRC", label: "TRC - Transporte de Carga" },
 ];
 
-export interface VehiculoInfoField {
+export interface CampoVehiculoInfo {
     label: string;
     value?: string;
 }

@@ -1,6 +1,6 @@
 import styles from "./PageHeading.module.scss";
 
-export function PageHeading({
+export function TituloPagina({
     title,
     description,
     actions,

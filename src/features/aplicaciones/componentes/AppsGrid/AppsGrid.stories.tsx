@@ -1,14 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { AppsGrid } from "./index";
+import { CuadriculaApps } from "./index";
 
-const meta: Meta<typeof AppsGrid> = {
+const META: Meta<typeof CuadriculaApps> = {
     title: "Organisms/AppsGrid",
-    component: AppsGrid,
+    component: CuadriculaApps,
 };
 
-export default meta;
+export default META;
 
-export const Default: StoryObj<typeof AppsGrid> = {
+export const Predeterminado: StoryObj<typeof CuadriculaApps> = {
     args: {
         title: "Mi Apps",
         apps: [

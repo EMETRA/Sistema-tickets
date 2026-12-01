@@ -1,2 +1,2 @@
-export { ProfileHeader } from "./ProfileHeader";
+export { EncabezadoPerfil } from "./ProfileHeader";
 export * from "./types";

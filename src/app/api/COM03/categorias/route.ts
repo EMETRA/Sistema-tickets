@@ -1,11 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cmsFailure, cmsJson, privateCmsHeaders } from "@/features/comunicacion/servicios/cms/client.server";
-import { mapCategoria, type CmsCategoryDto } from "@/features/comunicacion/servicios/cms/mappers";
+import {
+    fn_obtenerFalloCms,
+    fn_obtenerJsonCms,
+    ENCABEZADOS_CMS_PRIVADOS,
+} from "@/features/comunicacion/servicios/cms/client.server";
+import { fn_mapearCategoria, type DtoCategoriaCms } from "@/features/comunicacion/servicios/cms/mappers";
 export async function GET(request: NextRequest) {
     try {
-        const data = await cmsJson<CmsCategoryDto[]>(request, "/taxonomy/categories");
-        return NextResponse.json({ data: data.map(mapCategoria) }, { headers: privateCmsHeaders });
+        const v_datos = await fn_obtenerJsonCms<DtoCategoriaCms[]>(request, "/taxonomy/categories");
+        return NextResponse.json(
+            { data: v_datos.map(fn_mapearCategoria) },
+            { headers: ENCABEZADOS_CMS_PRIVADOS },
+        );
     } catch (error) {
-        return cmsFailure(error);
+        return fn_obtenerFalloCms(error);
     }
 }

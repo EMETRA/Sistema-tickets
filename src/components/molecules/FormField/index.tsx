@@ -1,2 +1,2 @@
-export { default as FormField } from "./FormField";
-export type { FormFieldProps } from "./types";
+export { default as CampoFormulario } from "./FormField";
+export type { PropsCampoFormulario } from "./types";

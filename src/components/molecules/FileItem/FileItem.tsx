@@ -2,11 +2,11 @@
 
 import classNames from "classnames";
 import styles from "./FileItem.module.scss";
-import { FileItemProps } from "./types";
-import { IconButton } from "../../atoms/IconButton";
-import { Icon } from "../../atoms/Icon";
+import { PropsElementoArchivo } from "./types";
+import { BotonIcono } from "../../atoms/IconButton";
+import { Icono } from "../../atoms/Icon";
 
-const FileItem: React.FC<FileItemProps> = ({
+const ElementoArchivo: React.FC<PropsElementoArchivo> = ({
     name,
     status,
     progress = 0,
@@ -15,9 +15,9 @@ const FileItem: React.FC<FileItemProps> = ({
     thumbnail,
     className,
 }) => {
-    const getFileIcon = (filename: string): { icon: string; color?: string } => {
-        const ext = filename.split(".").pop()?.toLowerCase();
-        switch (ext) {
+    const fn_obtenerIconoArchivo = (filename: string): { icon: string; color?: string } => {
+        const v_externo = filename.split(".").pop()?.toLowerCase();
+        switch (v_externo) {
             case "pdf":
                 return { icon: "file-pdf-solid-full", color: "#E63946" };
             case "doc":
@@ -39,11 +39,11 @@ const FileItem: React.FC<FileItemProps> = ({
                 return { icon: "archivo" };
         }
     };
-    const { icon, color } = getFileIcon(name);
+    const { icon: v_icono, color: v_color } = fn_obtenerIconoArchivo(name);
     return (
         <div className={classNames(styles.FileItem, className)}>
             <div className={styles.left}>
-                {thumbnail ?? <Icon name={icon} size={50} color={color} raw />}
+                {thumbnail ?? <Icono name={v_icono} size={50} color={v_color} raw />}
                 <div className={styles.info}>
                     <span className={styles.name}>{name}</span>
                     {description ? (
@@ -63,7 +63,7 @@ const FileItem: React.FC<FileItemProps> = ({
                 </div>
             </div>
             {onRemove && (
-                <IconButton
+                <BotonIcono
                     icon={status === "done" ? "trash-solid" : "xmark-solid"}
                     // Color explícito: sin él el ícono toma el color del botón, que en modo oscuro
                     // (color-scheme: dark en globals.css) es blanco. #000000 = como se ve en modo claro.
@@ -76,4 +76,4 @@ const FileItem: React.FC<FileItemProps> = ({
     );
 };
 
-export default FileItem;
+export default ElementoArchivo;

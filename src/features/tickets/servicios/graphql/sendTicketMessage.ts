@@ -1,4 +1,4 @@
-export const SEND_TICKET_MESSAGE_MUTATION = `
+export const MUTACION_ENVIAR_MENSAJE_TICKET = `
     mutation SendTicketMessage($input: SendTicketMessageInput!, $files: [Upload!]) {
         sendTicketMessage(input: $input, files: $files) {
             usuario

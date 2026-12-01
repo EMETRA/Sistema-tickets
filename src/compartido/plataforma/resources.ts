@@ -1,12 +1,12 @@
-import type { Definition, PlatformRecord } from "./types";
-export type ResourceColumn = { key: string; label: string };
-export const RESOURCE_PRESENTATION: Record<
+import type { Definicion, RegistroPlataforma } from "./types";
+export type ColumnaRecurso = { key: string; label: string };
+export const PRESENTACION_RECURSO: Record<
     string,
     {
         title: string;
         singular: string;
         description: string;
-        columns: ResourceColumn[];
+        columns: ColumnaRecurso[];
     }
 > = {
     activos: {
@@ -102,27 +102,31 @@ export const RESOURCE_PRESENTATION: Record<
         ],
     },
 };
-export function resourceDefinition(type: string, def: Definition): Definition {
-    const copy = RESOURCE_PRESENTATION[type];
-    return copy ? { ...def, title: copy.title, singular: copy.singular } : def;
+export function fn_obtenerDefinicionRecurso(type: string, def: Definicion): Definicion {
+    const v_copia = PRESENTACION_RECURSO[type];
+    return v_copia ? { ...def, title: v_copia.title, singular: v_copia.singular } : def;
 }
-export function resourceValue(row: PlatformRecord, key: string, teams: { id: string; nombre: string }[]) {
+export function fn_obtenerValorRecurso(
+    row: RegistroPlataforma,
+    key: string,
+    teams: { id: string; nombre: string }[],
+) {
     if (key === "equipoId") return teams.find((t) => t.id === row.equipoId)?.nombre || "Sin equipo asignado";
     if (row.labels?.[key]) return row.labels[key];
-    const value = row.datos[key];
-    if (value == null || value === "") return "Sin dato";
-    if (typeof value === "boolean") return value ? "Sí" : "No";
-    if (typeof value === "string" && /^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(value))
+    const v_valor = row.datos[key];
+    if (v_valor == null || v_valor === "") return "Sin dato";
+    if (typeof v_valor === "boolean") return v_valor ? "Sí" : "No";
+    if (typeof v_valor === "string" && /^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(v_valor))
         return "Consultar detalle";
-    if (typeof value === "string" && ["fecha", "proximaRevision", "ultimaRevision"].includes(key)) {
-        if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value.split("-").reverse().join("/");
-        const date = new Date(value);
-        if (Number.isFinite(+date))
+    if (typeof v_valor === "string" && ["fecha", "proximaRevision", "ultimaRevision"].includes(key)) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(v_valor)) return v_valor.split("-").reverse().join("/");
+        const v_fecha = new Date(v_valor);
+        if (Number.isFinite(+v_fecha))
             return new Intl.DateTimeFormat("es-GT", {
                 timeZone: "America/Guatemala",
                 dateStyle: "short",
                 timeStyle: "short",
-            }).format(date);
+            }).format(v_fecha);
     }
-    return String(value).replaceAll("_", " ");
+    return String(v_valor).replaceAll("_", " ");
 }

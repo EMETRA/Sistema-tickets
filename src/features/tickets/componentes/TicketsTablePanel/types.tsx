@@ -1,7 +1,7 @@
-import { ChipState } from "@/features/tickets/componentes/TicketStateChip/types";
+import { EstadoChip } from "@/features/tickets/componentes/TicketStateChip/types";
 
 /** Persona relacionada con un ticket (creador o responsable). */
-export interface User {
+export interface Usuario {
     id: string | number;
     name: string;
     avatarSrc?: string;
@@ -22,7 +22,7 @@ export interface Ticket {
     /**
      * Usuario que creó el ticket
      */
-    user: User;
+    user: Usuario;
 
     /**
      * Título del ticket
@@ -44,19 +44,19 @@ export interface Ticket {
      */
     status: {
         label: string;
-        state: ChipState;
+        state: EstadoChip;
     };
 
     /**
      * Usuario asignado al ticket (null si no está asignado)
      */
-    assignedTo?: User | null;
+    assignedTo?: Usuario | null;
 }
 
 /**
  * Props del componente TicketsTablePanel
  */
-export interface TicketsTablePanelProps {
+export interface PropsPanelTablaTickets {
     /**
      * Lista de tickets a mostrar en la tabla
      */

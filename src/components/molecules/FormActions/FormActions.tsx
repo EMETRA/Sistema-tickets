@@ -2,9 +2,9 @@
 
 import classNames from "classnames";
 import styles from "./FormActions.module.scss";
-import { FormActionsProps } from "./types";
+import { PropsAccionesFormulario } from "./types";
 
-const FormActions: React.FC<FormActionsProps> = ({ children, align = "right", className }) => {
+const AccionesFormulario: React.FC<PropsAccionesFormulario> = ({ children, align = "right", className }) => {
     return (
         <div className={classNames(styles.FormActions, styles[`FormActions--${align}`], className)}>
             {children}
@@ -12,4 +12,4 @@ const FormActions: React.FC<FormActionsProps> = ({ children, align = "right", cl
     );
 };
 
-export default FormActions;
+export default AccionesFormulario;

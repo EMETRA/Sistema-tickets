@@ -1,5 +1,5 @@
 import styles from "./MetricCard.module.scss";
-export function MetricCard({
+export function TarjetaMetrica({
     label,
     value,
     caption,

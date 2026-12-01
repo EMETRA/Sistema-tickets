@@ -1,17 +1,21 @@
 "use client";
 import { useState } from "react";
-import { meetingLink, meetingPlace, meetingProvider } from "@/features/calendario/servicios/meeting";
-import type { PlatformRecord } from "@/compartido/plataforma/types";
-import { PersonChip, usePeopleNames } from "@/components/molecules/PeoplePicker";
+import {
+    fn_obtenerEnlaceReunion,
+    fn_obtenerLugarReunion,
+    fn_obtenerProveedorReunion,
+} from "@/features/calendario/servicios/meeting";
+import type { RegistroPlataforma } from "@/compartido/plataforma/types";
+import { ChipPersona, useNombresPersonas } from "@/components/molecules/PeoplePicker";
 import styles from "./MeetingFields.module.scss";
 
-export function ParticipantChips({ ids }: { ids: number[] }) {
-    const nameOf = usePeopleNames(ids);
+export function ChipsParticipante({ ids }: { ids: number[] }) {
+    const fn_obtenerNombreDe = useNombresPersonas(ids);
     return (
         <ul className={styles.people} aria-label="Participantes">
             {ids.map((id) => (
                 <li key={id}>
-                    <PersonChip name={nameOf(id) || "Persona " + id} />
+                    <ChipPersona name={fn_obtenerNombreDe(id) || "Persona " + id} />
                 </li>
             ))}
         </ul>
@@ -19,20 +23,20 @@ export function ParticipantChips({ ids }: { ids: number[] }) {
 }
 
 /** Acceso directo a la reunión virtual en la ficha de la actividad. */
-export function MeetingCard({ activity }: { activity: PlatformRecord }) {
-    const link = meetingLink(activity.datos.lugar);
-    const [copied, setCopied] = useState(false);
+export function TarjetaReunion({ activity }: { activity: RegistroPlataforma }) {
+    const v_enlace = fn_obtenerEnlaceReunion(activity.datos.lugar);
+    const [v_estaCopiado, fn_asignarEstaCopiado] = useState(false);
     // Hora de apertura de la ficha (se lee una vez, fuera del render).
-    const [openedAt] = useState(() => Date.now());
-    if (!link) return null;
-    const room = meetingPlace(activity.datos.lugar);
-    const end = Date.parse(String(activity.datos.fin || ""));
-    const finished = Number.isFinite(end) && end < openedAt;
+    const [v_abiertoEn] = useState(() => Date.now());
+    if (!v_enlace) return null;
+    const v_sala = fn_obtenerLugarReunion(activity.datos.lugar);
+    const v_fin = Date.parse(String(activity.datos.fin || ""));
+    const v_estaTerminado = Number.isFinite(v_fin) && v_fin < v_abiertoEn;
     return (
         <section
             className={styles.meeting}
             aria-label="Reunión virtual"
-            data-finished={finished || undefined}
+            data-finished={v_estaTerminado || undefined}
         >
             <span className={styles.glyph} aria-hidden="true">
                 <svg
@@ -50,10 +54,10 @@ export function MeetingCard({ activity }: { activity: PlatformRecord }) {
                 </svg>
             </span>
             <div className={styles.meetingText}>
-                <strong>{finished ? "La reunión ya terminó" : "Reunión virtual"}</strong>
+                <strong>{v_estaTerminado ? "La reunión ya terminó" : "Reunión virtual"}</strong>
                 <small>
-                    {meetingProvider(link)}
-                    {room ? ` · también en ${room}` : ""}
+                    {fn_obtenerProveedorReunion(v_enlace)}
+                    {v_sala ? ` · también en ${v_sala}` : ""}
                 </small>
             </div>
             <div className={styles.meetingActions}>
@@ -61,15 +65,15 @@ export function MeetingCard({ activity }: { activity: PlatformRecord }) {
                     type="button"
                     className={styles.ghost}
                     onClick={() => {
-                        void navigator.clipboard?.writeText(link).then(() => {
-                            setCopied(true);
-                            setTimeout(() => setCopied(false), 2000);
+                        void navigator.clipboard?.writeText(v_enlace).then(() => {
+                            fn_asignarEstaCopiado(true);
+                            setTimeout(() => fn_asignarEstaCopiado(false), 2000);
                         });
                     }}
                 >
-                    {copied ? "Enlace copiado" : "Copiar enlace"}
+                    {v_estaCopiado ? "Enlace copiado" : "Copiar enlace"}
                 </button>
-                <a className={styles.join} href={link} target="_blank" rel="noreferrer noopener">
+                <a className={styles.join} href={v_enlace} target="_blank" rel="noreferrer noopener">
                     Unirse a la reunión
                     <span aria-hidden="true"> ↗</span>
                     <span className={styles.srOnly}> (se abre en otra pestaña)</span>

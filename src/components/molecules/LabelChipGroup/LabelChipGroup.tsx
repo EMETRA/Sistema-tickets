@@ -1,48 +1,48 @@
 import { useMemo, useState, useRef, useEffect } from "react";
 import classNames from "classnames";
-import type { LabelChipGroupProps, LabelChipGroupRole, LabelOption } from "./types";
+import type { PropsGrupoChipEtiqueta, RolGrupoChipEtiqueta, OpcionEtiqueta } from "./types";
 import styles from "./LabelChipGroup.module.scss";
-import { LabelChip } from "../../atoms/LabelChip";
+import { ChipEtiqueta } from "../../atoms/LabelChip";
 
-const EDITABLE_ROLES: LabelChipGroupRole[] = ["DESARROLLADOR", "TECNICO", "ADMINISTRADOR"];
+const ROLES_EDITABLES: RolGrupoChipEtiqueta[] = ["DESARROLLADOR", "TECNICO", "ADMINISTRADOR"];
 
-export const LabelChipGroup = ({
+export const GrupoChipEtiqueta = ({
     labels,
     role,
     editable,
     availableOptions = [],
     onChange,
     className,
-}: LabelChipGroupProps) => {
-    const isEditable = editable ?? (role ? EDITABLE_ROLES.includes(role) : false);
-    const [isOpen, setIsOpen] = useState(false);
-    const containerRef = useRef<HTMLDivElement>(null);
+}: PropsGrupoChipEtiqueta) => {
+    const v_esEditable = editable ?? (role ? ROLES_EDITABLES.includes(role) : false);
+    const [v_estaAbierto, fn_asignarEstaAbierto] = useState(false);
+    const v_refContenedor = useRef<HTMLDivElement>(null);
 
-    const unselectedOptions = useMemo(
+    const v_opcionesNoSeleccionadas = useMemo(
         () => availableOptions.filter((opt) => !labels.some((l) => l.value === opt.value)),
         [availableOptions, labels],
     );
 
     useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-                setIsOpen(false);
+        const fn_manejarClicExterior = (e: MouseEvent) => {
+            if (v_refContenedor.current && !v_refContenedor.current.contains(e.target as Node)) {
+                fn_asignarEstaAbierto(false);
             }
         };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
+        document.addEventListener("mousedown", fn_manejarClicExterior);
+        return () => document.removeEventListener("mousedown", fn_manejarClicExterior);
     }, []);
 
-    const handleAdd = (option: LabelOption) => {
+    const fn_manejarAgregado = (option: OpcionEtiqueta) => {
         onChange?.([...labels, option]);
-        setIsOpen(false);
+        fn_asignarEstaAbierto(false);
     };
 
-    const handleRemove = (value: string) => {
+    const fn_manejarEliminacion = (value: string) => {
         onChange?.(labels.filter((l) => l.value !== value));
     };
 
-    if (!isEditable) {
+    if (!v_esEditable) {
         return (
             <div className={classNames(styles.container, className)}>
                 <div className={classNames(styles.inputBox, styles.readonly)}>
@@ -50,7 +50,7 @@ export const LabelChipGroup = ({
                         <span className={styles.empty}>Sin etiquetas</span>
                     ) : (
                         labels.map((l) => (
-                            <LabelChip
+                            <ChipEtiqueta
                                 key={l.value}
                                 label={l.label}
                                 color={l.color}
@@ -64,42 +64,42 @@ export const LabelChipGroup = ({
     }
 
     return (
-        <div ref={containerRef} className={classNames(styles.container, className)}>
+        <div ref={v_refContenedor} className={classNames(styles.container, className)}>
             <div
-                className={classNames(styles.inputBox, { [styles.inputBoxOpen]: isOpen })}
+                className={classNames(styles.inputBox, { [styles.inputBoxOpen]: v_estaAbierto })}
                 onClick={() => {
-                    if (unselectedOptions.length > 0) setIsOpen((prev) => !prev);
+                    if (v_opcionesNoSeleccionadas.length > 0) fn_asignarEstaAbierto((prev) => !prev);
                 }}
                 role="button"
                 aria-haspopup="listbox"
-                aria-expanded={isOpen}
+                aria-expanded={v_estaAbierto}
                 tabIndex={0}
                 onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
-                        if (unselectedOptions.length > 0) setIsOpen((prev) => !prev);
+                        if (v_opcionesNoSeleccionadas.length > 0) fn_asignarEstaAbierto((prev) => !prev);
                     }
-                    if (e.key === "Escape") setIsOpen(false);
+                    if (e.key === "Escape") fn_asignarEstaAbierto(false);
                 }}
             >
                 {labels.map((l) => (
-                    <LabelChip
+                    <ChipEtiqueta
                         key={l.value}
                         label={l.label}
                         color={l.color}
                         backgroundColor={l.backgroundColor}
-                        onRemove={() => handleRemove(l.value)}
+                        onRemove={() => fn_manejarEliminacion(l.value)}
                     />
                 ))}
 
-                {unselectedOptions.length > 0 && (
+                {v_opcionesNoSeleccionadas.length > 0 && (
                     <span className={styles.placeholder}>Agregar etiqueta...</span>
                 )}
             </div>
 
-            {isOpen && unselectedOptions.length > 0 && (
+            {v_estaAbierto && v_opcionesNoSeleccionadas.length > 0 && (
                 <ul className={styles.dropdown} role="listbox" aria-label="Opciones de etiqueta">
-                    {unselectedOptions.map((opt) => (
+                    {v_opcionesNoSeleccionadas.map((opt) => (
                         <li
                             key={opt.value}
                             role="option"
@@ -107,14 +107,14 @@ export const LabelChipGroup = ({
                             className={styles.dropdownItem}
                             onClick={(e) => {
                                 e.stopPropagation();
-                                handleAdd(opt);
+                                fn_manejarAgregado(opt);
                             }}
                             onKeyDown={(e) => {
-                                if (e.key === "Enter") handleAdd(opt);
+                                if (e.key === "Enter") fn_manejarAgregado(opt);
                             }}
                             tabIndex={0}
                         >
-                            <LabelChip
+                            <ChipEtiqueta
                                 label={opt.label}
                                 color={opt.color}
                                 backgroundColor={opt.backgroundColor}
@@ -127,4 +127,4 @@ export const LabelChipGroup = ({
     );
 };
 
-export default LabelChipGroup;
+export default GrupoChipEtiqueta;

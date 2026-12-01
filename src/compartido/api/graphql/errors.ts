@@ -1,10 +1,10 @@
-import { ERROR_MESSAGES } from "@/compartido/configuracion/constants";
+import { MENSAJES_ERROR } from "@/compartido/configuracion/constants";
 import { ClientError } from "graphql-request";
 
 /**
  * Tipos de error que podemos identificar
  */
-export enum ErrorType {
+export enum TipoError {
     AUTH_ERROR = "AUTH_ERROR",
     FORBIDDEN_ERROR = "FORBIDDEN_ERROR",
     NOT_FOUND_ERROR = "NOT_FOUND_ERROR",
@@ -18,8 +18,8 @@ export enum ErrorType {
 /**
  * Interfaz para información detallada del error
  */
-export interface ErrorInfo {
-    type: ErrorType;
+export interface InfoError {
+    type: TipoError;
     message: string;
     statusCode?: number;
     originalError?: unknown;
@@ -32,8 +32,8 @@ export interface ErrorInfo {
 /**
  * Clase personalizada para errores normalizados
  */
-export class AppError extends Error {
-    type: ErrorType;
+export class ErrorApp extends Error {
+    type: TipoError;
     statusCode?: number;
     graphQLErrors?: Array<{
         message: string;
@@ -41,7 +41,7 @@ export class AppError extends Error {
     }>;
     originalError?: unknown;
 
-    constructor(info: ErrorInfo) {
+    constructor(info: InfoError) {
         super(info.message);
         this.name = "AppError";
         this.type = info.type;
@@ -60,7 +60,7 @@ export class AppError extends Error {
  * - Errores de red (conexión, timeout, etc.)
  * - Errores HTTP (401, 403, 404, 500, etc.)
  */
-export class ErrorHandler {
+export class ManejadorError {
     /**
      * Verificar si el error es un ClientError de graphql-request
      */
@@ -78,32 +78,32 @@ export class ErrorHandler {
         // 1. error.response.data.errors (cuando hay respuesta parcial)
         // 2. error.response.errors (cuando no hay datos)
         try {
-            let errors: unknown[] | undefined;
+            let v_errores: unknown[] | undefined;
 
             // Primero intenta response.errors (caso más común)
             if (Array.isArray(error.response?.errors)) {
-                errors = error.response.errors;
+                v_errores = error.response.errors;
             } else {
                 // Luego intenta response.data.errors
-                const data = error.response?.data;
-                if (data && typeof data === "object") {
-                    const errorsInData = (data as Record<string, unknown>).errors;
-                    if (Array.isArray(errorsInData)) {
-                        errors = errorsInData;
+                const v_datos = error.response?.data;
+                if (v_datos && typeof v_datos === "object") {
+                    const v_erroresEnDatos = (v_datos as Record<string, unknown>).errors;
+                    if (Array.isArray(v_erroresEnDatos)) {
+                        v_errores = v_erroresEnDatos;
                     }
                 }
             }
 
-            if (!errors || errors.length === 0) {
+            if (!v_errores || v_errores.length === 0) {
                 return undefined;
             }
 
-            return errors.map((err: unknown) => {
+            return v_errores.map((err: unknown) => {
                 if (typeof err === "object" && err !== null) {
-                    const errObj = err as Record<string, unknown>;
+                    const v_objetoError = err as Record<string, unknown>;
                     return {
-                        message: (errObj.message as string) || "Error desconocido",
-                        extensions: (errObj.extensions as Record<string, unknown>) || undefined,
+                        message: (v_objetoError.message as string) || "Error desconocido",
+                        extensions: (v_objetoError.extensions as Record<string, unknown>) || undefined,
                     };
                 }
                 return { message: "Error desconocido" };
@@ -123,9 +123,9 @@ export class ErrorHandler {
         }>,
     ): string | undefined {
         if (!graphQLErrors || graphQLErrors.length === 0) return undefined;
-        const firstError = graphQLErrors[0];
-        if (firstError.extensions && typeof firstError.extensions === "object") {
-            return (firstError.extensions.code as string) || undefined;
+        const v_primerError = graphQLErrors[0];
+        if (v_primerError.extensions && typeof v_primerError.extensions === "object") {
+            return (v_primerError.extensions.code as string) || undefined;
         }
         return undefined;
     }
@@ -140,13 +140,13 @@ export class ErrorHandler {
         }>,
     ): number | undefined {
         if (!graphQLErrors || graphQLErrors.length === 0) return undefined;
-        const firstError = graphQLErrors[0];
-        if (firstError.extensions && typeof firstError.extensions === "object") {
-            const originalError = firstError.extensions.originalError;
-            if (originalError && typeof originalError === "object") {
-                const statusCode = (originalError as Record<string, unknown>).statusCode;
-                if (typeof statusCode === "number") {
-                    return statusCode;
+        const v_primerError = graphQLErrors[0];
+        if (v_primerError.extensions && typeof v_primerError.extensions === "object") {
+            const v_errorOriginal = v_primerError.extensions.originalError;
+            if (v_errorOriginal && typeof v_errorOriginal === "object") {
+                const v_codigoEstado = (v_errorOriginal as Record<string, unknown>).statusCode;
+                if (typeof v_codigoEstado === "number") {
+                    return v_codigoEstado;
                 }
             }
         }
@@ -156,89 +156,89 @@ export class ErrorHandler {
     /**
      * Determinar el tipo de error basado en el código HTTP y contexto
      */
-    private static determineErrorType(error: unknown): ErrorType {
+    private static determineErrorType(error: unknown): TipoError {
         // Browser fetch errors preserve GraphQL metadata without being ClientError.
-        const browserErrors =
+        const v_erroresNavegador =
             error && typeof error === "object"
                 ? (error as { graphQLErrors?: { extensions?: { code?: string } }[] }).graphQLErrors
                 : undefined;
-        if (Array.isArray(browserErrors) && browserErrors.length) {
-            const code = browserErrors[0]?.extensions?.code;
-            if (code === "UNAUTHENTICATED") return ErrorType.AUTH_ERROR;
-            if (code === "FORBIDDEN") return ErrorType.FORBIDDEN_ERROR;
-            if (["VALIDATION_ERROR", "BAD_REQUEST", "BAD_USER_INPUT"].includes(code || ""))
-                return ErrorType.VALIDATION_ERROR;
-            return ErrorType.GRAPHQL_ERROR;
+        if (Array.isArray(v_erroresNavegador) && v_erroresNavegador.length) {
+            const v_codigo = v_erroresNavegador[0]?.extensions?.code;
+            if (v_codigo === "UNAUTHENTICATED") return TipoError.AUTH_ERROR;
+            if (v_codigo === "FORBIDDEN") return TipoError.FORBIDDEN_ERROR;
+            if (["VALIDATION_ERROR", "BAD_REQUEST", "BAD_USER_INPUT"].includes(v_codigo || ""))
+                return TipoError.VALIDATION_ERROR;
+            return TipoError.GRAPHQL_ERROR;
         }
         // Error de timeout (AbortError)
         if (error instanceof Error && error.name === "AbortError") {
-            return ErrorType.TIMEOUT_ERROR;
+            return TipoError.TIMEOUT_ERROR;
         }
 
         // Cliente error de graphql-request
         if (this.isClientError(error)) {
             // PRIMERO: Chequear errores GraphQL (tienen prioridad sobre HTTP status)
-            const graphQLErrors = this.extractGraphQLErrors(error);
-            const errorCode = this.getGraphQLErrorCode(graphQLErrors);
+            const v_erroresGraphql = this.extractGraphQLErrors(error);
+            const v_codigoError = this.getGraphQLErrorCode(v_erroresGraphql);
 
-            if (errorCode === "UNAUTHENTICATED") {
-                return ErrorType.AUTH_ERROR;
+            if (v_codigoError === "UNAUTHENTICATED") {
+                return TipoError.AUTH_ERROR;
             }
-            if (errorCode === "FORBIDDEN") {
-                return ErrorType.FORBIDDEN_ERROR;
+            if (v_codigoError === "FORBIDDEN") {
+                return TipoError.FORBIDDEN_ERROR;
             }
             if (
-                errorCode === "VALIDATION_ERROR" ||
-                errorCode === "BAD_REQUEST" ||
-                errorCode === "BAD_USER_INPUT"
+                v_codigoError === "VALIDATION_ERROR" ||
+                v_codigoError === "BAD_REQUEST" ||
+                v_codigoError === "BAD_USER_INPUT"
             ) {
-                return ErrorType.VALIDATION_ERROR;
+                return TipoError.VALIDATION_ERROR;
             }
-            if (errorCode === "INTERNAL_SERVER_ERROR") {
-                return ErrorType.GRAPHQL_ERROR;
+            if (v_codigoError === "INTERNAL_SERVER_ERROR") {
+                return TipoError.GRAPHQL_ERROR;
             }
 
             // Si hay errores GraphQL genéricos, es un error de GraphQL
-            if (graphQLErrors && graphQLErrors.length > 0) {
-                return ErrorType.GRAPHQL_ERROR;
+            if (v_erroresGraphql && v_erroresGraphql.length > 0) {
+                return TipoError.GRAPHQL_ERROR;
             }
 
             // SEGUNDO: Chequear status HTTP (solo si no hay errores GraphQL)
-            const status = error.response?.status;
+            const v_estado = error.response?.status;
 
-            if (status === 401) {
-                return ErrorType.AUTH_ERROR;
+            if (v_estado === 401) {
+                return TipoError.AUTH_ERROR;
             }
-            if (status === 403) {
-                return ErrorType.FORBIDDEN_ERROR;
+            if (v_estado === 403) {
+                return TipoError.FORBIDDEN_ERROR;
             }
-            if (status === 404) {
-                return ErrorType.NOT_FOUND_ERROR;
+            if (v_estado === 404) {
+                return TipoError.NOT_FOUND_ERROR;
             }
-            if (status && status >= 400 && status < 500) {
-                return ErrorType.VALIDATION_ERROR;
+            if (v_estado && v_estado >= 400 && v_estado < 500) {
+                return TipoError.VALIDATION_ERROR;
             }
-            if (status === 500) {
-                return ErrorType.GRAPHQL_ERROR;
+            if (v_estado === 500) {
+                return TipoError.GRAPHQL_ERROR;
             }
 
             // Error desconocido de ClientError
-            return ErrorType.UNKNOWN_ERROR;
+            return TipoError.UNKNOWN_ERROR;
         }
 
         // Error de red normal
         if (error instanceof TypeError) {
             if (error.message.includes("fetch") || error.message.includes("network")) {
-                return ErrorType.NETWORK_ERROR;
+                return TipoError.NETWORK_ERROR;
             }
         }
 
         // Error del servidor (Error genérico)
         if (error instanceof Error) {
-            return ErrorType.UNKNOWN_ERROR;
+            return TipoError.UNKNOWN_ERROR;
         }
 
-        return ErrorType.UNKNOWN_ERROR;
+        return TipoError.UNKNOWN_ERROR;
     }
 
     /**
@@ -250,15 +250,15 @@ export class ErrorHandler {
     static getUserMessage(error: unknown): string {
         if (error instanceof Error && error.name === "AdministrativeChangeCancelled")
             return "Operación cancelada. No se aplicaron cambios.";
-        const type = this.determineErrorType(error);
+        const v_tipo = this.determineErrorType(error);
 
         // Intentar obtener mensaje personalizado del ClientError
         if (this.isClientError(error)) {
-            const graphQLErrors = this.extractGraphQLErrors(error);
+            const v_erroresGraphql = this.extractGraphQLErrors(error);
 
             // Si hay errores GraphQL, usar el primer mensaje
-            if (graphQLErrors && graphQLErrors.length > 0) {
-                return graphQLErrors[0].message;
+            if (v_erroresGraphql && v_erroresGraphql.length > 0) {
+                return v_erroresGraphql[0].message;
             }
 
             // Usar el mensaje del ClientError si existe
@@ -268,34 +268,34 @@ export class ErrorHandler {
         }
 
         // Mensajes por tipo de error
-        switch (type) {
-            case ErrorType.AUTH_ERROR:
-                return ERROR_MESSAGES.UNAUTHORIZED || "Las credenciales son inválidas.";
+        switch (v_tipo) {
+            case TipoError.AUTH_ERROR:
+                return MENSAJES_ERROR.UNAUTHORIZED || "Las credenciales son inválidas.";
 
-            case ErrorType.FORBIDDEN_ERROR:
+            case TipoError.FORBIDDEN_ERROR:
                 return "No tienes permiso para acceder a este recurso.";
 
-            case ErrorType.NOT_FOUND_ERROR:
-                return ERROR_MESSAGES.NOT_FOUND || "El recurso no fue encontrado.";
+            case TipoError.NOT_FOUND_ERROR:
+                return MENSAJES_ERROR.NOT_FOUND || "El recurso no fue encontrado.";
 
-            case ErrorType.VALIDATION_ERROR:
-                return ERROR_MESSAGES.FORBIDDEN || "Los datos proporcionados no son válidos.";
+            case TipoError.VALIDATION_ERROR:
+                return MENSAJES_ERROR.FORBIDDEN || "Los datos proporcionados no son válidos.";
 
-            case ErrorType.TIMEOUT_ERROR:
+            case TipoError.TIMEOUT_ERROR:
                 return "La solicitud tardó demasiado tiempo. Intenta nuevamente.";
 
-            case ErrorType.NETWORK_ERROR:
-                return ERROR_MESSAGES.NETWORK_ERROR || "No se puede conectar con el servidor.";
+            case TipoError.NETWORK_ERROR:
+                return MENSAJES_ERROR.NETWORK_ERROR || "No se puede conectar con el servidor.";
 
-            case ErrorType.GRAPHQL_ERROR:
-                return ERROR_MESSAGES.SERVER_ERROR || "Error al procesar tu solicitud.";
+            case TipoError.GRAPHQL_ERROR:
+                return MENSAJES_ERROR.SERVER_ERROR || "Error al procesar tu solicitud.";
 
-            case ErrorType.UNKNOWN_ERROR:
+            case TipoError.UNKNOWN_ERROR:
             default:
                 if (error instanceof Error) {
-                    return error.message || ERROR_MESSAGES.UNKNOWN_ERROR || "Ocurrió un error inesperado.";
+                    return error.message || MENSAJES_ERROR.UNKNOWN_ERROR || "Ocurrió un error inesperado.";
                 }
-                return ERROR_MESSAGES.UNKNOWN_ERROR || "Ocurrió un error inesperado.";
+                return MENSAJES_ERROR.UNKNOWN_ERROR || "Ocurrió un error inesperado.";
         }
     }
 
@@ -305,69 +305,69 @@ export class ErrorHandler {
      * @param error El error capturado
      * @returns Información normalizada del error
      */
-    static parseError(error: unknown): ErrorInfo {
-        const type = this.determineErrorType(error);
-        const message = this.getUserMessage(error);
-        const info: ErrorInfo = {
-            type,
-            message,
+    static parseError(error: unknown): InfoError {
+        const v_tipo = this.determineErrorType(error);
+        const v_mensaje = this.getUserMessage(error);
+        const v_info: InfoError = {
+            type: v_tipo,
+            message: v_mensaje,
             originalError: error,
         };
 
         if (this.isClientError(error)) {
-            const graphQLErrors = this.extractGraphQLErrors(error);
-            info.graphQLErrors = graphQLErrors;
+            const v_erroresGraphql = this.extractGraphQLErrors(error);
+            v_info.graphQLErrors = v_erroresGraphql;
 
             // Prioridad: statusCode del response HTTP > statusCode en extensions.originalError
             if (error.response?.status) {
-                info.statusCode = error.response.status;
+                v_info.statusCode = error.response.status;
             } else {
                 // Si no hay status HTTP, intentar extraer desde extensions.originalError.statusCode
-                const statusFromExtensions = this.getStatusCodeFromExtensions(graphQLErrors);
-                if (statusFromExtensions) {
-                    info.statusCode = statusFromExtensions;
+                const v_estadoDesdeExtensiones = this.getStatusCodeFromExtensions(v_erroresGraphql);
+                if (v_estadoDesdeExtensiones) {
+                    v_info.statusCode = v_estadoDesdeExtensiones;
                 }
             }
         } else if (error instanceof Error && error.name === "AbortError") {
-            info.statusCode = 408; // Request Timeout
+            v_info.statusCode = 408; // Request Timeout
         }
 
-        return info;
+        return v_info;
     }
 
     /**
      * Verificar si es error de autenticación
      */
     static isAuthError(error: unknown): boolean {
-        return this.determineErrorType(error) === ErrorType.AUTH_ERROR;
+        return this.determineErrorType(error) === TipoError.AUTH_ERROR;
     }
 
     /**
      * Verificar si es error de validación
      */
     static isValidationError(error: unknown): boolean {
-        return this.determineErrorType(error) === ErrorType.VALIDATION_ERROR;
+        return this.determineErrorType(error) === TipoError.VALIDATION_ERROR;
     }
 
     /**
      * Verificar si es error de red
      */
     static isNetworkError(error: unknown): boolean {
-        return this.determineErrorType(error) === ErrorType.NETWORK_ERROR;
+        return this.determineErrorType(error) === TipoError.NETWORK_ERROR;
     }
 
     /**
      * Verificar si es error de timeout
      */
     static isTimeoutError(error: unknown): boolean {
-        return this.determineErrorType(error) === ErrorType.TIMEOUT_ERROR;
+        return this.determineErrorType(error) === TipoError.TIMEOUT_ERROR;
     }
 
     /**
      * Verificar si es error GraphQL
      */
     static isGraphQLError(error: unknown): boolean {
-        return this.determineErrorType(error) === ErrorType.GRAPHQL_ERROR;
+        return this.determineErrorType(error) === TipoError.GRAPHQL_ERROR;
     }
 
     /**
@@ -378,21 +378,21 @@ export class ErrorHandler {
         if (typeof window === "undefined") return;
 
         // Solo en desarrollo
-        const isDev = process.env.NODE_ENV === "development";
-        if (!isDev) return;
+        const v_esDesarrollo = process.env.NODE_ENV === "development";
+        if (!v_esDesarrollo) return;
 
-        const errorInfo = this.parseError(error);
+        const v_infoError = this.parseError(error);
 
         console.group(`❌ [GraphQL Error] ${context}`);
-        console.log("Tipo:", errorInfo.type);
-        console.log("Mensaje:", errorInfo.message);
-        console.log("Status:", errorInfo.statusCode);
+        console.log("Tipo:", v_infoError.type);
+        console.log("Mensaje:", v_infoError.message);
+        console.log("Status:", v_infoError.statusCode);
 
-        if (errorInfo.graphQLErrors) {
-            console.table(errorInfo.graphQLErrors);
+        if (v_infoError.graphQLErrors) {
+            console.table(v_infoError.graphQLErrors);
         }
 
-        console.log("Error original:", errorInfo.originalError);
+        console.log("Error original:", v_infoError.originalError);
         console.groupEnd();
     }
 
@@ -400,12 +400,12 @@ export class ErrorHandler {
      * Crear un AppError normalizado
      */
     static createAppError(
-        type: ErrorType,
+        type: TipoError,
         message: string,
         statusCode?: number,
         originalError?: unknown,
-    ): AppError {
-        return new AppError({
+    ): ErrorApp {
+        return new ErrorApp({
             type,
             message,
             statusCode,

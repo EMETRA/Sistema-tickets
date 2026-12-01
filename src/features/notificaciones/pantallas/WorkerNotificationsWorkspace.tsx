@@ -1,30 +1,30 @@
 "use client";
-import { usePlatformQuery } from "@/compartido/plataforma/query";
+import { useConsultaPlataforma } from "@/compartido/plataforma/query";
 
 import { useState, type FormEvent } from "react";
-import { Button } from "@/components/atoms/Button";
-import { PlatformError } from "@/compartido/plataforma/client";
+import { Boton } from "@/components/atoms/Button";
+import { ErrorPlataforma } from "@/compartido/plataforma/client";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 import local from "./WorkerNotificationsWorkspace.module.scss";
-import { Skeleton } from "@/components/atoms/Skeleton";
+import { Esqueleto } from "@/components/atoms/Skeleton";
 
-const channels = {
+const CANALES = {
     CORREO: "Multas",
     VIVI_PMT_CORREO: "Multas de Avísame",
     VIVI_DENUNCIA_CORREO: "Avisos VIVI",
     VIVI_NOTICIA_PUSH: "Noticias",
 } as const;
-type Channel = keyof typeof channels;
-const outcomes = {
+type Canal = keyof typeof CANALES;
+const RESULTADOS = {
     SMTP: "Aceptados por SMTP",
     DSN_POSITIVO: "DSN positivo",
     ENTREGADO: "Entregados",
     REBOTADO: "Rebotados",
     BUZON_INEXISTENTE: "Buzón inexistente",
 } as const;
-type Outcome = keyof typeof outcomes;
-type Section = "resumen" | "resultados" | "cola" | "multa";
-type MailItem = Pick<QueueItem, "ciudad" | "serie" | "remision"> & {
+type Resultado = keyof typeof RESULTADOS;
+type Seccion = "resumen" | "resultados" | "cola" | "multa";
+type ElementoCorreo = Pick<ElementoCola, "ciudad" | "serie" | "remision"> & {
     mensaje: string | null;
     smtpEn: string | null;
     destinoAcepto: boolean;
@@ -32,8 +32,8 @@ type MailItem = Pick<QueueItem, "ciudad" | "serie" | "remision"> & {
     rebotado: boolean;
     buzonInexistente: boolean;
 };
-type MailSummary = {
-    canal: Channel;
+type ResumenCorreo = {
+    canal: Canal;
     enviados: number;
     destinoAcepto: number;
     entregados: number;
@@ -41,15 +41,15 @@ type MailSummary = {
     buzonInexistente: number;
     sinCorreo: number;
 };
-type Summary = {
-    correo: MailSummary[];
+type Resumen = {
+    correo: ResumenCorreo[];
     noticias: { enviados: number; recibos: number; invalidos: number; inciertos: number };
-    pendientes: { canal: Channel; total: number }[];
+    pendientes: { canal: Canal; total: number }[];
 };
-type QueueItem = {
+type ElementoCola = {
     id: string;
     evento: string;
-    canal: Channel;
+    canal: Canal;
     estado: string;
     intentos: number;
     ciudad: number | null;
@@ -59,30 +59,30 @@ type QueueItem = {
     completadoEn: string | null;
     codigo: string | null;
 };
-type Page<T> = { items: T[]; offset: number; hayMas: boolean };
-type MailResults = Page<MailItem & { canal: Channel; caso: string | null }>;
-type Fine = {
+type Pagina<T> = { items: T[]; offset: number; hayMas: boolean };
+type ResultadosCorreo = Pagina<ElementoCorreo & { canal: Canal; caso: string | null }>;
+type Multa = {
     hayMas: boolean;
-    cola: QueueItem[];
-    notificaciones: (MailItem & {
+    cola: ElementoCola[];
+    notificaciones: (ElementoCorreo & {
         id: string;
-        canal: Channel;
+        canal: Canal;
         estado: string;
     })[];
 };
-const labels = new Intl.DateTimeFormat("es-GT", {
+const ETIQUETAS = new Intl.DateTimeFormat("es-GT", {
     timeZone: "America/Guatemala",
     dateStyle: "short",
     timeStyle: "short",
 });
-const civil = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Guatemala" });
-const time = (value: string | null) =>
-    value && Number.isFinite(Date.parse(value)) ? labels.format(new Date(value)) : "—";
-const count = new Intl.NumberFormat("es-GT");
-const state = (value: string) => value.replaceAll("_", " ");
-const fineKey = (row: Pick<QueueItem, "ciudad" | "serie" | "remision">) =>
+const CIVIL = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Guatemala" });
+const fn_obtenerHora = (value: string | null) =>
+    value && Number.isFinite(Date.parse(value)) ? ETIQUETAS.format(new Date(value)) : "—";
+const CONTEO = new Intl.NumberFormat("es-GT");
+const fn_obtenerEstado = (value: string) => value.replaceAll("_", " ");
+const fn_obtenerClaveMulta = (row: Pick<ElementoCola, "ciudad" | "serie" | "remision">) =>
     row.serie && row.remision ? [row.ciudad, row.serie, row.remision].filter(Boolean).join("-") : "—";
-const dsnStatus = (row: MailItem) =>
+const fn_obtenerEstadoDsn = (row: ElementoCorreo) =>
     row.buzonInexistente
         ? "Buzón inexistente"
         : row.rebotado
@@ -92,11 +92,11 @@ const dsnStatus = (row: MailItem) =>
             : row.destinoAcepto
               ? "Aceptado por destino"
               : "Sin respuesta DSN registrada";
-const errorText = (e: unknown) =>
+const fn_obtenerTextoError = (e: unknown) =>
     (e instanceof Error ? e.message : "No se pudo cargar la consulta.") +
-    (e instanceof PlatformError && e.reference ? " Referencia " + e.reference : "");
+    (e instanceof ErrorPlataforma && e.reference ? " Referencia " + e.reference : "");
 
-function QueueTable({ rows, inspect }: { rows: QueueItem[]; inspect?: (q: string) => void }) {
+function TablaCola({ rows, inspect }: { rows: ElementoCola[]; inspect?: (q: string) => void }) {
     if (!rows.length) return <p className={styles.muted}>No hay resultados para esta búsqueda.</p>;
     return (
         <div className={styles.tableRegion}>
@@ -115,28 +115,28 @@ function QueueTable({ rows, inspect }: { rows: QueueItem[]; inspect?: (q: string
                 </thead>
                 <tbody>
                     {rows.map((row) => {
-                        const key = fineKey(row);
+                        const v_clave = fn_obtenerClaveMulta(row);
                         return (
                             <tr key={row.id}>
                                 <td>{row.evento}</td>
-                                <td>{channels[row.canal]}</td>
+                                <td>{CANALES[row.canal]}</td>
                                 <td>
-                                    {inspect && key !== "—" ? (
+                                    {inspect && v_clave !== "—" ? (
                                         <button
                                             className={local.link}
                                             type="button"
-                                            onClick={() => inspect(key)}
+                                            onClick={() => inspect(v_clave)}
                                         >
-                                            {key}
+                                            {v_clave}
                                         </button>
                                     ) : (
-                                        key
+                                        v_clave
                                     )}
                                 </td>
-                                <td>{state(row.estado)}</td>
+                                <td>{fn_obtenerEstado(row.estado)}</td>
                                 <td>{row.intentos}</td>
-                                <td>{time(row.proximoIntento)}</td>
-                                <td>{time(row.completadoEn)}</td>
+                                <td>{fn_obtenerHora(row.proximoIntento)}</td>
+                                <td>{fn_obtenerHora(row.completadoEn)}</td>
                                 <td>{row.codigo || "—"}</td>
                             </tr>
                         );
@@ -147,7 +147,7 @@ function QueueTable({ rows, inspect }: { rows: QueueItem[]; inspect?: (q: string
     );
 }
 
-function Pages({
+function Paginas({
     offset,
     hayMas,
     onChange,
@@ -160,91 +160,91 @@ function Pages({
     return (
         <div className={local.tabs}>
             {offset > 0 && (
-                <Button type="button" variant="outlined" onClick={() => onChange(Math.max(0, offset - 30))}>
+                <Boton type="button" variant="outlined" onClick={() => onChange(Math.max(0, offset - 30))}>
                     Anterior
-                </Button>
+                </Boton>
             )}
             {hayMas && (
-                <Button type="button" variant="outlined" onClick={() => onChange(offset + 30)}>
+                <Boton type="button" variant="outlined" onClick={() => onChange(offset + 30)}>
                     Siguiente
-                </Button>
+                </Boton>
             )}
         </div>
     );
 }
 
-export function WorkerNotificationsWorkspace() {
-    const [tab, setTab] = useState<Section>("resumen");
-    const [period, setPeriod] = useState(() => ({
-        desde: civil.format(new Date(Date.now() - 6 * 86400000)),
-        hasta: civil.format(new Date()),
+export function EspacioNotificacionesTrabajador() {
+    const [v_pestana, fn_asignarPestana] = useState<Seccion>("resumen");
+    const [v_periodo, fn_asignarPeriodo] = useState(() => ({
+        desde: CIVIL.format(new Date(Date.now() - 6 * 86400000)),
+        hasta: CIVIL.format(new Date()),
     }));
-    const [summaryPeriod, applyPeriod] = useState(period);
-    const [resultChannel, setResultChannel] = useState<Channel>("CORREO");
-    const [outcome, setOutcome] = useState<Outcome>("DSN_POSITIVO");
-    const [resultQuery, applyResult] = useState({
-        ...period,
-        canal: resultChannel,
-        resultado: outcome,
+    const [v_periodoResumen, fn_asignarPeriodoResumen] = useState(v_periodo);
+    const [v_canalResultado, fn_asignarCanalResultado] = useState<Canal>("CORREO");
+    const [v_resultado, fn_asignarResultado] = useState<Resultado>("DSN_POSITIVO");
+    const [v_consultaResultado, fn_asignarConsultaResultado] = useState({
+        ...v_periodo,
+        canal: v_canalResultado,
+        resultado: v_resultado,
         offset: "0",
     });
-    const [filters, setFilters] = useState({ q: "", canal: "", estado: "" });
-    const [queueQuery, applyQueue] = useState({ ...filters, offset: "0" });
-    const [fineInput, setFineInput] = useState("");
-    const [fineQuery, setFineQuery] = useState<{ q: string } | null>(null);
+    const [v_filtros, fn_asignarFiltros] = useState({ q: "", canal: "", estado: "" });
+    const [v_consultaCola, fn_asignarConsultaCola] = useState({ ...v_filtros, offset: "0" });
+    const [v_entradaMulta, fn_asignarEntradaMulta] = useState("");
+    const [v_consultaMulta, fn_asignarConsultaMulta] = useState<{ q: string } | null>(null);
     // Una consulta por pestaña, con los filtros aplicados («Consultar»); cada cambio pide datos nuevos.
-    const notificationPath = (path: string, values: Record<string, string>) =>
+    const fn_obtenerRutaNotificacion = (path: string, values: Record<string, string>) =>
         "/worker-notifications/" + path + "?" + new URLSearchParams(values);
-    const summaryQuery = usePlatformQuery<Summary>(
-        tab === "resumen" ? notificationPath("summary", summaryPeriod) : null,
+    const v_consultaResumen = useConsultaPlataforma<Resumen>(
+        v_pestana === "resumen" ? fn_obtenerRutaNotificacion("summary", v_periodoResumen) : null,
     );
-    const queueRequest = usePlatformQuery<Page<QueueItem>>(
-        tab === "cola" ? notificationPath("pending", queueQuery) : null,
+    const v_solicitudCola = useConsultaPlataforma<Pagina<ElementoCola>>(
+        v_pestana === "cola" ? fn_obtenerRutaNotificacion("pending", v_consultaCola) : null,
     );
-    const resultsQuery = usePlatformQuery<MailResults>(
-        tab === "resultados" ? notificationPath("results", resultQuery) : null,
+    const v_consultaResultados = useConsultaPlataforma<ResultadosCorreo>(
+        v_pestana === "resultados" ? fn_obtenerRutaNotificacion("results", v_consultaResultado) : null,
     );
-    const fineRequest = usePlatformQuery<Fine>(
-        tab === "multa" && fineQuery ? notificationPath("fine", fineQuery) : null,
+    const v_solicitudMulta = useConsultaPlataforma<Multa>(
+        v_pestana === "multa" && v_consultaMulta ? fn_obtenerRutaNotificacion("fine", v_consultaMulta) : null,
     );
-    const summary = summaryQuery.data ?? null;
-    const queue = queueRequest.data ?? null;
-    const mailResults = resultsQuery.data ?? null;
-    const fine = fineRequest.data ?? null;
-    const active =
-        tab === "resumen"
-            ? summaryQuery
-            : tab === "cola"
-              ? queueRequest
-              : tab === "resultados"
-                ? resultsQuery
-                : fineRequest;
-    const pending = active.isFetching;
-    const error = active.error ? errorText(active.error) : "";
-    function inspect(key: string) {
-        setFineInput(key);
-        setFineQuery({ q: key });
-        setTab("multa");
+    const v_resumen = v_consultaResumen.data ?? null;
+    const v_cola = v_solicitudCola.data ?? null;
+    const v_resultadosCorreo = v_consultaResultados.data ?? null;
+    const v_multa = v_solicitudMulta.data ?? null;
+    const v_activo =
+        v_pestana === "resumen"
+            ? v_consultaResumen
+            : v_pestana === "cola"
+              ? v_solicitudCola
+              : v_pestana === "resultados"
+                ? v_consultaResultados
+                : v_solicitudMulta;
+    const v_estaPendiente = v_activo.isFetching;
+    const v_error = v_activo.error ? fn_obtenerTextoError(v_activo.error) : "";
+    function fn_inspeccionar(key: string) {
+        fn_asignarEntradaMulta(key);
+        fn_asignarConsultaMulta({ q: key });
+        fn_asignarPestana("multa");
     }
-    function inspectResults(canal: Channel, resultado: Outcome) {
-        setResultChannel(canal);
-        setOutcome(resultado);
-        applyResult({ ...summaryPeriod, canal, resultado, offset: "0" });
-        setTab("resultados");
+    function fn_inspeccionarResultados(canal: Canal, resultado: Resultado) {
+        fn_asignarCanalResultado(canal);
+        fn_asignarResultado(resultado);
+        fn_asignarConsultaResultado({ ...v_periodoResumen, canal, resultado, offset: "0" });
+        fn_asignarPestana("resultados");
     }
-    function onSearch(event: FormEvent) {
+    function fn_alBuscar(event: FormEvent) {
         event.preventDefault();
-        if (tab === "resumen") {
-            applyPeriod({ ...period });
+        if (v_pestana === "resumen") {
+            fn_asignarPeriodoResumen({ ...v_periodo });
         }
-        if (tab === "cola") {
-            applyQueue({ ...filters, offset: "0" });
+        if (v_pestana === "cola") {
+            fn_asignarConsultaCola({ ...v_filtros, offset: "0" });
         }
-        if (tab === "resultados") inspectResults(resultChannel, outcome);
-        if (tab === "multa" && fineInput.trim()) inspect(fineInput.trim());
+        if (v_pestana === "resultados") fn_inspeccionarResultados(v_canalResultado, v_resultado);
+        if (v_pestana === "multa" && v_entradaMulta.trim()) fn_inspeccionar(v_entradaMulta.trim());
     }
-    const next = (offset: number) => {
-        applyQueue({ ...queueQuery, offset: String(offset) });
+    const fn_obtenerSiguiente = (offset: number) => {
+        fn_asignarConsultaCola({ ...v_consultaCola, offset: String(offset) });
     };
     return (
         <section className={styles.page}>
@@ -257,21 +257,23 @@ export function WorkerNotificationsWorkspace() {
                         ["multa", "Buscar multa"],
                     ] as const
                 ).map(([key, label]) => (
-                    <Button
+                    <Boton
                         key={key}
                         type="button"
-                        variant={tab === key ? "contained" : "outlined"}
-                        aria-pressed={tab === key}
+                        variant={v_pestana === key ? "contained" : "outlined"}
+                        aria-pressed={v_pestana === key}
                         onClick={() =>
-                            key === "resultados" ? inspectResults(resultChannel, outcome) : setTab(key)
+                            key === "resultados"
+                                ? fn_inspeccionarResultados(v_canalResultado, v_resultado)
+                                : fn_asignarPestana(key)
                         }
                     >
                         {label}
-                    </Button>
+                    </Boton>
                 ))}
             </nav>
-            <form className={local.filters} onSubmit={onSearch} aria-label="Filtros de notificaciones">
-                {tab === "resumen" && (
+            <form className={local.filters} onSubmit={fn_alBuscar} aria-label="Filtros de notificaciones">
+                {v_pestana === "resumen" && (
                     <>
                         <label className={styles.field}>
                             Desde
@@ -279,8 +281,8 @@ export function WorkerNotificationsWorkspace() {
                                 required
                                 type="date"
                                 className={styles.control}
-                                value={period.desde}
-                                onChange={(e) => setPeriod({ ...period, desde: e.target.value })}
+                                value={v_periodo.desde}
+                                onChange={(e) => fn_asignarPeriodo({ ...v_periodo, desde: e.target.value })}
                             />
                         </label>
                         <label className={styles.field}>
@@ -288,15 +290,15 @@ export function WorkerNotificationsWorkspace() {
                             <input
                                 required
                                 type="date"
-                                min={period.desde}
+                                min={v_periodo.desde}
                                 className={styles.control}
-                                value={period.hasta}
-                                onChange={(e) => setPeriod({ ...period, hasta: e.target.value })}
+                                value={v_periodo.hasta}
+                                onChange={(e) => fn_asignarPeriodo({ ...v_periodo, hasta: e.target.value })}
                             />
                         </label>
                     </>
                 )}
-                {tab === "cola" && (
+                {v_pestana === "cola" && (
                     <>
                         <label className={styles.field}>
                             Multa o número de evento
@@ -304,19 +306,19 @@ export function WorkerNotificationsWorkspace() {
                                 className={styles.control}
                                 placeholder="V-40"
                                 maxLength={24}
-                                value={filters.q}
-                                onChange={(e) => setFilters({ ...filters, q: e.target.value })}
+                                value={v_filtros.q}
+                                onChange={(e) => fn_asignarFiltros({ ...v_filtros, q: e.target.value })}
                             />
                         </label>
                         <label className={styles.field}>
                             Canal
                             <select
                                 className={styles.control}
-                                value={filters.canal}
-                                onChange={(e) => setFilters({ ...filters, canal: e.target.value })}
+                                value={v_filtros.canal}
+                                onChange={(e) => fn_asignarFiltros({ ...v_filtros, canal: e.target.value })}
                             >
                                 <option value="">Todos</option>
-                                {Object.entries(channels).map(([value, label]) => (
+                                {Object.entries(CANALES).map(([value, label]) => (
                                     <option value={value} key={value}>
                                         {label}
                                     </option>
@@ -327,8 +329,8 @@ export function WorkerNotificationsWorkspace() {
                             Estado
                             <select
                                 className={styles.control}
-                                value={filters.estado}
-                                onChange={(e) => setFilters({ ...filters, estado: e.target.value })}
+                                value={v_filtros.estado}
+                                onChange={(e) => fn_asignarFiltros({ ...v_filtros, estado: e.target.value })}
                             >
                                 <option value="">Todos</option>
                                 <option value="PENDIENTE">Pendiente</option>
@@ -338,16 +340,16 @@ export function WorkerNotificationsWorkspace() {
                         </label>
                     </>
                 )}
-                {tab === "resultados" && (
+                {v_pestana === "resultados" && (
                     <>
                         <label className={styles.field}>
                             Canal
                             <select
                                 className={styles.control}
-                                value={resultChannel}
-                                onChange={(e) => setResultChannel(e.target.value as Channel)}
+                                value={v_canalResultado}
+                                onChange={(e) => fn_asignarCanalResultado(e.target.value as Canal)}
                             >
-                                {Object.entries(channels)
+                                {Object.entries(CANALES)
                                     .filter(([key]) => key !== "VIVI_NOTICIA_PUSH")
                                     .map(([key, label]) => (
                                         <option key={key} value={key}>
@@ -360,10 +362,10 @@ export function WorkerNotificationsWorkspace() {
                             Resultado
                             <select
                                 className={styles.control}
-                                value={outcome}
-                                onChange={(e) => setOutcome(e.target.value as Outcome)}
+                                value={v_resultado}
+                                onChange={(e) => fn_asignarResultado(e.target.value as Resultado)}
                             >
-                                {Object.entries(outcomes).map(([key, label]) => (
+                                {Object.entries(RESULTADOS).map(([key, label]) => (
                                     <option key={key} value={key}>
                                         {label}
                                     </option>
@@ -372,7 +374,7 @@ export function WorkerNotificationsWorkspace() {
                         </label>
                     </>
                 )}
-                {tab === "multa" && (
+                {v_pestana === "multa" && (
                     <label className={styles.field}>
                         Serie y número
                         <input
@@ -380,26 +382,28 @@ export function WorkerNotificationsWorkspace() {
                             className={styles.control}
                             maxLength={24}
                             placeholder="V-40 o 1-V-40"
-                            value={fineInput}
-                            onChange={(e) => setFineInput(e.target.value)}
+                            value={v_entradaMulta}
+                            onChange={(e) => fn_asignarEntradaMulta(e.target.value)}
                         />
                     </label>
                 )}
-                <Button type="submit" state={pending ? "disabled" : "default"}>
-                    {tab === "resumen" ? "Actualizar" : "Buscar"}
-                </Button>
+                <Boton type="submit" state={v_estaPendiente ? "disabled" : "default"}>
+                    {v_pestana === "resumen" ? "Actualizar" : "Buscar"}
+                </Boton>
             </form>
-            {error && (
+            {v_error && (
                 <p role="alert" className={styles.error}>
-                    {error}
+                    {v_error}
                 </p>
             )}
-            {pending && <Skeleton variant="table" rows={5} label="Cargando la cola de notificaciones…" />}
-            {tab === "resumen" && summary && !error && (
+            {v_estaPendiente && (
+                <Esqueleto variant="table" rows={5} label="Cargando la cola de notificaciones…" />
+            )}
+            {v_pestana === "resumen" && v_resumen && !v_error && (
                 <div className={local.sections}>
                     <section className={styles.card}>
                         <h3>
-                            Correo · {summaryPeriod.desde} a {summaryPeriod.hasta}
+                            Correo · {v_periodoResumen.desde} a {v_periodoResumen.hasta}
                         </h3>
                         <p className={styles.muted}>
                             Los envíos se cuentan cuando SMTP los acepta. Los resultados DSN se actualizan al
@@ -419,9 +423,9 @@ export function WorkerNotificationsWorkspace() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {summary.correo.map((row) => (
+                                    {v_resumen.correo.map((row) => (
                                         <tr key={row.canal}>
-                                            <th scope="row">{channels[row.canal]}</th>
+                                            <th scope="row">{CANALES[row.canal]}</th>
                                             {(
                                                 [
                                                     ["SMTP", row.enviados],
@@ -437,24 +441,27 @@ export function WorkerNotificationsWorkspace() {
                                                             type="button"
                                                             className={local.link}
                                                             aria-label={
-                                                                outcomes[resultado] +
+                                                                RESULTADOS[resultado] +
                                                                 " · " +
-                                                                channels[row.canal] +
+                                                                CANALES[row.canal] +
                                                                 " · " +
-                                                                count.format(total)
+                                                                CONTEO.format(total)
                                                             }
                                                             onClick={() =>
-                                                                inspectResults(row.canal, resultado)
+                                                                fn_inspeccionarResultados(
+                                                                    row.canal,
+                                                                    resultado,
+                                                                )
                                                             }
                                                         >
-                                                            {count.format(total)}
+                                                            {CONTEO.format(total)}
                                                         </button>
                                                     ) : (
                                                         "0"
                                                     )}
                                                 </td>
                                             ))}
-                                            <td>{count.format(row.sinCorreo)}</td>
+                                            <td>{CONTEO.format(row.sinCorreo)}</td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -470,53 +477,53 @@ export function WorkerNotificationsWorkspace() {
                         <dl className={local.metrics}>
                             <div>
                                 <dt>Aceptados por Expo</dt>
-                                <dd>{count.format(summary.noticias.enviados)}</dd>
+                                <dd>{CONTEO.format(v_resumen.noticias.enviados)}</dd>
                             </div>
                             <div>
                                 <dt>Recibos confirmados</dt>
-                                <dd>{count.format(summary.noticias.recibos)}</dd>
+                                <dd>{CONTEO.format(v_resumen.noticias.recibos)}</dd>
                             </div>
                             <div>
                                 <dt>Rechazados</dt>
-                                <dd>{count.format(summary.noticias.invalidos)}</dd>
+                                <dd>{CONTEO.format(v_resumen.noticias.invalidos)}</dd>
                             </div>
                             <div>
                                 <dt>Resultado incierto</dt>
-                                <dd>{count.format(summary.noticias.inciertos)}</dd>
+                                <dd>{CONTEO.format(v_resumen.noticias.inciertos)}</dd>
                             </div>
                         </dl>
                     </section>
                     <section className={styles.card}>
                         <h3>Cola actual</h3>
                         <dl className={local.metrics}>
-                            {summary.pendientes.map(({ canal, total }) => (
+                            {v_resumen.pendientes.map(({ canal, total }) => (
                                 <div key={canal}>
-                                    <dt>{channels[canal]}</dt>
-                                    <dd>{count.format(total)}</dd>
+                                    <dt>{CANALES[canal]}</dt>
+                                    <dd>{CONTEO.format(total)}</dd>
                                 </div>
                             ))}
                         </dl>
-                        <Button type="button" variant="outlined" onClick={() => setTab("cola")}>
+                        <Boton type="button" variant="outlined" onClick={() => fn_asignarPestana("cola")}>
                             Ver cola pendiente
-                        </Button>
+                        </Boton>
                     </section>
                 </div>
             )}
-            {tab === "cola" && queue && !error && (
+            {v_pestana === "cola" && v_cola && !v_error && (
                 <section className={styles.card}>
-                    <QueueTable rows={queue.items} inspect={inspect} />
-                    <Pages {...queue} onChange={next} />
+                    <TablaCola rows={v_cola.items} inspect={fn_inspeccionar} />
+                    <Paginas {...v_cola} onChange={fn_obtenerSiguiente} />
                 </section>
             )}
-            {tab === "resultados" && mailResults && !error && (
+            {v_pestana === "resultados" && v_resultadosCorreo && !v_error && (
                 <section className={styles.card}>
                     <h3>
-                        {outcomes[resultQuery.resultado]} · {channels[resultQuery.canal]}
+                        {RESULTADOS[v_consultaResultado.resultado]} · {CANALES[v_consultaResultado.canal]}
                     </h3>
                     <p className={styles.muted}>
-                        {resultQuery.desde} a {resultQuery.hasta}
+                        {v_consultaResultado.desde} a {v_consultaResultado.hasta}
                     </p>
-                    {!mailResults.items.length ? (
+                    {!v_resultadosCorreo.items.length ? (
                         <p className={styles.muted}>No hay mensajes con ese resultado.</p>
                     ) : (
                         <div className={styles.tableRegion}>
@@ -530,13 +537,13 @@ export function WorkerNotificationsWorkspace() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {mailResults.items.map((row) => {
-                                        const key = fineKey(row);
+                                    {v_resultadosCorreo.items.map((row) => {
+                                        const v_clave = fn_obtenerClaveMulta(row);
                                         return (
                                             <tr key={row.mensaje}>
                                                 <td>{row.mensaje}</td>
                                                 <td>
-                                                    {key === "—" ? (
+                                                    {v_clave === "—" ? (
                                                         row.caso ? (
                                                             "Aviso " + row.caso
                                                         ) : (
@@ -546,14 +553,14 @@ export function WorkerNotificationsWorkspace() {
                                                         <button
                                                             type="button"
                                                             className={local.link}
-                                                            onClick={() => inspect(key)}
+                                                            onClick={() => fn_inspeccionar(v_clave)}
                                                         >
-                                                            {key}
+                                                            {v_clave}
                                                         </button>
                                                     )}
                                                 </td>
-                                                <td>{time(row.smtpEn)}</td>
-                                                <td>{dsnStatus(row)}</td>
+                                                <td>{fn_obtenerHora(row.smtpEn)}</td>
+                                                <td>{fn_obtenerEstadoDsn(row)}</td>
                                             </tr>
                                         );
                                     })}
@@ -561,19 +568,19 @@ export function WorkerNotificationsWorkspace() {
                             </table>
                         </div>
                     )}
-                    <Pages
-                        {...mailResults}
+                    <Paginas
+                        {...v_resultadosCorreo}
                         onChange={(offset) => {
-                            applyResult({ ...resultQuery, offset: String(offset) });
+                            fn_asignarConsultaResultado({ ...v_consultaResultado, offset: String(offset) });
                         }}
                     />
                 </section>
             )}
-            {tab === "multa" && fine && !error && (
+            {v_pestana === "multa" && v_multa && !v_error && (
                 <div className={local.sections}>
                     <section className={styles.card}>
-                        <h3>Notificaciones de {fineQuery?.q}</h3>
-                        {!fine.notificaciones.length ? (
+                        <h3>Notificaciones de {v_consultaMulta?.q}</h3>
+                        {!v_multa.notificaciones.length ? (
                             <p className={styles.muted}>
                                 La multa no tiene una notificación de correo registrada.
                             </p>
@@ -591,21 +598,21 @@ export function WorkerNotificationsWorkspace() {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {fine.notificaciones.map((row) => (
+                                        {v_multa.notificaciones.map((row) => (
                                             <tr key={[row.id, row.mensaje].join("-")}>
-                                                <td>{fineKey(row)}</td>
-                                                <td>{channels[row.canal]}</td>
+                                                <td>{fn_obtenerClaveMulta(row)}</td>
+                                                <td>{CANALES[row.canal]}</td>
                                                 <td>{row.id}</td>
-                                                <td>{state(row.estado)}</td>
-                                                <td>{time(row.smtpEn)}</td>
-                                                <td>{dsnStatus(row)}</td>
+                                                <td>{fn_obtenerEstado(row.estado)}</td>
+                                                <td>{fn_obtenerHora(row.smtpEn)}</td>
+                                                <td>{fn_obtenerEstadoDsn(row)}</td>
                                             </tr>
                                         ))}
                                     </tbody>
                                 </table>
                             </div>
                         )}
-                        {fine.hayMas && (
+                        {v_multa.hayMas && (
                             <p className={styles.muted}>
                                 Se muestran hasta 30 resultados de cada tipo. Incluye la ciudad para precisar
                                 la búsqueda.
@@ -614,7 +621,7 @@ export function WorkerNotificationsWorkspace() {
                     </section>
                     <section className={styles.card}>
                         <h3>Estado en la cola</h3>
-                        <QueueTable rows={fine.cola} />
+                        <TablaCola rows={v_multa.cola} />
                     </section>
                 </div>
             )}

@@ -1,22 +1,22 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { Chat } from "./index";
 
-const meta: Meta<typeof Chat> = {
+const META: Meta<typeof Chat> = {
     title: "Organisms/Chat",
     component: Chat,
     tags: ["autodocs"],
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const Default: Story = {
+export const Predeterminado: Historia = {
     args: {
         ticketId: "12345",
     },
 };
 
-export const InteractiveExample = () => {
+export const EjemploInteractivo = () => {
     return (
         <div
             style={{

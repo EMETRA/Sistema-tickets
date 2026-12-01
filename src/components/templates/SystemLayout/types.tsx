@@ -1,7 +1,7 @@
-import { TopBarProps } from "../../organisms/TopBar/types";
+import { PropsBarraSuperior } from "../../organisms/TopBar/types";
 
-export interface SystemLayoutProps {
+export interface PropsPlantillaSistema {
     children: React.ReactNode;
-    topBarProps: TopBarProps;
+    topBarProps: PropsBarraSuperior;
     className?: string;
 }

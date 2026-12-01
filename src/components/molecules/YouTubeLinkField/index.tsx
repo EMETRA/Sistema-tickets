@@ -1,2 +1,2 @@
-export { default as YouTubeLinkField, YOUTUBE_LINK_ERROR } from "./YouTubeLinkField";
+export { default as CampoEnlaceYoutube, ERROR_ENLACE_YOUTUBE } from "./YouTubeLinkField";
 export * from "./types";

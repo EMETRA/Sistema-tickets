@@ -1,18 +1,18 @@
-import type { NoticiaListRow } from "@/features/comunicacion/servicios/graphql/COM03/types";
+import type { FilaListaNoticia } from "@/features/comunicacion/servicios/graphql/COM03/types";
 
 /**
  * Filtro de tabs del listado de noticias.
  */
-export type NewsFilter = "all" | "PUBLICADA" | "BORRADOR" | "PROGRAMADA" | "ARCHIVADA";
+export type FiltroNoticias = "all" | "PUBLICADA" | "BORRADOR" | "PROGRAMADA" | "ARCHIVADA";
 
 /**
  * Props del componente NewsTablePanel
  */
-export interface NewsTablePanelProps {
+export interface PropsPanelTablaNoticias {
     /**
      * Noticias ya filtradas a mostrar en la tabla
      */
-    noticias: NoticiaListRow[];
+    noticias: FilaListaNoticia[];
 
     /**
      * Si es true muestra las filas skeleton
@@ -36,12 +36,12 @@ export interface NewsTablePanelProps {
     /**
      * Tab seleccionado
      */
-    filter: NewsFilter;
+    filter: FiltroNoticias;
 
     /**
      * Callback al cambiar de tab
      */
-    onFilterChange: (value: NewsFilter) => void;
+    onFilterChange: (value: FiltroNoticias) => void;
 
     /**
      * Texto del buscador por título

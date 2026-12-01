@@ -2,136 +2,140 @@
  * Tipos y helpers puros del árbol de aplicaciones.
  */
 
-export type AppMeta = {
+export type MetaApp = {
     id: string;
     label: string;
     title: string;
     iconName: string;
 };
 
-export type AppSection = {
-    meta: AppMeta;
-    modules: AppMeta[];
+export type SeccionApp = {
+    meta: MetaApp;
+    modules: MetaApp[];
 };
 
-export type MainApp = {
-    meta: AppMeta;
-    sections: Record<string, AppSection>;
+export type AppPrincipal = {
+    meta: MetaApp;
+    sections: Record<string, SeccionApp>;
 };
 
-export type AppsCatalog = Record<string, MainApp>;
+export type CatalogoApps = Record<string, AppPrincipal>;
 
-export type ResolvedAppPath = {
+export type RutaAppResuelta = {
     appId: string;
     sectionId?: string;
     moduleId?: string;
 };
 
-export function getMainApps(catalog: AppsCatalog): AppMeta[] {
+export function fn_obtenerAppsPrincipales(catalog: CatalogoApps): MetaApp[] {
     return Object.values(catalog).map((app) => app.meta);
 }
 
-export function getMainApp(appId: string, catalog: AppsCatalog): MainApp | null {
+export function fn_obtenerAppPrincipal(appId: string, catalog: CatalogoApps): AppPrincipal | null {
     return catalog[appId] ?? null;
 }
 
-export function getSections(appId: string, catalog: AppsCatalog): AppMeta[] {
-    const app = catalog[appId];
-    if (!app) return [];
-    return Object.values(app.sections).map((section) => section.meta);
+export function fn_obtenerSecciones(appId: string, catalog: CatalogoApps): MetaApp[] {
+    const v_app = catalog[appId];
+    if (!v_app) return [];
+    return Object.values(v_app.sections).map((section) => section.meta);
 }
 
-export function getSection(appId: string, sectionId: string, catalog: AppsCatalog): AppSection | null {
+export function fn_obtenerSeccion(
+    appId: string,
+    sectionId: string,
+    catalog: CatalogoApps,
+): SeccionApp | null {
     return catalog[appId]?.sections[sectionId] ?? null;
 }
 
-export function getModules(appId: string, sectionId: string, catalog: AppsCatalog): AppMeta[] {
-    return getSection(appId, sectionId, catalog)?.modules ?? [];
+export function fn_obtenerModulos(appId: string, sectionId: string, catalog: CatalogoApps): MetaApp[] {
+    return fn_obtenerSeccion(appId, sectionId, catalog)?.modules ?? [];
 }
 
-export function getModule(
+export function fn_obtenerModulo(
     appId: string,
     sectionId: string,
     moduleId: string,
-    catalog: AppsCatalog,
-): AppMeta | null {
-    const modules = getModules(appId, sectionId, catalog);
-    return modules.find((m) => m.id === moduleId) ?? null;
+    catalog: CatalogoApps,
+): MetaApp | null {
+    const v_modulos = fn_obtenerModulos(appId, sectionId, catalog);
+    return v_modulos.find((m) => m.id === moduleId) ?? null;
 }
 
-export function getFirstSectionId(appId: string, catalog: AppsCatalog): string | null {
-    const sections = Object.keys(catalog[appId]?.sections ?? {});
-    return sections[0] ?? null;
+export function fn_obtenerIdPrimeraSeccion(appId: string, catalog: CatalogoApps): string | null {
+    const v_secciones = Object.keys(catalog[appId]?.sections ?? {});
+    return v_secciones[0] ?? null;
 }
 
 /**
  * Interpreta un pathname bajo /home/... como contexto de apps.
  * `/home` solo → null (no es contexto de app principal).
  */
-export function resolveAppPath(pathname: string): ResolvedAppPath | null {
+export function fn_resolverRutaApp(pathname: string): RutaAppResuelta | null {
     if (!pathname.startsWith("/home/")) return null;
 
-    const parts = pathname.slice("/home/".length).split("/").filter(Boolean);
-    if (parts.length === 0) return null;
+    const v_partes = pathname.slice("/home/".length).split("/").filter(Boolean);
+    if (v_partes.length === 0) return null;
 
-    const [appId, sectionId, moduleId] = parts;
+    const [v_idApp, v_idSeccion, v_idModulo] = v_partes;
     return {
-        appId,
-        ...(sectionId ? { sectionId } : {}),
-        ...(moduleId ? { moduleId } : {}),
+        appId: v_idApp,
+        ...(v_idSeccion ? { sectionId: v_idSeccion } : {}),
+        ...(v_idModulo ? { moduleId: v_idModulo } : {}),
     };
 }
 
 /** True si el path completo existe en el catálogo (app / sección / módulo). */
-export function isKnownAppPath(pathname: string, catalog: AppsCatalog): boolean {
-    const resolved = resolveAppPath(pathname);
-    if (!resolved) return false;
+export function fn_esRutaAppConocida(pathname: string, catalog: CatalogoApps): boolean {
+    const v_resuelto = fn_resolverRutaApp(pathname);
+    if (!v_resuelto) return false;
 
-    const app = catalog[resolved.appId];
-    if (!app) return false;
+    const v_app = catalog[v_resuelto.appId];
+    if (!v_app) return false;
 
-    if (!resolved.sectionId) return true;
+    if (!v_resuelto.sectionId) return true;
 
-    const section = app.sections[resolved.sectionId];
-    if (!section) return false;
+    const v_seccion = v_app.sections[v_resuelto.sectionId];
+    if (!v_seccion) return false;
 
-    if (!resolved.moduleId) return true;
+    if (!v_resuelto.moduleId) return true;
 
-    return section.modules.some((m) => m.id === resolved.moduleId);
+    return v_seccion.modules.some((m) => m.id === v_resuelto.moduleId);
 }
 
 /** Metadata para TopBar según la profundidad del path. */
-export function getAppPathMeta(pathname: string, catalog: AppsCatalog): AppMeta | null {
-    const resolved = resolveAppPath(pathname);
-    if (!resolved) return null;
+export function fn_obtenerMetaRutaApp(pathname: string, catalog: CatalogoApps): MetaApp | null {
+    const v_resuelto = fn_resolverRutaApp(pathname);
+    if (!v_resuelto) return null;
 
-    const app = catalog[resolved.appId];
-    if (!app) return null;
+    const v_app = catalog[v_resuelto.appId];
+    if (!v_app) return null;
 
-    if (resolved.moduleId && resolved.sectionId) {
-        return getModule(resolved.appId, resolved.sectionId, resolved.moduleId, catalog);
+    if (v_resuelto.moduleId && v_resuelto.sectionId) {
+        return fn_obtenerModulo(v_resuelto.appId, v_resuelto.sectionId, v_resuelto.moduleId, catalog);
     }
 
-    if (resolved.sectionId) {
-        return app.sections[resolved.sectionId]?.meta ?? null;
+    if (v_resuelto.sectionId) {
+        return v_app.sections[v_resuelto.sectionId]?.meta ?? null;
     }
 
-    return app.meta;
+    return v_app.meta;
 }
 
-export function buildSectionPath(appId: string, sectionId: string): string {
+export function fn_construirRutaSeccion(appId: string, sectionId: string): string {
     return `/home/${appId}/${sectionId}`;
 }
 
-export function buildModulePath(appId: string, sectionId: string, moduleId: string): string {
+export function fn_construirRutaModulo(appId: string, sectionId: string, moduleId: string): string {
     return `/home/${appId}/${sectionId}/${moduleId}`;
 }
 
 /** Catálogo público vigente, incluso si el API conserva la ubicación anterior. */
-export function publicAppsCatalog(catalog: AppsCatalog): AppsCatalog {
-    const result: AppsCatalog = {};
-    let caseModule: AppMeta | undefined;
-    const hidden = [
+export function fn_obtenerCatalogoAppsPublico(catalog: CatalogoApps): CatalogoApps {
+    const v_resultado: CatalogoApps = {};
+    let v_moduloCaso: MetaApp | undefined;
+    const v_oculto = [
         "proc01",
         "mod13",
         "mod06",
@@ -142,58 +146,59 @@ export function publicAppsCatalog(catalog: AppsCatalog): AppsCatalog {
         "dashboard-colaboradores",
     ];
     for (const [appId, app] of Object.entries(catalog)) {
-        const sections: Record<string, AppSection> = {};
+        const v_secciones: Record<string, SeccionApp> = {};
         for (const [sectionId, section] of Object.entries(app.sections)) {
-            const modules = section.modules.filter((module) => {
-                if (hidden.includes(module.id)) return false;
+            const v_modulos = section.modules.filter((module) => {
+                if (v_oculto.includes(module.id)) return false;
                 if (module.id === "juz01") {
-                    caseModule ??= module;
+                    v_moduloCaso ??= module;
                     return false;
                 }
                 return true;
             });
-            if (modules.length || section.modules.length === 0) sections[sectionId] = { ...section, modules };
+            if (v_modulos.length || section.modules.length === 0)
+                v_secciones[sectionId] = { ...section, modules: v_modulos };
         }
-        if (Object.keys(sections).length || Object.keys(app.sections).length === 0)
-            result[appId] = { ...app, sections };
+        if (Object.keys(v_secciones).length || Object.keys(app.sections).length === 0)
+            v_resultado[appId] = { ...app, sections: v_secciones };
     }
     // Solo se traslada un módulo ya autorizado; nunca se crea un acceso nuevo.
-    if (caseModule) {
-        const app = result.juzgado;
-        const section = app?.sections.consultas;
-        const iconName = caseModule.iconName;
-        const meta = (id: string, title: string): AppMeta => ({
+    if (v_moduloCaso) {
+        const v_app = v_resultado.juzgado;
+        const v_seccion = v_app?.sections.consultas;
+        const v_nombreIcono = v_moduloCaso.iconName;
+        const fn_obtenerMeta = (id: string, title: string): MetaApp => ({
             id,
             label: title,
             title,
-            iconName,
+            iconName: v_nombreIcono,
         });
-        result.juzgado = {
-            meta: meta("juzgado", "Aplicaciones Juzgado"),
+        v_resultado.juzgado = {
+            meta: fn_obtenerMeta("juzgado", "Aplicaciones Juzgado"),
             sections: {
-                ...app?.sections,
+                ...v_app?.sections,
                 consultas: {
-                    meta: meta("consultas", "Consultas"),
-                    modules: [...(section?.modules ?? []), { ...caseModule }],
+                    meta: fn_obtenerMeta("consultas", "Consultas"),
+                    modules: [...(v_seccion?.modules ?? []), { ...v_moduloCaso }],
                 },
             },
         };
     }
-    return result;
+    return v_resultado;
 }
 
 /** Destinos de marcadores antiguos; el destino conserva sus controles de acceso. */
-export function legacyApplicationDestination(pathname: string): string | null {
-    const match = pathname.match(/^\/home\/[^/]+\/[^/]+\/([^/]+)(\/detail)?\/?$/);
-    if (!match) return null;
-    const [, moduleId, detail = ""] = match;
-    if (moduleId === "juz01") {
-        const target = `/home/juzgado/consultas/juz01${detail}`;
-        return pathname.replace(/\/$/, "") === target ? null : target;
+export function fn_obtenerDestinoAplicacionHeredado(pathname: string): string | null {
+    const v_coincidencia = pathname.match(/^\/home\/[^/]+\/[^/]+\/([^/]+)(\/detail)?\/?$/);
+    if (!v_coincidencia) return null;
+    const [, v_idModulo, v_detalle = ""] = v_coincidencia;
+    if (v_idModulo === "juz01") {
+        const v_destino = `/home/juzgado/consultas/juz01${v_detalle}`;
+        return pathname.replace(/\/$/, "") === v_destino ? null : v_destino;
     }
-    if (["dashboard-proyectos", "dashboard-colaboradores"].includes(moduleId)) return "/espacio/metricas";
-    if (moduleId === "mod06") return "/espacio/accesos?tab=corporate";
-    if (["proc01", "mod13", "mod01", "exportmod01", "save-mod01"].includes(moduleId))
+    if (["dashboard-proyectos", "dashboard-colaboradores"].includes(v_idModulo)) return "/espacio/metricas";
+    if (v_idModulo === "mod06") return "/espacio/accesos?tab=corporate";
+    if (["proc01", "mod13", "mod01", "exportmod01", "save-mod01"].includes(v_idModulo))
         return "/aplicaciones/en-desuso";
     return null;
 }

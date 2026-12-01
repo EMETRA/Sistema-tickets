@@ -1,2 +1,2 @@
-export { default as FileDropzone } from "./FileDropzone";
-export type { FileDropzoneProps, FileDropzoneVariant } from "./types";
+export { default as ZonaArrastreArchivo } from "./FileDropzone";
+export type { PropsZonaArrastreArchivo, VarianteZonaArrastreArchivo } from "./types";

@@ -10,19 +10,19 @@
  * - `audience`: perfiles que ven el paso. Si el elemento no existe o no está
  *   visible (p. ej. sin permiso), el paso se omite solo.
  */
-export type TourAudience = "todos" | "personal-ti" | "mesa" | "administracion";
+export type AudienciaRecorrido = "todos" | "personal-ti" | "mesa" | "administracion";
 
-export type TourStep = {
+export type PasoRecorrido = {
     id: string;
     target?: string;
     title: string;
     body: string;
-    audience?: TourAudience[];
+    audience?: AudienciaRecorrido[];
 };
 
-export const TOUR_VERSION = "v1";
+export const VERSION_RECORRIDO = "v1";
 
-export const GUIDED_TOUR: TourStep[] = [
+export const RECORRIDO_GUIADO: PasoRecorrido[] = [
     {
         id: "bienvenida",
         title: "Te damos la bienvenida al Panel institucional",

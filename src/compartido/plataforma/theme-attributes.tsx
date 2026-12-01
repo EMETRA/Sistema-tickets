@@ -1,6 +1,6 @@
 "use client";
 import { useLayoutEffect } from "react";
-import { applyStoredPreferences } from "./theme";
+import { fn_aplicarPreferenciasAlmacenadas } from "./theme";
 
 /**
  * React 19 reaplica los atributos de <html> al hidratar y puede quitar los que
@@ -8,13 +8,13 @@ import { applyStoredPreferences } from "./theme";
  * restituye antes del primer pintado y luego habilita las transiciones, para
  * que el modo oscuro o la letra grande no «destellen» al cargar.
  */
-export function ThemeAttributes() {
+export function AtributosTema() {
     useLayoutEffect(() => {
-        applyStoredPreferences();
-        const frame = requestAnimationFrame(() => {
+        fn_aplicarPreferenciasAlmacenadas();
+        const v_marco = requestAnimationFrame(() => {
             document.documentElement.dataset.ready = "true";
         });
-        return () => cancelAnimationFrame(frame);
+        return () => cancelAnimationFrame(v_marco);
     }, []);
     return null;
 }

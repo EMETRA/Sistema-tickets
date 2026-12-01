@@ -19,13 +19,13 @@ export const SIN_PERMISOS: PermisosNoticiasUI = {
  * Traduce los códigos de `usuario.permisos` a lo que la UI muestra u oculta.
  * null = no se pudo consultar; nunca se presume autorización.
  */
-export function permisosParaUI(permisos: readonly string[] | null): PermisosNoticiasUI {
+export function fn_obtenerPermisosParaUI(permisos: readonly string[] | null): PermisosNoticiasUI {
     if (!permisos) return SIN_PERMISOS;
-    const tiene = (codigo: string) => permisos.includes(codigo);
-    const puedeEditar = tiene("VIVI_NOTICIAS_EDITAR");
+    const fn_tiene = (codigo: string) => permisos.includes(codigo);
+    const v_puedeEditar = fn_tiene("VIVI_NOTICIAS_EDITAR");
     return {
-        puedeLeer: tiene("VIVI_NOTICIAS_LEER"),
-        puedeEditar,
-        puedePublicar: puedeEditar && tiene("VIVI_NOTICIAS_PUBLICAR"),
+        puedeLeer: fn_tiene("VIVI_NOTICIAS_LEER"),
+        puedeEditar: v_puedeEditar,
+        puedePublicar: v_puedeEditar && fn_tiene("VIVI_NOTICIAS_PUBLICAR"),
     };
 }

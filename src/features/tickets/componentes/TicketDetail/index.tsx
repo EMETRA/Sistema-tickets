@@ -1,2 +1,2 @@
-export { default as TicketDetail } from "./TicketDetail";
-export type { TicketDetailProps } from "./types";
+export { default as DetalleTicket } from "./TicketDetail";
+export type { PropsDetalleTicket } from "./types";

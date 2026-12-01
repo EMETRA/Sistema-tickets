@@ -1,28 +1,28 @@
 import { getOperationAST, Kind, parse } from "graphql";
 
-export type AdministrativeChange = {
+export type CambioAdministrativo = {
     label: string;
     detail?: string;
     onReview?: () => Promise<void>;
     onConfirm?: () => Promise<void>;
 };
-type Handler = (change: AdministrativeChange) => Promise<boolean>;
-let handler: Handler | undefined;
+type Manejador = (change: CambioAdministrativo) => Promise<boolean>;
+let fn_obtenerManejador: Manejador | undefined;
 
-export class AdministrativeChangeCancelled extends Error {
+export class CambioAdministrativoCancelado extends Error {
     constructor() {
         super("Operación cancelada. No se aplicaron cambios.");
         this.name = "AdministrativeChangeCancelled";
     }
 }
-export function registerAdministrativeConfirmation(next: Handler) {
-    handler = next;
+export function fn_registrarConfirmacionAdministrativa(next: Manejador) {
+    fn_obtenerManejador = next;
     return () => {
-        if (handler === next) handler = undefined;
+        if (fn_obtenerManejador === next) fn_obtenerManejador = undefined;
     };
 }
 
-const labels: Record<string, string> = {
+const ETIQUETAS: Record<string, string> = {
     createTicket: "Crear un ticket",
     updateTicket: "Actualizar un ticket",
     deleteTicket: "Eliminar un ticket",
@@ -40,47 +40,51 @@ const labels: Record<string, string> = {
     sendTicketMessage: "Enviar un comentario al ticket",
 };
 
-export function describeGraphqlChange(
+export function fn_describirCambioGraphql(
     query: string,
     variables?: Record<string, unknown>,
-): AdministrativeChange | null {
-    const operation = getOperationAST(parse(query));
-    if (operation?.operation !== "mutation") return null;
-    const field = operation.selectionSet.selections.find(
+): CambioAdministrativo | null {
+    const v_operacion = getOperationAST(parse(query));
+    if (v_operacion?.operation !== "mutation") return null;
+    const v_campo = v_operacion.selectionSet.selections.find(
         (selection) =>
             selection.kind === Kind.FIELD &&
             !["login", "logout", "refreshToken", "refresh"].includes(selection.name.value),
     );
-    const name = field?.kind === Kind.FIELD ? field.name.value : "";
-    if (!name) return null;
-    const input = variables?.input as Record<string, unknown> | undefined;
-    const description = input?.titulo ?? input?.nombre;
+    const v_nombre = v_campo?.kind === Kind.FIELD ? v_campo.name.value : "";
+    if (!v_nombre) return null;
+    const v_entrada = variables?.input as Record<string, unknown> | undefined;
+    const v_descripcion = v_entrada?.titulo ?? v_entrada?.nombre;
     return {
         label:
-            name === "updateTicket" && input?.estadoId === 4
+            v_nombre === "updateTicket" && v_entrada?.estadoId === 4
                 ? "Cancelar un ticket conservando su historial"
-                : labels[name] || "Aplicar cambios en la aplicación",
-        detail: typeof description === "string" ? description.trim().slice(0, 160) : undefined,
+                : ETIQUETAS[v_nombre] || "Aplicar cambios en la aplicación",
+        detail: typeof v_descripcion === "string" ? v_descripcion.trim().slice(0, 160) : undefined,
     };
 }
 
 /** A UX control, not authorization: the API still validates identity and permissions. */
-export async function confirmAdministrativeChange(change: AdministrativeChange | null, required = false) {
+export async function fn_confirmarCambioAdministrativo(
+    change: CambioAdministrativo | null,
+    required = false,
+) {
     if (!change || typeof window === "undefined") return;
-    const { useAuthStore } = await import("@/compartido/estado/useAuthStore");
-    const session = useAuthStore.getState();
-    if ((!required && session.getRole() !== "ADMINISTRADOR") || !session.token) return;
-    const token = session.token;
-    if (!handler) throw new AdministrativeChangeCancelled();
-    const confirmed = await handler(change);
-    if (!confirmed || useAuthStore.getState().token !== token) throw new AdministrativeChangeCancelled();
+    const { useAlmacenAutenticacion } = await import("@/compartido/estado/useAuthStore");
+    const v_sesion = useAlmacenAutenticacion.getState();
+    if ((!required && v_sesion.getRole() !== "ADMINISTRADOR") || !v_sesion.token) return;
+    const v_token = v_sesion.token;
+    if (!fn_obtenerManejador) throw new CambioAdministrativoCancelado();
+    const v_estaConfirmado = await fn_obtenerManejador(change);
+    if (!v_estaConfirmado || useAlmacenAutenticacion.getState().token !== v_token)
+        throw new CambioAdministrativoCancelado();
 }
 
-export function describeRestChange(url: string, options?: RequestInit): AdministrativeChange | null {
-    const method = (options?.method || "GET").toUpperCase();
-    if (["GET", "HEAD", "OPTIONS"].includes(method)) return null;
+export function fn_describirCambioRest(url: string, options?: RequestInit): CambioAdministrativo | null {
+    const v_metodo = (options?.method || "GET").toUpperCase();
+    if (["GET", "HEAD", "OPTIONS"].includes(v_metodo)) return null;
     // MOD06 recibe los filtros de esta consulta de permisos en el cuerpo POST.
-    if (url === "/api/MOD06/permisos" && method === "POST") return null;
+    if (url === "/api/MOD06/permisos" && v_metodo === "POST") return null;
     // Session operations and staging media are outside the final business action.
     if (
         /^\/api\/(?:auth(?:\/|$)|login(?:\/|$)|logout(?:\/|$)|refresh(?:\/|$))/.test(url) ||
@@ -88,14 +92,16 @@ export function describeRestChange(url: string, options?: RequestInit): Administ
     )
         return null;
     if (url === "/api/graphql" && typeof options?.body === "string") {
-        const body = JSON.parse(options.body) as {
+        const v_cuerpo = JSON.parse(options.body) as {
             query: string;
             variables?: Record<string, unknown>;
         };
-        return describeGraphqlChange(body.query, body.variables);
+        return fn_describirCambioGraphql(v_cuerpo.query, v_cuerpo.variables);
     }
     return {
         label:
-            method === "DELETE" ? "Eliminar o cancelar un registro" : "Guardar los cambios de la aplicación",
+            v_metodo === "DELETE"
+                ? "Eliminar o cancelar un registro"
+                : "Guardar los cambios de la aplicación",
     };
 }

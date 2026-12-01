@@ -1,44 +1,44 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { graphqlRequestClient } from '@/compartido/api/graphql/client';
-import { CREATE_TICKET_MUTATION } from '@/features/tickets/servicios/graphql/createTicket';
+import { fn_obtenerClienteSolicitudGraphql } from '@/compartido/api/graphql/client';
+import { MUTACION_CREAR_TICKET } from '@/features/tickets/servicios/graphql/createTicket';
 import {
-    type CreateTicketInput,
-    type CreateTicketResponse,
+    type EntradaCrearTicket,
+    type RespuestaCrearTicket,
 } from '@/features/tickets/servicios/graphql/types';
 
-export function useCreateTicket() {
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<Error | null>(null);
-    const [uploadProgress, setUploadProgress] = useState(0);
+export function useCrearTicket() {
+    const [v_estaCargando, fn_asignarEstaCargando] = useState(false);
+    const [v_error, fn_asignarError] = useState<Error | null>(null);
+    const [v_progresoSubida, fn_asignarProgresoSubida] = useState(0);
 
-    const createTicket = useCallback(
-        async (input: CreateTicketInput, files?: File[]) => {
-            setLoading(true);
-            setError(null);
-            setUploadProgress(0);
+    const fn_crearTicket = useCallback(
+        async (input: EntradaCrearTicket, files?: File[]) => {
+            fn_asignarEstaCargando(true);
+            fn_asignarError(null);
+            fn_asignarProgresoSubida(0);
 
             try {
-                const result = await graphqlRequestClient<CreateTicketResponse>(
-                    CREATE_TICKET_MUTATION,
+                const v_resultado = await fn_obtenerClienteSolicitudGraphql<RespuestaCrearTicket>(
+                    MUTACION_CREAR_TICKET,
                     {
                         variables: { input },
                         files: files ?? [],
-                        onProgress: (percent) => setUploadProgress(percent),
+                        onProgress: (percent) => fn_asignarProgresoSubida(percent),
                     }
                 );
-                setLoading(false);
-                return result.createTicket;
+                fn_asignarEstaCargando(false);
+                return v_resultado.createTicket;
             } catch (err) {
-                const error = err instanceof Error ? err : new Error(String(err));
-                setError(error);
-                setLoading(false);
-                throw error;
+                const v_error = err instanceof Error ? err : new Error(String(err));
+                fn_asignarError(v_error);
+                fn_asignarEstaCargando(false);
+                throw v_error;
             }
         },
         []
     );
 
-    return { createTicket, loading, error, uploadProgress };
+    return { createTicket: fn_crearTicket, loading: v_estaCargando, error: v_error, uploadProgress: v_progresoSubida };
 }

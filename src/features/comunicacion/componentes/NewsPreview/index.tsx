@@ -1,2 +1,2 @@
-export { default as NewsPreview } from "./NewsPreview";
-export type { NewsPreviewProps } from "./types";
+export { default as VistaPreviaNoticias } from "./NewsPreview";
+export type { PropsVistaPreviaNoticias } from "./types";

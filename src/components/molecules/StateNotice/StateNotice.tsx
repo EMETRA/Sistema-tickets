@@ -1,11 +1,11 @@
 "use client";
 import type { ReactNode } from "react";
-import { useCreateTicketDialog } from "@/compartido/estado/useCreateTicketDialog";
+import { useDialogoCrearTicket } from "@/compartido/estado/useCreateTicketDialog";
 import styles from "./StateNotice.module.scss";
 
-export type NoticeTone = "error" | "warning" | "info" | "success" | "forbidden" | "empty";
+export type TonoAviso = "error" | "warning" | "info" | "success" | "forbidden" | "empty";
 
-const GLYPH: Record<NoticeTone, string> = {
+const GLIFO: Record<TonoAviso, string> = {
     error: "M12 8v5m0 3h.01M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z",
     warning:
         "M12 8v5m0 3h.01M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z",
@@ -19,7 +19,7 @@ const GLYPH: Record<NoticeTone, string> = {
  * Aviso de estado común (error, sin acceso, vacío, éxito). Explica qué pasó,
  * qué puede hacer la persona y, si persiste, cómo pedir ayuda a Informática.
  */
-export function StateNotice({
+export function AvisoEstado({
     tone = "info",
     title,
     description,
@@ -29,7 +29,7 @@ export function StateNotice({
     helpTopic,
     compact = false,
 }: {
-    tone?: NoticeTone;
+    tone?: TonoAviso;
     title: string;
     description?: ReactNode;
     children?: ReactNode;
@@ -40,14 +40,14 @@ export function StateNotice({
     helpTopic?: string;
     compact?: boolean;
 }) {
-    const showCreate = useCreateTicketDialog((s) => s.show);
-    const alert = tone === "error" || tone === "forbidden" || tone === "warning";
+    const fn_mostrarCreacion = useDialogoCrearTicket((s) => s.show);
+    const v_esAlerta = tone === "error" || tone === "forbidden" || tone === "warning";
     return (
         <section
             className={styles.notice}
             data-tone={tone}
             data-compact={compact || undefined}
-            role={alert ? "alert" : "status"}
+            role={v_esAlerta ? "alert" : "status"}
         >
             <span className={styles.icon} aria-hidden="true">
                 <svg
@@ -60,7 +60,7 @@ export function StateNotice({
                     strokeLinecap="round"
                     strokeLinejoin="round"
                 >
-                    <path d={GLYPH[tone]} />
+                    <path d={GLIFO[tone]} />
                 </svg>
             </span>
             <div className={styles.body}>
@@ -73,7 +73,7 @@ export function StateNotice({
                         {helpTopic && (
                             <>
                                 ¿Sigue sin funcionar?{" "}
-                                <button type="button" onClick={showCreate}>
+                                <button type="button" onClick={fn_mostrarCreacion}>
                                     Avísale a Informática
                                 </button>
                                 {reference ? " · " : ""}
@@ -90,4 +90,4 @@ export function StateNotice({
         </section>
     );
 }
-export default StateNotice;
+export default AvisoEstado;

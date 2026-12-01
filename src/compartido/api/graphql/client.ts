@@ -1,13 +1,17 @@
-import { graphqlProof, legacyProof, completeLegacy } from "@/compartido/plataforma/legacy-proof";
-import { getPlatformRuntime } from "@/compartido/plataforma/runtime";
-import { GraphQLClient } from "graphql-request";
-import { ErrorHandler } from "./errors";
-import { GRAPHQL_TIMEOUT_MS, getGraphqlEndpoint } from "@/compartido/api/config/env";
 import {
-    confirmAdministrativeChange,
-    describeGraphqlChange,
-    describeRestChange,
-    AdministrativeChangeCancelled,
+    fn_obtenerPruebaGraphql,
+    fn_obtenerPruebaHeredada,
+    fn_completarHeredado,
+} from "@/compartido/plataforma/legacy-proof";
+import { fn_obtenerEntornoPlataforma } from "@/compartido/plataforma/runtime";
+import { GraphQLClient } from "graphql-request";
+import { ManejadorError } from "./errors";
+import { LIMITE_TIEMPO_GRAPHQL_MS, fn_obtenerEndpointGraphql } from "@/compartido/api/config/env";
+import {
+    fn_confirmarCambioAdministrativo,
+    fn_describirCambioGraphql,
+    fn_describirCambioRest,
+    CambioAdministrativoCancelado,
 } from "@/compartido/api/administrative-confirmation";
 
 /**
@@ -15,48 +19,48 @@ import {
  * limpia estado y redirige a login. No hace nada si aún no hay token
  * (p.ej. fallo de login).
  */
-function handleClientAuthFailure() {
+function fn_manejarFalloAutenticacionCliente() {
     if (typeof window === "undefined") return;
 
-    void import("@/compartido/estado/useAuthStore").then(({ useAuthStore }) => {
-        const { token, logout } = useAuthStore.getState();
-        if (token) logout();
+    void import("@/compartido/estado/useAuthStore").then(({ useAlmacenAutenticacion: useAuthStore }) => {
+        const { token: v_token, logout: fn_cerrarSesion } = useAuthStore.getState();
+        if (v_token) fn_cerrarSesion();
     });
 }
 
 /**
  * Crear cliente GraphQL configurado
  */
-function createGraphQLClient(): GraphQLClient {
-    const graphqlEndpoint = getGraphqlEndpoint();
+function fn_crearClienteGraphql(): GraphQLClient {
+    const v_endpointGraphql = fn_obtenerEndpointGraphql();
 
-    const client = new GraphQLClient(graphqlEndpoint, {
+    const v_cliente = new GraphQLClient(v_endpointGraphql, {
         headers: {
             "Content-Type": "application/json",
         },
     });
 
-    return client;
+    return v_cliente;
 }
 
 // Instancia única del cliente
-let graphqlClient: GraphQLClient | null = null;
+let v_clienteGraphql: GraphQLClient | null = null;
 
 /**
  * Obtener instancia del cliente GraphQL
  */
-export function getGraphQLClient(): GraphQLClient {
-    if (!graphqlClient) {
-        graphqlClient = createGraphQLClient();
+export function fn_obtenerClienteGraphql(): GraphQLClient {
+    if (!v_clienteGraphql) {
+        v_clienteGraphql = fn_crearClienteGraphql();
     }
 
-    return graphqlClient;
+    return v_clienteGraphql;
 }
 
 /**
  * Error de GraphQL tal como lo devuelve el servidor (`errors[]` de la respuesta).
  */
-export interface GraphQLResponseError {
+export interface ErrorRespuestaGraphql {
     message: string;
     extensions?: Record<string, unknown>;
 }
@@ -67,11 +71,11 @@ export interface GraphQLResponseError {
  * `graphQLErrors`, para que un módulo pueda leer su código (p. ej. COM-03 lee
  * `extensions.originalError`). Quien no lo usa no nota ningún cambio.
  */
-export type GraphQLClientError = Error & {
-    graphQLErrors: GraphQLResponseError[];
+export type ErrorClienteGraphql = Error & {
+    graphQLErrors: ErrorRespuestaGraphql[];
 };
 
-function toGraphQLClientError(errors: GraphQLResponseError[]): GraphQLClientError {
+function fn_aErrorClienteGraphql(errors: ErrorRespuestaGraphql[]): ErrorClienteGraphql {
     return Object.assign(new Error(errors[0]?.message), {
         graphQLErrors: errors,
     });
@@ -80,7 +84,7 @@ function toGraphQLClientError(errors: GraphQLResponseError[]): GraphQLClientErro
 /**
  * Interfaz de opciones para graphqlRequest
  */
-export interface GraphQLRequestOptions {
+export interface OpcionesSolicitudGraphql {
     variables?: Record<string, unknown>;
     files?: File[];
     fileMap?: Record<string, string[]>;
@@ -107,49 +111,49 @@ export interface GraphQLRequestOptions {
  * }
  * ```
  */
-export async function graphqlRequest<TData = Record<string, unknown>>(
+export async function fn_solicitarGraphql<TData = Record<string, unknown>>(
     query: string,
-    options?: GraphQLRequestOptions,
+    options?: OpcionesSolicitudGraphql,
 ): Promise<TData> {
     try {
-        const graphqlEndpoint = getGraphqlEndpoint();
+        const v_endpointGraphql = fn_obtenerEndpointGraphql();
 
         // Obtener token del header Authorization (en Route Handler)
         // Import dinámico para evitar marcar el módulo como Server Component
-        const { headers } = await import("next/headers");
-        const headersList = await headers();
-        const authorization = headersList.get("Authorization");
+        const { headers: fn_obtenerEncabezados } = await import("next/headers");
+        const v_listaEncabezados = await fn_obtenerEncabezados();
+        const v_autorizacion = v_listaEncabezados.get("Authorization");
 
         // Crear instancia nueva del cliente con headers específicos
-        const client = new GraphQLClient(graphqlEndpoint, {
+        const v_cliente = new GraphQLClient(v_endpointGraphql, {
             headers: {
                 "Content-Type": "application/json",
-                ...(authorization && { Authorization: authorization }),
+                ...(v_autorizacion && { Authorization: v_autorizacion }),
                 ...Object.fromEntries(
                     ["x-ticket-request-id", "x-ticket-confirmation"]
-                        .map((name) => [name, headersList.get(name)])
+                        .map((name) => [name, v_listaEncabezados.get(name)])
                         .filter(([, value]) => value),
                 ),
             },
         });
 
         // Realizar request con timeout
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), GRAPHQL_TIMEOUT_MS);
+        const v_controlador = new AbortController();
+        const v_idLimiteTiempo = setTimeout(() => v_controlador.abort(), LIMITE_TIEMPO_GRAPHQL_MS);
 
         try {
-            const data = await client.request<TData>({
+            const v_datos = await v_cliente.request<TData>({
                 document: query,
                 variables: options?.variables ?? {},
-                signal: controller.signal,
+                signal: v_controlador.signal,
             });
-            return data;
+            return v_datos;
         } finally {
-            clearTimeout(timeoutId);
+            clearTimeout(v_idLimiteTiempo);
         }
     } catch (error: unknown) {
         // Loguear error
-        ErrorHandler.log(error, "graphqlRequest");
+        ManejadorError.log(error, "graphqlRequest");
         throw error;
     }
 }
@@ -172,132 +176,136 @@ export async function graphqlRequest<TData = Record<string, unknown>>(
  * ```
  */
 
-export async function graphqlRequestClient<TData extends Record<string, unknown> = Record<string, unknown>>(
-    query: string,
-    options?: GraphQLRequestOptions,
-): Promise<TData> {
+export async function fn_obtenerClienteSolicitudGraphql<
+    TData extends Record<string, unknown> = Record<string, unknown>,
+>(query: string, options?: OpcionesSolicitudGraphql): Promise<TData> {
     try {
-        const graphqlEndpoint = "/api/graphql";
-        const { useAuthStore } = await import("@/compartido/estado/useAuthStore");
-        const token = useAuthStore.getState().token;
+        const v_endpointGraphql = "/api/graphql";
+        const { useAlmacenAutenticacion } = await import("@/compartido/estado/useAuthStore");
+        const v_token = useAlmacenAutenticacion.getState().token;
 
-        const files = options?.files ?? [];
-        const variables = options?.variables ?? {};
+        const v_archivos = options?.files ?? [];
+        const v_variables = options?.variables ?? {};
 
-        const change = describeGraphqlChange(query, variables);
-        const proofHeaders = await graphqlProof(query, variables, change?.label || "Aplicar cambios");
-        if (!getPlatformRuntime()) await confirmAdministrativeChange(change);
+        const v_cambio = fn_describirCambioGraphql(query, v_variables);
+        const v_encabezadosPrueba = await fn_obtenerPruebaGraphql(
+            query,
+            v_variables,
+            v_cambio?.label || "Aplicar cambios",
+        );
+        if (!fn_obtenerEntornoPlataforma()) await fn_confirmarCambioAdministrativo(v_cambio);
 
-        if (files.length > 0) {
+        if (v_archivos.length > 0) {
             // Use XHR for real upload progress
             return new Promise((resolve, reject) => {
-                const map: Record<string, string[]> = options?.fileMap ?? {};
+                const v_mapa: Record<string, string[]> = options?.fileMap ?? {};
 
                 if (!options?.fileMap) {
-                    files.forEach((_, i) => {
-                        map[String(i)] = [`variables.files.${i}`];
+                    v_archivos.forEach((_, i) => {
+                        v_mapa[String(i)] = [`variables.files.${i}`];
                     });
                 }
-                const formData = new FormData();
-                formData.append(
+                const v_datosFormulario = new FormData();
+                v_datosFormulario.append(
                     "operations",
                     JSON.stringify({
                         query,
                         variables: options?.fileMap
-                            ? { ...variables } // variables already has null placeholders
-                            : { ...variables, files: files.map(() => null) },
+                            ? { ...v_variables } // variables already has null placeholders
+                            : { ...v_variables, files: v_archivos.map(() => null) },
                     }),
                 );
-                formData.append("map", JSON.stringify(map));
-                files.forEach((file, i) => {
-                    formData.append(String(i), file);
+                v_datosFormulario.append("map", JSON.stringify(v_mapa));
+                v_archivos.forEach((file, i) => {
+                    v_datosFormulario.append(String(i), file);
                 });
 
-                const xhr = new XMLHttpRequest();
-                xhr.open("POST", graphqlEndpoint);
+                const v_xhr = new XMLHttpRequest();
+                v_xhr.open("POST", v_endpointGraphql);
 
-                if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-                xhr.setRequestHeader("apollo-require-preflight", "true");
-                for (const [name, value] of Object.entries(proofHeaders)) xhr.setRequestHeader(name, value);
+                if (v_token) v_xhr.setRequestHeader("Authorization", `Bearer ${v_token}`);
+                v_xhr.setRequestHeader("apollo-require-preflight", "true");
+                for (const [name, value] of Object.entries(v_encabezadosPrueba))
+                    v_xhr.setRequestHeader(name, value);
 
-                xhr.upload.onprogress = (event) => {
+                v_xhr.upload.onprogress = (event) => {
                     if (event.lengthComputable) {
-                        const percent = Math.round((event.loaded / event.total) * 100);
-                        options?.onProgress?.(percent);
+                        const v_porcentaje = Math.round((event.loaded / event.total) * 100);
+                        options?.onProgress?.(v_porcentaje);
                     }
                 };
 
-                xhr.onload = () => {
+                v_xhr.onload = () => {
                     try {
-                        if (xhr.status === 401) {
-                            handleClientAuthFailure();
+                        if (v_xhr.status === 401) {
+                            fn_manejarFalloAutenticacionCliente();
                             reject(new Error("Unauthorized"));
                             return;
                         }
-                        const json = JSON.parse(xhr.responseText);
-                        if (json.errors) {
-                            const code = json.errors[0]?.extensions?.code;
-                            if (code === "UNAUTHENTICATED") {
-                                handleClientAuthFailure();
+                        const v_json = JSON.parse(v_xhr.responseText);
+                        if (v_json.errors) {
+                            const v_codigo = v_json.errors[0]?.extensions?.code;
+                            if (v_codigo === "UNAUTHENTICATED") {
+                                fn_manejarFalloAutenticacionCliente();
                             }
-                            reject(toGraphQLClientError(json.errors));
+                            reject(fn_aErrorClienteGraphql(v_json.errors));
                         } else {
-                            completeLegacy(proofHeaders);
-                            resolve(json.data as TData);
+                            fn_completarHeredado(v_encabezadosPrueba);
+                            resolve(v_json.data as TData);
                         }
                     } catch {
                         reject(new Error("Failed to parse response"));
                     }
                 };
 
-                xhr.onerror = () => reject(new Error("Network error"));
-                xhr.ontimeout = () => reject(new Error("Request timeout"));
-                xhr.timeout = GRAPHQL_TIMEOUT_MS;
+                v_xhr.onerror = () => reject(new Error("Network error"));
+                v_xhr.ontimeout = () => reject(new Error("Request timeout"));
+                v_xhr.timeout = LIMITE_TIEMPO_GRAPHQL_MS;
 
-                xhr.send(formData);
+                v_xhr.send(v_datosFormulario);
             });
         }
 
         // Regular fetch for non-file requests
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), GRAPHQL_TIMEOUT_MS);
+        const v_controlador = new AbortController();
+        const v_idLimiteTiempo = setTimeout(() => v_controlador.abort(), LIMITE_TIEMPO_GRAPHQL_MS);
 
-        let response: Response;
+        let v_respuesta: Response;
         try {
-            response = await fetch(graphqlEndpoint, {
+            v_respuesta = await fetch(v_endpointGraphql, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    ...(token && { Authorization: `Bearer ${token}` }),
-                    ...proofHeaders,
+                    ...(v_token && { Authorization: `Bearer ${v_token}` }),
+                    ...v_encabezadosPrueba,
                 },
-                body: JSON.stringify({ query, variables }),
-                signal: controller.signal,
+                body: JSON.stringify({ query, variables: v_variables }),
+                signal: v_controlador.signal,
             });
         } finally {
-            clearTimeout(timeoutId);
+            clearTimeout(v_idLimiteTiempo);
         }
 
-        if (response.status === 401) {
-            handleClientAuthFailure();
+        if (v_respuesta.status === 401) {
+            fn_manejarFalloAutenticacionCliente();
             throw new Error("Unauthorized");
         }
 
-        const json = await response.json();
+        const v_json = await v_respuesta.json();
 
-        if (json.errors) {
-            const code = json.errors[0]?.extensions?.code;
-            if (code === "UNAUTHENTICATED") {
-                handleClientAuthFailure();
+        if (v_json.errors) {
+            const v_codigo = v_json.errors[0]?.extensions?.code;
+            if (v_codigo === "UNAUTHENTICATED") {
+                fn_manejarFalloAutenticacionCliente();
             }
-            throw toGraphQLClientError(json.errors);
+            throw fn_aErrorClienteGraphql(v_json.errors);
         }
 
-        completeLegacy(proofHeaders);
-        return json.data as TData;
+        fn_completarHeredado(v_encabezadosPrueba);
+        return v_json.data as TData;
     } catch (error: unknown) {
-        if (!(error instanceof AdministrativeChangeCancelled))
-            ErrorHandler.log(error, "graphqlRequestClient");
+        if (!(error instanceof CambioAdministrativoCancelado))
+            ManejadorError.log(error, "graphqlRequestClient");
         throw error;
     }
 }
@@ -318,98 +326,102 @@ export async function graphqlRequestClient<TData extends Record<string, unknown>
  * const data = await apiFetch<{usuario: UsuarioPerfil}>('/api/usuario');
  * ```
  */
-export async function apiFetch<TData = Record<string, unknown>>(
+export async function fn_consultarApi<TData = Record<string, unknown>>(
     url: string,
     sentToken?: string,
     options?: RequestInit,
 ): Promise<TData> {
     try {
-        const timeoutMs = 30000; // Default timeout
+        const v_limiteTiempoMs = 30000; // Default timeout
 
         // Obtener token de Zustand
-        const { useAuthStore } = await import("@/compartido/estado/useAuthStore");
-        const token = sentToken || useAuthStore.getState().token;
+        const { useAlmacenAutenticacion } = await import("@/compartido/estado/useAuthStore");
+        const v_token = sentToken || useAlmacenAutenticacion.getState().token;
 
-        const restChange = describeRestChange(url, options);
-        let proofHeaders: Record<string, string> = {};
+        const v_cambioRest = fn_describirCambioRest(url, options);
+        let v_encabezadosPrueba: Record<string, string> = {};
         if (
-            restChange &&
-            getPlatformRuntime() &&
+            v_cambioRest &&
+            fn_obtenerEntornoPlataforma() &&
             url.startsWith("/api/JUZ01/") &&
             (options?.method || "GET").toUpperCase() === "POST"
         )
-            proofHeaders = await legacyProof(
+            v_encabezadosPrueba = await fn_obtenerPruebaHeredada(
                 "/legacy/vivi/juzgado/" + url.slice("/api/JUZ01/".length),
                 {},
-                restChange.label,
+                v_cambioRest.label,
             );
         else if (
-            restChange &&
-            getPlatformRuntime() &&
+            v_cambioRest &&
+            fn_obtenerEntornoPlataforma() &&
             url === "/api/graphql" &&
             typeof options?.body === "string"
         ) {
-            const request = JSON.parse(options.body);
-            proofHeaders = await graphqlProof(request.query, request.variables || {}, restChange.label);
-        } else await confirmAdministrativeChange(restChange);
+            const v_solicitud = JSON.parse(options.body);
+            v_encabezadosPrueba = await fn_obtenerPruebaGraphql(
+                v_solicitud.query,
+                v_solicitud.variables || {},
+                v_cambioRest.label,
+            );
+        } else await fn_confirmarCambioAdministrativo(v_cambioRest);
 
         // Preparar headers con token si está disponible
-        const headers = new Headers(options?.headers || {});
-        for (const [name, value] of Object.entries(proofHeaders)) headers.set(name, value);
+        const v_encabezados = new Headers(options?.headers || {});
+        for (const [name, value] of Object.entries(v_encabezadosPrueba)) v_encabezados.set(name, value);
 
-        if (token) {
-            headers.set("Authorization", `Bearer ${token}`);
+        if (v_token) {
+            v_encabezados.set("Authorization", `Bearer ${v_token}`);
         }
 
-        if (!headers.has("Content-Type") && options?.body && !(options.body instanceof FormData)) {
-            headers.set("Content-Type", "application/json");
+        if (!v_encabezados.has("Content-Type") && options?.body && !(options.body instanceof FormData)) {
+            v_encabezados.set("Content-Type", "application/json");
         }
 
         // Realizar request con timeout
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+        const v_controlador = new AbortController();
+        const v_idLimiteTiempo = setTimeout(() => v_controlador.abort(), v_limiteTiempoMs);
 
         try {
-            const response = await fetch(url, {
+            const v_respuesta = await fetch(url, {
                 ...options,
-                headers,
+                headers: v_encabezados,
                 credentials: "include", // Incluir cookies si existen
-                signal: controller.signal,
+                signal: v_controlador.signal,
             });
 
-            clearTimeout(timeoutId);
+            clearTimeout(v_idLimiteTiempo);
 
-            if (response.status === 401) {
-                handleClientAuthFailure();
+            if (v_respuesta.status === 401) {
+                fn_manejarFalloAutenticacionCliente();
                 throw new Error("HTTP error! status: 401");
             }
 
-            if (!response.ok) {
-                const body = (await response.json().catch(() => ({}))) as {
+            if (!v_respuesta.ok) {
+                const v_cuerpo = (await v_respuesta.json().catch(() => ({}))) as {
                     message?: string | string[];
                     error?: string;
                 };
-                const messages = Array.isArray(body.message)
-                    ? body.message
-                    : [body.message || body.error || `HTTP ${response.status}`];
-                throw Object.assign(new Error(messages.join(" ")), {
-                    statusCode: response.status,
-                    body,
+                const v_mensajes = Array.isArray(v_cuerpo.message)
+                    ? v_cuerpo.message
+                    : [v_cuerpo.message || v_cuerpo.error || `HTTP ${v_respuesta.status}`];
+                throw Object.assign(new Error(v_mensajes.join(" ")), {
+                    statusCode: v_respuesta.status,
+                    body: v_cuerpo,
                 });
             }
 
-            const data = (await response.json()) as TData;
-            completeLegacy(proofHeaders);
-            return data;
+            const v_datos = (await v_respuesta.json()) as TData;
+            fn_completarHeredado(v_encabezadosPrueba);
+            return v_datos;
         } catch (error) {
-            clearTimeout(timeoutId);
+            clearTimeout(v_idLimiteTiempo);
             throw error;
         }
     } catch (error: unknown) {
         // Loguear error
-        if (!(error instanceof AdministrativeChangeCancelled)) ErrorHandler.log(error, "apiFetch");
+        if (!(error instanceof CambioAdministrativoCancelado)) ManejadorError.log(error, "apiFetch");
         throw error;
     }
 }
 
-export default getGraphQLClient;
+export default fn_obtenerClienteGraphql;

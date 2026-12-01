@@ -3,68 +3,69 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { z } from "zod";
-import { FormField } from "@/components/molecules/FormField";
-import { Input } from "@/components/atoms/Input";
-import { Button } from "@/components/atoms/Button";
-import { displayDate } from "@/compartido/utilidades/displayDate";
-import { estadoCasoJuzgado } from "@/features/juzgado/servicios/graphql/juzgado-vista";
+import { CampoFormulario } from "@/components/molecules/FormField";
+import { Entrada } from "@/components/atoms/Input";
+import { Boton } from "@/components/atoms/Button";
+import { fn_obtenerFechaVisualizacion } from "@/compartido/utilidades/displayDate";
+import { fn_obtenerEstadoCasoJuzgado } from "@/features/juzgado/servicios/graphql/juzgado-vista";
 import {
-    buscarCasosJuzgado,
-    mensajeJuzgado,
+    fn_buscarCasosJuzgado,
+    fn_obtenerMensajeJuzgado,
     type CoincidenciaJuzgado,
 } from "@/features/juzgado/servicios/graphql/juzgado";
-import { JUZ01Schema } from "./JUZ01.schema";
+import { EsquemaJUZ01 } from "./JUZ01.schema";
 import styles from "./JUZ01.module.scss";
 
 export default function JUZ01() {
-    const router = useRouter(),
-        pathname = usePathname();
-    const [caseNumber, setCaseNumber] = useState("");
-    const [matches, setMatches] = useState<CoincidenciaJuzgado[]>([]);
-    const [fieldError, setFieldError] = useState<string | null>(null);
-    const [searchedCode, setSearchedCode] = useState("");
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
-    const enCurso = useRef(false);
-    const input = useRef<HTMLInputElement>(null);
-    const resultsTitle = useRef<HTMLHeadingElement>(null);
+    const v_enrutador = useRouter(),
+        v_ruta = usePathname();
+    const [v_numeroCaso, fn_asignarNumeroCaso] = useState("");
+    const [v_coincidencias, fn_asignarCoincidencias] = useState<CoincidenciaJuzgado[]>([]);
+    const [v_errorCampo, fn_asignarErrorCampo] = useState<string | null>(null);
+    const [v_codigoBuscado, fn_asignarCodigoBuscado] = useState("");
+    const [v_estaCargando, fn_asignarEstaCargando] = useState(false);
+    const [v_error, fn_asignarError] = useState("");
+    const v_enCurso = useRef(false);
+    const v_entrada = useRef<HTMLInputElement>(null);
+    const v_tituloResultados = useRef<HTMLHeadingElement>(null);
 
     useEffect(() => {
-        if (searchedCode) resultsTitle.current?.focus();
-    }, [searchedCode]);
+        if (v_codigoBuscado) v_tituloResultados.current?.focus();
+    }, [v_codigoBuscado]);
 
-    const changeCode = (value: string) => {
-        setCaseNumber(value);
-        setMatches([]);
-        setSearchedCode("");
-        setError("");
-        setFieldError(null);
+    const fn_cambiarCodigo = (value: string) => {
+        fn_asignarNumeroCaso(value);
+        fn_asignarCoincidencias([]);
+        fn_asignarCodigoBuscado("");
+        fn_asignarError("");
+        fn_asignarErrorCampo(null);
     };
-    const search = async () => {
-        if (enCurso.current) return;
-        const parsed = JUZ01Schema.safeParse({ caseNumber });
-        if (!parsed.success) {
-            setFieldError(
-                z.flattenError(parsed.error).fieldErrors.caseNumber?.[0] || "Revisa el código del caso",
+    const fn_buscar = async () => {
+        if (v_enCurso.current) return;
+        const v_interpretado = EsquemaJUZ01.safeParse({ caseNumber: v_numeroCaso });
+        if (!v_interpretado.success) {
+            fn_asignarErrorCampo(
+                z.flattenError(v_interpretado.error).fieldErrors.caseNumber?.[0] ||
+                    "Revisa el código del caso",
             );
-            input.current?.focus();
+            v_entrada.current?.focus();
             return;
         }
-        setFieldError(null);
-        setError("");
-        setMatches([]);
-        setSearchedCode("");
-        setCaseNumber(parsed.data.caseNumber);
-        setLoading(true);
-        enCurso.current = true;
+        fn_asignarErrorCampo(null);
+        fn_asignarError("");
+        fn_asignarCoincidencias([]);
+        fn_asignarCodigoBuscado("");
+        fn_asignarNumeroCaso(v_interpretado.data.caseNumber);
+        fn_asignarEstaCargando(true);
+        v_enCurso.current = true;
         try {
-            setMatches(await buscarCasosJuzgado(parsed.data.caseNumber));
-            setSearchedCode(parsed.data.caseNumber);
+            fn_asignarCoincidencias(await fn_buscarCasosJuzgado(v_interpretado.data.caseNumber));
+            fn_asignarCodigoBuscado(v_interpretado.data.caseNumber);
         } catch (e) {
-            setError(mensajeJuzgado(e, "busqueda"));
+            fn_asignarError(fn_obtenerMensajeJuzgado(e, "busqueda"));
         } finally {
-            setLoading(false);
-            enCurso.current = false;
+            fn_asignarEstaCargando(false);
+            v_enCurso.current = false;
         }
     };
 
@@ -75,9 +76,9 @@ export default function JUZ01() {
                 noValidate
                 onSubmit={(e) => {
                     e.preventDefault();
-                    void search();
+                    void fn_buscar();
                 }}
-                aria-busy={loading}
+                aria-busy={v_estaCargando}
             >
                 <header className={styles.searchHeading}>
                     <span className={styles.searchIcon} aria-hidden="true">
@@ -92,98 +93,98 @@ export default function JUZ01() {
                     </div>
                 </header>
                 <div className={styles.searchControls}>
-                    <FormField
+                    <CampoFormulario
                         label="Número de multa, placa o caso"
                         htmlFor="caseNumber"
                         required
                         className={styles.field}
                     >
-                        <Input
-                            ref={input}
+                        <Entrada
+                            ref={v_entrada}
                             id="caseNumber"
                             type="text"
-                            value={caseNumber}
+                            value={v_numeroCaso}
                             // Margen para espacios al pegar: el esquema los recorta y valida 36 caracteres.
                             maxLength={44}
                             autoComplete="off"
                             autoCapitalize="characters"
                             spellCheck={false}
-                            onChange={(e) => changeCode(e.target.value)}
+                            onChange={(e) => fn_cambiarCodigo(e.target.value)}
                             placeholder="V-40, P-123BCD o código de caso"
-                            state={loading ? "disabled" : fieldError ? "error" : "default"}
-                            aria-invalid={!!fieldError}
+                            state={v_estaCargando ? "disabled" : v_errorCampo ? "error" : "default"}
+                            aria-invalid={!!v_errorCampo}
                             aria-describedby={
-                                fieldError ? "codigoCasoAyuda codigoCasoError" : "codigoCasoAyuda"
+                                v_errorCampo ? "codigoCasoAyuda codigoCasoError" : "codigoCasoAyuda"
                             }
                             className={styles.codeInput}
                             required
                         />
-                    </FormField>
-                    <Button
+                    </CampoFormulario>
+                    <Boton
                         className={styles.searchButton}
                         type="submit"
-                        state={loading ? "loading" : "default"}
+                        state={v_estaCargando ? "loading" : "default"}
                         loadingText="Buscando…"
                     >
                         Consultar caso
-                    </Button>
-                    {!!caseNumber && (
-                        <Button
+                    </Boton>
+                    {!!v_numeroCaso && (
+                        <Boton
                             className={styles.clearButton}
                             type="button"
                             variant="outlined"
-                            state={loading ? "disabled" : "default"}
+                            state={v_estaCargando ? "disabled" : "default"}
                             onClick={() => {
-                                changeCode("");
-                                input.current?.focus();
+                                fn_cambiarCodigo("");
+                                v_entrada.current?.focus();
                             }}
                         >
                             Limpiar
-                        </Button>
+                        </Boton>
                     )}
                 </div>
                 <p id="codigoCasoAyuda" className={styles.help}>
                     Puedes escribir el código completo o sus primeros tres caracteres.
                 </p>
-                {fieldError && (
+                {v_errorCampo && (
                     <p id="codigoCasoError" className={styles.fieldError} role="alert">
-                        {fieldError}
+                        {v_errorCampo}
                     </p>
                 )}
-                {error && (
+                {v_error && (
                     <div className={styles.error} role="alert">
                         <strong>No se pudo completar la búsqueda</strong>
-                        <p>{error}</p>
+                        <p>{v_error}</p>
                     </div>
                 )}
-                {loading && (
+                {v_estaCargando && (
                     <p role="status" className={styles.help}>
                         Buscando casos…
                     </p>
                 )}
             </form>
-            {!!searchedCode && (
+            {!!v_codigoBuscado && (
                 <section className={styles.results} aria-labelledby="casos-titulo">
                     <header className={styles.resultsHeader}>
                         <div>
                             <div className={styles.resultsTitle}>
-                                <h2 id="casos-titulo" tabIndex={-1} ref={resultsTitle}>
+                                <h2 id="casos-titulo" tabIndex={-1} ref={v_tituloResultados}>
                                     Resultados de la búsqueda
                                 </h2>
-                                <span className={styles.count}>{matches.length}</span>
+                                <span className={styles.count}>{v_coincidencias.length}</span>
                             </div>
                             <p role="status">
-                                {matches.length === 1
+                                {v_coincidencias.length === 1
                                     ? "1 caso encontrado"
-                                    : `${matches.length} casos encontrados`}{" "}
-                                para <code>{searchedCode}</code>
+                                    : `${v_coincidencias.length} casos encontrados`}{" "}
+                                para <code>{v_codigoBuscado}</code>
                             </p>
                         </div>
-                        {!!matches.length && (
+                        {!!v_coincidencias.length && (
                             <p className={styles.help}>Comprueba la placa antes de abrir el expediente.</p>
                         )}
                     </header>
-                    {!matches.length ? (
+                    {!v_coincidencias.length ? (
                         <div className={styles.empty}>
                             <h3>No encontramos coincidencias</h3>
                             <p>
@@ -209,7 +210,7 @@ export default function JUZ01() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {matches.map((item) => (
+                                {v_coincidencias.map((item) => (
                                     <tr key={item.codigoCaso}>
                                         <td data-label="Placa">
                                             <strong className={styles.plate}>
@@ -222,12 +223,12 @@ export default function JUZ01() {
                                             <code>
                                                 {item.codigoCaso
                                                     .toUpperCase()
-                                                    .startsWith(searchedCode.toUpperCase()) ? (
+                                                    .startsWith(v_codigoBuscado.toUpperCase()) ? (
                                                     <>
                                                         <mark>
-                                                            {item.codigoCaso.slice(0, searchedCode.length)}
+                                                            {item.codigoCaso.slice(0, v_codigoBuscado.length)}
                                                         </mark>
-                                                        {item.codigoCaso.slice(searchedCode.length)}
+                                                        {item.codigoCaso.slice(v_codigoBuscado.length)}
                                                     </>
                                                 ) : (
                                                     item.codigoCaso
@@ -237,24 +238,24 @@ export default function JUZ01() {
                                         <td data-label="Multa">{item.remision || "—"}</td>
                                         <td data-label="Estado">
                                             <span className={styles.status}>
-                                                {estadoCasoJuzgado(item.estado)}
+                                                {fn_obtenerEstadoCasoJuzgado(item.estado)}
                                             </span>
                                         </td>
                                         <td data-label="Registrado" className={styles.date}>
-                                            {displayDate(item.registradaEn)}
+                                            {fn_obtenerFechaVisualizacion(item.registradaEn)}
                                         </td>
                                         <td className={styles.open}>
-                                            <Button
+                                            <Boton
                                                 variant="outlined"
                                                 aria-label={`Abrir caso ${item.codigoCaso}`}
                                                 onClick={() =>
-                                                    router.push(
-                                                        `${pathname}/detail?caseNumber=${encodeURIComponent(item.codigoCaso)}`,
+                                                    v_enrutador.push(
+                                                        `${v_ruta}/detail?caseNumber=${encodeURIComponent(item.codigoCaso)}`,
                                                     )
                                                 }
                                             >
                                                 Ver caso <span aria-hidden="true">→</span>
-                                            </Button>
+                                            </Boton>
                                         </td>
                                     </tr>
                                 ))}

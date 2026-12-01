@@ -1,53 +1,60 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { scrollToTop } from "@/compartido/utilidades/scrollToTop";
-import { scrollToFirstError } from "@/compartido/utilidades/scrollToFirstError";
-import { createIdempotencyKey } from "@/compartido/utilidades/createIdempotencyKey";
-import { useGetCategoriasNoticia } from "@/features/comunicacion/hooks/useGetCategoriasNoticia";
-import { useGetEtiquetasNoticia } from "@/features/comunicacion/hooks/useGetEtiquetasNoticia";
-import { useGetNoticia } from "@/features/comunicacion/hooks/useGetNoticia";
+import { fn_desplazarArriba } from "@/compartido/utilidades/scrollToTop";
+import { fn_desplazarAPrimerError } from "@/compartido/utilidades/scrollToFirstError";
+import { fn_crearClaveIdempotencia } from "@/compartido/utilidades/createIdempotencyKey";
+import { useObtenerCategoriasNoticia } from "@/features/comunicacion/hooks/useGetCategoriasNoticia";
+import { useObtenerEtiquetasNoticia } from "@/features/comunicacion/hooks/useGetEtiquetasNoticia";
+import { useObtenerNoticia } from "@/features/comunicacion/hooks/useGetNoticia";
 import { useGuardarNoticia } from "@/features/comunicacion/hooks/useGuardarNoticia";
 import {
     AccionNoticia,
     type CategoriaNoticia,
     type EtiquetaNoticia,
-    type GuardarNoticiaCmsResult,
+    type DetalleResultadoGuardarNoticiaCms,
     type NoticiaDetalle,
 } from "@/features/comunicacion/servicios/graphql/COM03/types";
 import {
-    toNoticiaCmsError,
-    type NoticiaCmsError,
+    fn_aNoticiaCmsError,
+    type ErrorNoticiaCms,
 } from "@/features/comunicacion/servicios/graphql/COM03/noticiaCmsError";
-import { Button } from "@/components/atoms/Button";
-import { Text } from "@/components/atoms/Text";
-import { Title } from "@/components/atoms/Title";
-import { ModalContent } from "@/components/molecules/ModalContent";
-import { LoadingModal } from "@/components/molecules/LoadingModal";
-import { NewsForm, type NewsFormOptions } from "@/features/comunicacion/componentes/NewsForm";
-import { NewsPreview } from "@/features/comunicacion/componentes/NewsPreview";
-import { NewsResultCard } from "@/features/comunicacion/componentes/NewsResultCard";
-import { crearCacheRecursos, prepareGuardarNoticiaPayload } from "../utils/prepareGuardarNoticiaPayload";
-import { claveParaIntento, contenidoDelIntento, type IntentoGuardado } from "../utils/claveIdempotente";
+import { Boton } from "@/components/atoms/Button";
+import { Texto } from "@/components/atoms/Text";
+import { Titulo } from "@/components/atoms/Title";
+import { ContenidoModal } from "@/components/molecules/ModalContent";
+import { ModalCargando } from "@/components/molecules/LoadingModal";
 import {
-    PUBLICADA_NO_VISIBLE_SUCCESS,
-    SLUG_CONFLICT_MESSAGE,
-    errorReference,
-    getErrorTexts,
-    getFlowTexts,
+    FormularioNoticias,
+    type OpcionesFormularioNoticias,
+} from "@/features/comunicacion/componentes/NewsForm";
+import { VistaPreviaNoticias } from "@/features/comunicacion/componentes/NewsPreview";
+import { TarjetaResultadoNoticias } from "@/features/comunicacion/componentes/NewsResultCard";
+import { fn_crearCacheRecursos, fn_prepararCargaGuardarNoticia } from "../utils/prepareGuardarNoticiaPayload";
+import {
+    fn_obtenerClaveParaIntento,
+    fn_obtenerContenidoDelIntento,
+    type IntentoGuardado,
+} from "../utils/claveIdempotente";
+import {
+    EXITO_PUBLICADA_NO_VISIBLE,
+    MENSAJE_CONFLICTO_SLUG,
+    fn_obtenerReferenciaError,
+    fn_obtenerTextosError,
+    fn_obtenerTextosFlujo,
 } from "./flowTexts";
 import {
-    IDIOMA_OPTIONS,
-    NEWS_FORM_ACCEPT,
-    SIN_SUBCATEGORIA_OPTION,
-    TAG_CHIP_COLORS,
-    VISIBILIDAD_OPTIONS,
+    OPCIONES_IDIOMA,
+    TIPOS_ACEPTADOS_FORMULARIO_NOTICIAS,
+    OPCION_SIN_SUBCATEGORIA,
+    COLORES_CHIP_ETIQUETA,
+    OPCIONES_VISIBILIDAD,
 } from "../constants";
-import { useNewsForm } from "../hooks/useNewsForm";
+import { useFormularioNoticias } from "../hooks/useNewsForm";
 import styles from "./NewsFormView.module.scss";
-import NewsActivity from "@/features/comunicacion/componentes/NewsActivity/NewsActivity";
+import ActividadNoticias from "@/features/comunicacion/componentes/NewsActivity/NewsActivity";
 
-interface NewsFormViewProps {
+interface PropsVistaFormularioNoticias {
     /** null = crear; con valor = editar */
     noticiaId: string | null;
     onBack: () => void;
@@ -62,72 +69,83 @@ interface NewsFormViewProps {
  * Pantalla del formulario. Espera el detalle (en edición) y los catálogos antes de montar
  * el formulario, porque useNewsForm solo lee los valores iniciales al montarse.
  */
-export default function NewsFormView({ noticiaId, onBack, canPublish = true }: NewsFormViewProps) {
+export default function VistaFormularioNoticias({
+    noticiaId,
+    onBack,
+    canPublish = true,
+}: PropsVistaFormularioNoticias) {
     const {
-        data: noticia,
-        loading: loadingNoticia,
-        error: noticiaError,
-        refetch: retryNoticia,
-    } = useGetNoticia(noticiaId);
+        data: v_noticia,
+        loading: v_estaCargandoNoticia,
+        error: v_noticiaError,
+        refetch: fn_reintentarNoticia,
+    } = useObtenerNoticia(noticiaId);
     const {
-        data: categorias,
-        loading: loadingCategorias,
-        error: categoriasError,
-        refetch: retryCategorias,
-    } = useGetCategoriasNoticia();
+        data: v_categorias,
+        loading: v_estaCargandoCategorias,
+        error: v_categoriasError,
+        refetch: fn_reintentarCategorias,
+    } = useObtenerCategoriasNoticia();
     const {
-        data: etiquetas,
-        loading: loadingEtiquetas,
-        error: etiquetasError,
-        refetch: retryEtiquetas,
-    } = useGetEtiquetasNoticia();
+        data: v_etiquetas,
+        loading: v_estaCargandoEtiquetas,
+        error: v_etiquetasError,
+        refetch: fn_reintentarEtiquetas,
+    } = useObtenerEtiquetasNoticia();
 
-    const loading = loadingCategorias || loadingEtiquetas || (Boolean(noticiaId) && loadingNoticia);
-    const hasError = Boolean(categoriasError || etiquetasError || (noticiaId && (noticiaError || !noticia)));
+    const v_estaCargando =
+        v_estaCargandoCategorias || v_estaCargandoEtiquetas || (Boolean(noticiaId) && v_estaCargandoNoticia);
+    const v_tieneError = Boolean(
+        v_categoriasError || v_etiquetasError || (noticiaId && (v_noticiaError || !v_noticia)),
+    );
 
-    if (loading) {
+    if (v_estaCargando) {
         return (
-            <Text variant="caption" className={styles.status}>
+            <Texto variant="caption" className={styles.status}>
                 {noticiaId ? "Cargando noticia..." : "Cargando formulario..."}
-            </Text>
+            </Texto>
         );
     }
 
-    if (hasError) {
+    if (v_tieneError) {
         return (
             <div className={styles.statusBlock}>
-                <Text variant="caption" className={styles.error}>
+                <Texto variant="caption" className={styles.error}>
                     {noticiaId
                         ? "No fue posible cargar la noticia. Intenta nuevamente."
                         : "No fue posible cargar el formulario. Intenta nuevamente."}
-                </Text>
-                <Button
+                </Texto>
+                <Boton
                     onClick={() => {
-                        void Promise.all([retryNoticia(), retryCategorias(), retryEtiquetas()]);
+                        void Promise.all([
+                            fn_reintentarNoticia(),
+                            fn_reintentarCategorias(),
+                            fn_reintentarEtiquetas(),
+                        ]);
                     }}
                 >
                     Reintentar formulario
-                </Button>
-                <Button variant="outlined" rounded onClick={onBack}>
+                </Boton>
+                <Boton variant="outlined" rounded onClick={onBack}>
                     Ver listado de noticias
-                </Button>
+                </Boton>
             </div>
         );
     }
 
     return (
-        <NewsFormContent
-            key={noticia?.id ?? "nueva"}
-            initial={noticia}
-            categorias={categorias}
-            etiquetas={etiquetas}
+        <ContenidoFormularioNoticias
+            key={v_noticia?.id ?? "nueva"}
+            initial={v_noticia}
+            categorias={v_categorias}
+            etiquetas={v_etiquetas}
             onBack={onBack}
             canPublish={canPublish}
         />
     );
 }
 
-interface NewsFormContentProps {
+interface PropsContenidoFormularioNoticias {
     initial: NoticiaDetalle | null;
     categorias: CategoriaNoticia[];
     etiquetas: EtiquetaNoticia[];
@@ -135,231 +153,245 @@ interface NewsFormContentProps {
     canPublish: boolean;
 }
 
-function NewsFormContent({ initial, categorias, etiquetas, onBack, canPublish }: NewsFormContentProps) {
-    const form = useNewsForm(initial);
+function ContenidoFormularioNoticias({
+    initial,
+    categorias,
+    etiquetas,
+    onBack,
+    canPublish,
+}: PropsContenidoFormularioNoticias) {
+    const v_formulario = useFormularioNoticias(initial);
     // La vista previa es un modo de esta pantalla (no otra URL) para no perder el estado ni los archivos.
-    const [isPreview, setIsPreview] = useState(false);
-    const screenRef = useRef<HTMLDivElement>(null);
+    const [v_esVistaPrevia, fn_asignarEsVistaPrevia] = useState(false);
+    const v_refPantalla = useRef<HTMLDivElement>(null);
     // Cuenta los intentos con errores; cada cambio lleva al primer error ya pintado.
-    const [failedAttempts, setFailedAttempts] = useState(0);
+    const [v_intentosFallidos, fn_asignarIntentosFallidos] = useState(0);
 
     useEffect(() => {
-        if (failedAttempts === 0) return;
-        scrollToFirstError(screenRef.current);
-    }, [failedAttempts]);
-    const hasErrors = Object.keys(form.errors).length > 0;
-    const { categoriaId, subcategoriaId, etiquetaIds } = form.values;
+        if (v_intentosFallidos === 0) return;
+        fn_desplazarAPrimerError(v_refPantalla.current);
+    }, [v_intentosFallidos]);
+    const v_tieneErrores = Object.keys(v_formulario.errors).length > 0;
+    const {
+        categoriaId: v_categoriaId,
+        subcategoriaId: v_subcategoriaId,
+        etiquetaIds: v_etiquetaIds,
+    } = v_formulario.values;
 
-    const options: NewsFormOptions = useMemo(
+    const v_opciones: OpcionesFormularioNoticias = useMemo(
         () => ({
             // Árbol TB_CATEGORIA: raíces en Categoría, hijas de la elegida en Subcategoría.
             categorias: categorias
                 .filter((categoria) => categoria.categoriaPadreId === null)
                 .map((categoria) => ({ value: categoria.id, label: categoria.nombre })),
             subcategorias: [
-                SIN_SUBCATEGORIA_OPTION,
+                OPCION_SIN_SUBCATEGORIA,
                 ...categorias
-                    .filter((categoria) => categoriaId !== "" && categoria.categoriaPadreId === categoriaId)
+                    .filter(
+                        (categoria) => v_categoriaId !== "" && categoria.categoriaPadreId === v_categoriaId,
+                    )
                     .map((categoria) => ({
                         value: categoria.id,
                         label: categoria.nombre,
                     })),
             ],
-            idiomas: IDIOMA_OPTIONS,
-            visibilidades: VISIBILIDAD_OPTIONS,
+            idiomas: OPCIONES_IDIOMA,
+            visibilidades: OPCIONES_VISIBILIDAD,
             etiquetas: etiquetas.map((etiqueta) => ({
                 value: etiqueta.id,
                 label: etiqueta.nombre,
-                ...TAG_CHIP_COLORS,
+                ...COLORES_CHIP_ETIQUETA,
             })),
         }),
-        [categorias, etiquetas, categoriaId],
+        [categorias, etiquetas, v_categoriaId],
     );
 
     // Nombres para los chips de la vista previa
-    const categoryLabels = useMemo(
+    const v_etiquetasCategoria = useMemo(
         () =>
-            [categoriaId, subcategoriaId]
+            [v_categoriaId, v_subcategoriaId]
                 .filter(Boolean)
                 .map((id) => categorias.find((categoria) => categoria.id === id)?.nombre)
                 .filter((nombre): nombre is string => Boolean(nombre)),
-        [categorias, categoriaId, subcategoriaId],
+        [categorias, v_categoriaId, v_subcategoriaId],
     );
-    const tagLabels = useMemo(
+    const v_etiquetasEtiqueta = useMemo(
         () =>
-            etiquetaIds
+            v_etiquetaIds
                 .map((id) => etiquetas.find((etiqueta) => etiqueta.id === id)?.nombre)
                 .filter((nombre): nombre is string => Boolean(nombre)),
-        [etiquetas, etiquetaIds],
+        [etiquetas, v_etiquetaIds],
     );
 
     // Valida y, si hay errores, pide llevar al primero.
-    const validate = (mode: "publicar" | "borrador") => {
-        const isValid = form.validate(mode);
-        if (!isValid) setFailedAttempts((count) => count + 1);
-        return isValid;
+    const fn_validar = (mode: "publicar" | "borrador") => {
+        const v_esValido = v_formulario.validate(mode);
+        if (!v_esValido) fn_asignarIntentosFallidos((count) => count + 1);
+        return v_esValido;
     };
 
     // Flujo de guardado: confirmar → guardando → éxito / error
-    const { guardarNoticia } = useGuardarNoticia();
-    const [accion, setAccion] = useState<AccionNoticia | null>(null);
-    const [step, setStep] = useState<"idle" | "confirm" | "saving" | "success" | "error">("idle");
-    const texts = accion ? getFlowTexts(accion, form.values.fechaPublicacion, initial?.estado ?? null) : null;
+    const { guardarNoticia: fn_guardarNoticia } = useGuardarNoticia();
+    const [v_accion, fn_asignarAccion] = useState<AccionNoticia | null>(null);
+    const [v_paso, fn_asignarPaso] = useState<"idle" | "confirm" | "saving" | "success" | "error">("idle");
+    const v_textos = v_accion
+        ? fn_obtenerTextosFlujo(v_accion, v_formulario.values.fechaPublicacion, initial?.estado ?? null)
+        : null;
     // Último resultado o error de guardarNoticiaCms (README).
-    const [resultado, setResultado] = useState<GuardarNoticiaCmsResult | null>(null);
-    const [saveError, setSaveError] = useState<NoticiaCmsError | null>(null);
+    const [v_resultado, fn_asignarResultado] = useState<DetalleResultadoGuardarNoticiaCms | null>(null);
+    const [v_errorGuardado, fn_asignarErrorGuardado] = useState<ErrorNoticiaCms | null>(null);
 
     // Evita envíos repetidos:
     // - savingRef bloquea cualquier clic mientras hay un envío en curso (doble clic, Reintentar).
     // - La clave idempotente depende del contenido (claveParaIntento): si se reenvía lo mismo
     //   (reintento por red o timeout) va la misma clave y backend no duplica; si cambió cualquier
     //   dato, va una clave nueva (reusarla con otro contenido daría 409 IDEMPOTENCY_CONFLICT).
-    const savingRef = useRef(false);
-    const intentoRef = useRef<IntentoGuardado | null>(null);
-    const recursosRef = useRef(crearCacheRecursos());
+    const v_refGuardando = useRef(false);
+    const v_intentoRef = useRef<IntentoGuardado | null>(null);
+    const v_recursosRef = useRef(fn_crearCacheRecursos());
 
     // Mientras se envía, el navegador pide confirmación antes de refrescar o cerrar la pestaña.
     useEffect(() => {
-        if (step !== "saving") return;
-        const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+        if (v_paso !== "saving") return;
+        const fn_manejarDescargaPrevia = (event: BeforeUnloadEvent) => {
             event.preventDefault();
         };
-        window.addEventListener("beforeunload", handleBeforeUnload);
-        return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-    }, [step]);
+        window.addEventListener("beforeunload", fn_manejarDescargaPrevia);
+        return () => window.removeEventListener("beforeunload", fn_manejarDescargaPrevia);
+    }, [v_paso]);
 
-    const askConfirmation = (nextAccion: AccionNoticia) => {
-        setAccion(nextAccion);
-        setStep("confirm");
+    const fn_preguntarConfirmacion = (nextAccion: AccionNoticia) => {
+        fn_asignarAccion(nextAccion);
+        fn_asignarPaso("confirm");
     };
 
-    const save = async () => {
-        if (!accion || savingRef.current) return;
-        savingRef.current = true;
-        setStep("saving");
-        let succeeded = false;
-        let cmsError: NoticiaCmsError | null = null;
+    const fn_guardar = async () => {
+        if (!v_accion || v_refGuardando.current) return;
+        v_refGuardando.current = true;
+        fn_asignarPaso("saving");
+        let v_estaExitoso = false;
+        let v_errorCms: ErrorNoticiaCms | null = null;
         try {
-            const { variables } = await prepareGuardarNoticiaPayload(
-                form.values,
+            const { variables: v_variables } = await fn_prepararCargaGuardarNoticia(
+                v_formulario.values,
                 initial,
-                accion,
-                recursosRef.current,
+                v_accion,
+                v_recursosRef.current,
             );
-            const intento = claveParaIntento(
-                intentoRef.current,
-                contenidoDelIntento(variables.input),
-                createIdempotencyKey,
+            const v_intento = fn_obtenerClaveParaIntento(
+                v_intentoRef.current,
+                fn_obtenerContenidoDelIntento(v_variables.input),
+                fn_crearClaveIdempotencia,
             );
-            intentoRef.current = intento;
-            variables.input.claveIdempotente = intento.clave;
+            v_intentoRef.current = v_intento;
+            v_variables.input.claveIdempotente = v_intento.clave;
             // "guardada", "publicada" e `idempotente: true` son éxito (README).
-            setResultado(await guardarNoticia(variables));
-            setSaveError(null);
-            succeeded = true;
+            fn_asignarResultado(await fn_guardarNoticia(v_variables));
+            fn_asignarErrorGuardado(null);
+            v_estaExitoso = true;
         } catch (err) {
-            cmsError = toNoticiaCmsError(err);
-            setSaveError(cmsError);
-            succeeded = false;
+            v_errorCms = fn_aNoticiaCmsError(err);
+            fn_asignarErrorGuardado(v_errorCms);
+            v_estaExitoso = false;
         } finally {
-            savingRef.current = false;
+            v_refGuardando.current = false;
         }
 
         // Conflicto de clave (misma clave con otro contenido): el siguiente intento usa una nueva.
-        if (cmsError?.codigo === "IDEMPOTENCY_CONFLICT") intentoRef.current = null;
+        if (v_errorCms?.codigo === "IDEMPOTENCY_CONFLICT") v_intentoRef.current = null;
 
         // Slug repetido: se corrige en el formulario, no en una pantalla de error. Se vuelve al
         // formulario con el campo marcado y se lleva hasta él. Al cambiar el slug cambia el
         // contenido, así que el siguiente envío ya lleva otra clave.
-        if (cmsError?.codigo === "SLUG_IDIOMA_CONFLICT") {
-            setStep("idle");
-            setIsPreview(false);
-            form.setFieldError("slug", SLUG_CONFLICT_MESSAGE);
-            setFailedAttempts((count) => count + 1);
+        if (v_errorCms?.codigo === "SLUG_IDIOMA_CONFLICT") {
+            fn_asignarPaso("idle");
+            fn_asignarEsVistaPrevia(false);
+            v_formulario.setFieldError("slug", MENSAJE_CONFLICTO_SLUG);
+            fn_asignarIntentosFallidos((count) => count + 1);
             return;
         }
         // La pantalla de resultado reemplaza al formulario: se muestra desde arriba.
-        scrollToTop(screenRef.current);
-        setStep(succeeded ? "success" : "error");
+        fn_desplazarArriba(v_refPantalla.current);
+        fn_asignarPaso(v_estaExitoso ? "success" : "error");
     };
 
-    const handleSaveDraft = () => {
-        if (!validate("borrador")) return;
-        askConfirmation(AccionNoticia.BORRADOR);
+    const fn_manejarGuardadoBorrador = () => {
+        if (!fn_validar("borrador")) return;
+        fn_preguntarConfirmacion(AccionNoticia.BORRADOR);
     };
 
     // Al cambiar entre formulario y vista previa se sube al inicio de la pantalla.
-    const showPreview = (value: boolean) => {
-        scrollToTop(screenRef.current);
-        setIsPreview(value);
+    const fn_mostrarVistaPrevia = (value: boolean) => {
+        fn_desplazarArriba(v_refPantalla.current);
+        fn_asignarEsVistaPrevia(value);
     };
 
-    const handlePreview = () => {
-        if (!validate("publicar")) return;
-        showPreview(true);
+    const fn_manejarVistaPrevia = () => {
+        if (!fn_validar("publicar")) return;
+        fn_mostrarVistaPrevia(true);
     };
 
-    const handlePublish = () => {
-        if (!canPublish || !validate("publicar")) return;
-        askConfirmation(
-            form.publishIntent === "programar" ? AccionNoticia.PROGRAMAR : AccionNoticia.PUBLICAR,
+    const fn_manejarPublicacion = () => {
+        if (!canPublish || !fn_validar("publicar")) return;
+        fn_preguntarConfirmacion(
+            v_formulario.publishIntent === "programar" ? AccionNoticia.PROGRAMAR : AccionNoticia.PUBLICAR,
         );
     };
 
-    const errorTexts = getErrorTexts(saveError);
+    const v_textosError = fn_obtenerTextosError(v_errorGuardado);
 
-    const handleBackToForm = () => {
+    const fn_manejarRegresoAFormulario = () => {
         // La clave no se toca aquí: si la persona corrige algo, el contenido cambia y el siguiente
         // envío lleva otra clave; si reenvía lo mismo, se reusa (claveParaIntento).
-        setStep("idle");
-        showPreview(false);
+        fn_asignarPaso("idle");
+        fn_mostrarVistaPrevia(false);
     };
 
-    if (texts && step === "success") {
+    if (v_textos && v_paso === "success") {
         // "Publicar" una noticia privada: backend la guarda como publicada pero no la hace visible.
-        const success =
-            accion === AccionNoticia.PUBLICAR && resultado?.resultado === "guardada"
-                ? PUBLICADA_NO_VISIBLE_SUCCESS
-                : texts.success;
+        const v_exito =
+            v_accion === AccionNoticia.PUBLICAR && v_resultado?.resultado === "guardada"
+                ? EXITO_PUBLICADA_NO_VISIBLE
+                : v_textos.success;
         return (
-            <div ref={screenRef} className={styles.screen}>
-                <Title variant="mid" tag="h1" className={styles.resultHeading}>
+            <div ref={v_refPantalla} className={styles.screen}>
+                <Titulo variant="mid" tag="h1" className={styles.resultHeading}>
                     Comunicación
-                </Title>
-                <NewsResultCard
+                </Titulo>
+                <TarjetaResultadoNoticias
                     status="success"
-                    title={success.title}
-                    description={success.description}
-                    badge={success.badge}
-                    note={success.note}
+                    title={v_exito.title}
+                    description={v_exito.description}
+                    badge={v_exito.badge}
+                    note={v_exito.note}
                     primaryAction={{ label: "Ver listado de noticias", onClick: onBack }}
                 />
             </div>
         );
     }
 
-    if (texts && step === "error") {
-        const noticiaNoExiste = saveError?.codigo === "NEWS_NOT_FOUND";
+    if (v_textos && v_paso === "error") {
+        const v_noExisteNoticia = v_errorGuardado?.codigo === "NEWS_NOT_FOUND";
         return (
-            <div ref={screenRef} className={styles.screen}>
-                <Title variant="mid" tag="h1" className={styles.resultHeading}>
+            <div ref={v_refPantalla} className={styles.screen}>
+                <Titulo variant="mid" tag="h1" className={styles.resultHeading}>
                     Comunicación
-                </Title>
-                <NewsResultCard
+                </Titulo>
+                <TarjetaResultadoNoticias
                     status="error"
-                    title={texts.errorTitle}
-                    description={errorTexts.description}
-                    reference={errorReference(saveError)}
+                    title={v_textos.errorTitle}
+                    description={v_textosError.description}
+                    reference={fn_obtenerReferenciaError(v_errorGuardado)}
                     primaryAction={
-                        errorTexts.retryable
-                            ? { label: "Reintentar", onClick: save }
-                            : noticiaNoExiste
+                        v_textosError.retryable
+                            ? { label: "Reintentar", onClick: fn_guardar }
+                            : v_noExisteNoticia
                               ? { label: "Ver listado de noticias", onClick: onBack }
-                              : { label: "Volver al formulario", onClick: handleBackToForm }
+                              : { label: "Volver al formulario", onClick: fn_manejarRegresoAFormulario }
                     }
                     secondaryAction={
-                        errorTexts.retryable
-                            ? { label: "Volver al formulario", onClick: handleBackToForm }
+                        v_textosError.retryable
+                            ? { label: "Volver al formulario", onClick: fn_manejarRegresoAFormulario }
                             : undefined
                     }
                 />
@@ -367,81 +399,81 @@ function NewsFormContent({ initial, categorias, etiquetas, onBack, canPublish }:
         );
     }
 
-    const flowModals = texts && (
+    const v_modalesFlujo = v_textos && (
         <>
-            <ModalContent
+            <ContenidoModal
                 variant="compact"
-                align={texts.confirm.align}
-                isOpen={step === "confirm"}
-                title={texts.confirm.title}
-                description={texts.confirm.description}
-                onClose={() => setStep("idle")}
-                onConfirm={save}
+                align={v_textos.confirm.align}
+                isOpen={v_paso === "confirm"}
+                title={v_textos.confirm.title}
+                description={v_textos.confirm.description}
+                onClose={() => fn_asignarPaso("idle")}
+                onConfirm={fn_guardar}
             />
-            <LoadingModal
-                isOpen={step === "saving"}
-                title={texts.loading.title}
-                description={texts.loading.description}
+            <ModalCargando
+                isOpen={v_paso === "saving"}
+                title={v_textos.loading.title}
+                description={v_textos.loading.description}
             />
         </>
     );
 
-    if (isPreview) {
+    if (v_esVistaPrevia) {
         return (
-            <div ref={screenRef} className={styles.screen}>
-                <NewsPreview
-                    values={form.values}
-                    categoryLabels={categoryLabels}
-                    tagLabels={tagLabels}
-                    onBack={() => showPreview(false)}
-                    onPublish={handlePublish}
+            <div ref={v_refPantalla} className={styles.screen}>
+                <VistaPreviaNoticias
+                    values={v_formulario.values}
+                    categoryLabels={v_etiquetasCategoria}
+                    tagLabels={v_etiquetasEtiqueta}
+                    onBack={() => fn_mostrarVistaPrevia(false)}
+                    onPublish={fn_manejarPublicacion}
                     canPublish={canPublish}
                 />
-                {flowModals}
+                {v_modalesFlujo}
             </div>
         );
     }
 
     return (
-        <div ref={screenRef} className={styles.screen}>
-            {hasErrors && (
-                <Text variant="caption" className={styles.errorSummary}>
+        <div ref={v_refPantalla} className={styles.screen}>
+            {v_tieneErrores && (
+                <Texto variant="caption" className={styles.errorSummary}>
                     Revisa los campos marcados antes de continuar.
-                </Text>
+                </Texto>
             )}
 
-            {initial && <NewsActivity activity={initial.actividadEditorial} />}
+            {initial && <ActividadNoticias activity={initial.actividadEditorial} />}
 
-            <NewsForm
+            <FormularioNoticias
                 heading={initial ? "Editar noticia" : "Crear noticia"}
-                values={form.values}
-                errors={form.errors}
-                options={options}
-                accept={NEWS_FORM_ACCEPT}
-                onTitleChange={form.setTitle}
-                onSlugChange={form.setSlug}
-                onFieldChange={form.setField}
-                onTagsChange={form.setTags}
-                onMainFileChange={form.setMainFile}
-                onAddSection={form.addSection}
-                onSectionChange={form.updateSection}
-                onSectionImageChange={form.setSectionImage}
-                onMoveSection={form.moveSection}
-                onRemoveSection={form.removeSection}
-                onAddGalleryFiles={form.addGalleryFiles}
-                onRemoveGalleryFile={form.removeGalleryFile}
-                onMainVideoAdd={form.setMainVideo}
-                onSectionVideoAdd={form.setSectionVideo}
-                onAddGalleryVideo={form.addGalleryVideo}
+                values={v_formulario.values}
+                errors={v_formulario.errors}
+                options={v_opciones}
+                accept={TIPOS_ACEPTADOS_FORMULARIO_NOTICIAS}
+                onTitleChange={v_formulario.setTitle}
+                onSlugChange={v_formulario.setSlug}
+                onFieldChange={v_formulario.setField}
+                onTagsChange={v_formulario.setTags}
+                onMainFileChange={v_formulario.setMainFile}
+                onAddSection={v_formulario.addSection}
+                onSectionChange={v_formulario.updateSection}
+                onSectionImageChange={v_formulario.setSectionImage}
+                onMoveSection={v_formulario.moveSection}
+                onRemoveSection={v_formulario.removeSection}
+                onAddGalleryFiles={v_formulario.addGalleryFiles}
+                onRemoveGalleryFile={v_formulario.removeGalleryFile}
+                onMainVideoAdd={v_formulario.setMainVideo}
+                onSectionVideoAdd={v_formulario.setSectionVideo}
+                onAddGalleryVideo={v_formulario.addGalleryVideo}
                 onCancel={onBack}
-                onSaveDraft={handleSaveDraft}
-                onPreview={handlePreview}
-                onPublish={handlePublish}
+                onSaveDraft={fn_manejarGuardadoBorrador}
+                onPreview={fn_manejarVistaPrevia}
+                onPublish={fn_manejarPublicacion}
                 // El contrato admite noticias sin imagen principal.
                 mainFileRequired={false}
                 canPublish={canPublish}
             />
-            {flowModals}
+            {v_modalesFlujo}
         </div>
     );
 }

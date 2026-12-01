@@ -1,23 +1,23 @@
 import NextImage from "next/image";
-import { ImageProps } from "./types";
+import { PropsImagen } from "./types";
 import styles from "./Image.module.scss";
 import classNames from "classnames";
 
-const FALLBACK_SRC = "/images/no-user.png";
+const ORIGEN_RESPALDO = "/images/no-user.png";
 
-const isValidSrc = (src: unknown): boolean => {
+const fn_esOrigenValido = (src: unknown): boolean => {
     if (!src || src === "string") return false;
     if (typeof src === "string") return src.startsWith("/") || src.startsWith("http");
     return true;
 };
 
-const Image = ({ className, rounded, alt, src, ...props }: ImageProps) => (
+const Imagen = ({ className, rounded, alt, src, ...props }: PropsImagen) => (
     <NextImage
         className={classNames(styles.image, { [styles.rounded]: rounded }, className)}
         alt={alt}
-        src={isValidSrc(src) ? src : FALLBACK_SRC}
+        src={fn_esOrigenValido(src) ? src : ORIGEN_RESPALDO}
         {...props}
     />
 );
 
-export default Image;
+export default Imagen;

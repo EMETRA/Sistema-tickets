@@ -1,2 +1,2 @@
-export { default as PlayBadge } from "./PlayBadge";
+export { default as InsigniaReproduccion } from "./PlayBadge";
 export * from "./types";

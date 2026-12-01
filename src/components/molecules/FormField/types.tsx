@@ -3,7 +3,7 @@ import { ReactNode } from "react";
 /**
  * Propiedades del componente FormField.
  */
-export interface FormFieldProps {
+export interface PropsCampoFormulario {
     /**
      * Etiqueta del campo.
      */

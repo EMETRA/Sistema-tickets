@@ -3,12 +3,12 @@ import { SelectHTMLAttributes } from "react";
 /**
  * Estado posible del select.
  */
-export type SelectState = "default" | "error" | "disabled";
+export type EstadoSelector = "default" | "error" | "disabled";
 
 /**
  * Opción individual del select.
  */
-export interface SelectOption {
+export interface OpcionSelector {
     /**
      * Valor de la opción.
      */
@@ -28,7 +28,7 @@ export interface SelectOption {
 /**
  * Grupo de opciones del select.
  */
-export interface SelectOptionGroup {
+export interface GrupoOpcionesSelector {
     /**
      * Label del grupo.
      */
@@ -37,7 +37,7 @@ export interface SelectOptionGroup {
     /**
      * Opciones dentro del grupo.
      */
-    options: SelectOption[];
+    options: OpcionSelector[];
 }
 
 /**
@@ -45,12 +45,12 @@ export interface SelectOptionGroup {
  *
  * Extiende las propiedades nativas de HTMLSelectElement.
  */
-export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, "children"> {
+export interface PropsSelector extends Omit<SelectHTMLAttributes<HTMLSelectElement>, "children"> {
     /**
      * Estado visual del select.
      * @default "default"
      */
-    state?: SelectState;
+    state?: EstadoSelector;
 
     /**
      * Mensaje de error a mostrar cuando el state es "error".
@@ -70,5 +70,5 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
     /**
      * Opciones del select (puede ser un array simple o con grupos).
      */
-    options: SelectOption[] | SelectOptionGroup[];
+    options: OpcionSelector[] | GrupoOpcionesSelector[];
 }

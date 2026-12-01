@@ -1,56 +1,56 @@
 "use client";
 import { useState } from "react";
-import { queryErrorMessage, usePlatformQuery } from "@/compartido/plataforma/query";
+import { fn_obtenerMensajeErrorConsulta, useConsultaPlataforma } from "@/compartido/plataforma/query";
 import { useRouter } from "next/navigation";
-import { usePlatform } from "@/compartido/plataforma/context";
-import type { PlatformRecord } from "@/compartido/plataforma/types";
-import { RecordDetail } from "@/features/registros/componentes/ResourceWorkspace/RecordDetail";
-import { RecordEditor } from "@/features/registros/componentes/ResourceWorkspace/RecordEditor";
+import { usePlataforma } from "@/compartido/plataforma/context";
+import type { RegistroPlataforma } from "@/compartido/plataforma/types";
+import { DetalleRegistro } from "@/features/registros/componentes/ResourceWorkspace/RecordDetail";
+import { EditorRegistro } from "@/features/registros/componentes/ResourceWorkspace/RecordEditor";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
-import { Skeleton } from "@/components/atoms/Skeleton";
-export function RecordPage({ type, id }: { type: string; id: string }) {
-    const { data, loading, error } = usePlatform(),
-        router = useRouter(),
-        [editing, setEditing] = useState(false);
-    const query = usePlatformQuery<PlatformRecord>(
-        data?.definitions[type]?.actions?.LEER
+import { Esqueleto } from "@/components/atoms/Skeleton";
+export function PaginaRegistro({ type, id }: { type: string; id: string }) {
+    const { data: v_datos, loading: v_estaCargando, error: v_error } = usePlataforma(),
+        v_enrutador = useRouter(),
+        [v_estaEditando, fn_asignarEstaEditando] = useState(false);
+    const v_consulta = useConsultaPlataforma<RegistroPlataforma>(
+        v_datos?.definitions[type]?.actions?.LEER
             ? "/records/" + encodeURIComponent(type) + "/" + encodeURIComponent(id)
             : null,
     );
-    const record = query.data ?? null;
-    const failure = query.error ? queryErrorMessage(query.error) : "";
-    if (loading && !data) return <Skeleton variant="detail" label="Cargando ficha…" />;
-    if (error || failure || !data?.definitions[type]?.actions?.LEER)
+    const v_registro = v_consulta.data ?? null;
+    const v_fallo = v_consulta.error ? fn_obtenerMensajeErrorConsulta(v_consulta.error) : "";
+    if (v_estaCargando && !v_datos) return <Esqueleto variant="detail" label="Cargando ficha…" />;
+    if (v_error || v_fallo || !v_datos?.definitions[type]?.actions?.LEER)
         return (
             <p className={styles.error} role="alert">
-                {error || failure || "No tienes permiso para consultar este registro."}
+                {v_error || v_fallo || "No tienes permiso para consultar este registro."}
             </p>
         );
-    const group =
+    const v_grupo =
             type === "modulos"
                 ? "accesos"
                 : type === "solicitudes"
                   ? "solicitudes"
-                  : data.definitions[type].group,
-        close = () => router.push("/espacio/" + group);
+                  : v_datos.definitions[type].group,
+        fn_cerrar = () => v_enrutador.push("/espacio/" + v_grupo);
     return (
         <section>
             <h2>Ficha del registro</h2>
-            {record &&
-                (!editing ? (
-                    <RecordDetail
+            {v_registro &&
+                (!v_estaEditando ? (
+                    <DetalleRegistro
                         type={type}
-                        record={record}
-                        onClose={close}
-                        onEdit={() => setEditing(true)}
-                        onChanged={() => void query.refetch()}
+                        record={v_registro}
+                        onClose={fn_cerrar}
+                        onEdit={() => fn_asignarEstaEditando(true)}
+                        onChanged={() => void v_consulta.refetch()}
                     />
                 ) : (
-                    <RecordEditor
+                    <EditorRegistro
                         type={type}
-                        record={record}
-                        onClose={() => setEditing(false)}
-                        onSaved={() => setEditing(false)}
+                        record={v_registro}
+                        onClose={() => fn_asignarEstaEditando(false)}
+                        onSaved={() => fn_asignarEstaEditando(false)}
                     />
                 ))}
         </section>

@@ -1,16 +1,16 @@
 import { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { FileDropzone } from ".";
+import { ZonaArrastreArchivo } from ".";
 
-const meta = {
+const META = {
     title: "Molecules/FileDropzone",
-    component: FileDropzone,
+    component: ZonaArrastreArchivo,
     tags: ["autodocs"],
-} satisfies Meta<typeof FileDropzone>;
+} satisfies Meta<typeof ZonaArrastreArchivo>;
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const Default: Story = {
+export const Predeterminado: Historia = {
     args: {
         onFiles: (files) => alert(files.length),
     },

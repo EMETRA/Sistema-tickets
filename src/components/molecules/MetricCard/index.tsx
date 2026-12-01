@@ -1,1 +1,1 @@
-export { MetricCard } from "./MetricCard";
+export { TarjetaMetrica } from "./MetricCard";

@@ -1,5 +1,5 @@
-import type { PlatformContextData } from "./types";
-export const PLATFORM_SECTIONS = [
+import type { DatosContextoPlataforma } from "./types";
+export const SECCIONES_PLATAFORMA = [
     {
         id: "busqueda",
         label: "Buscar registros",
@@ -37,8 +37,8 @@ export const PLATFORM_SECTIONS = [
         iconName: "clock-rotate-left-solid",
     },
 ];
-export function platformSections(data: PlatformContextData) {
-    return PLATFORM_SECTIONS.filter((s) => {
+export function fn_obtenerSeccionesPlataforma(data: DatosContextoPlataforma) {
+    return SECCIONES_PLATAFORMA.filter((s) => {
         if (["calendario", "metricas", "asignacion", "busqueda"].includes(s.id)) return true;
         if (s.id === "accesos") return data.actor.admin || data.capabilities.corporateAccess;
         if (s.id === "auditoria") return data.capabilities.audit;
@@ -48,84 +48,94 @@ export function platformSections(data: PlatformContextData) {
 }
 
 /** Navegación principal de las pantallas aprobadas; el resto sigue accesible. */
-export function homeNavigation(data: PlatformContextData) {
-    const available = platformSections(data);
-    const section = (id: string, label?: string) => {
-        const item = available.find((s) => s.id === id);
-        return item
+export function fn_obtenerNavegacionInicio(data: DatosContextoPlataforma) {
+    const v_disponible = fn_obtenerSeccionesPlataforma(data);
+    const fn_obtenerSeccion = (id: string, label?: string) => {
+        const v_elemento = v_disponible.find((s) => s.id === id);
+        return v_elemento
             ? [
                   {
                       path: "/espacio/" + id,
-                      label: label || item.label,
-                      iconName: item.iconName,
+                      label: label || v_elemento.label,
+                      iconName: v_elemento.iconName,
                   },
               ]
             : [];
     };
-    const home = { path: "/home", label: "Inicio", iconName: "house-solid" };
-    const mine = {
+    const v_inicio = { path: "/home", label: "Inicio", iconName: "house-solid" };
+    const v_mio = {
         path: "/mis-tickets",
         label: "Mis tickets",
         iconName: "ticket-solid",
     };
-    const apps = {
+    const v_apps = {
         path: "/aplicaciones",
         label: "Aplicaciones",
         iconName: "table-cells-large-solid",
     };
-    const calendar = section("calendario");
-    const metrics = section("metricas", data.capabilities.teamMetrics ? "Métricas" : "Mis métricas");
-    const mode = data.actor.mode;
-    const primary = data.actor.admin
+    const v_calendario = fn_obtenerSeccion("calendario");
+    const v_metricas = fn_obtenerSeccion(
+        "metricas",
+        data.capabilities.teamMetrics ? "Métricas" : "Mis métricas",
+    );
+    const v_modo = data.actor.mode;
+    const v_primario = data.actor.admin
         ? [
-              home,
-              ...section("asignacion", "Asignación"),
-              mine,
-              ...calendar,
-              apps,
-              ...section("accesos", "Personas y accesos"),
-              ...metrics,
-              ...section("auditoria"),
+              v_inicio,
+              ...fn_obtenerSeccion("asignacion", "Asignación"),
+              v_mio,
+              ...v_calendario,
+              v_apps,
+              ...fn_obtenerSeccion("accesos", "Personas y accesos"),
+              ...v_metricas,
+              ...fn_obtenerSeccion("auditoria"),
           ]
-        : mode === "TECNICO"
+        : v_modo === "TECNICO"
           ? [
-                home,
-                ...section("asignacion", "Mis asignados"),
-                ...calendar,
-                ...section("inventario"),
-                ...section("red"),
-                apps,
-                ...metrics,
+                v_inicio,
+                ...fn_obtenerSeccion("asignacion", "Mis asignados"),
+                ...v_calendario,
+                ...fn_obtenerSeccion("inventario"),
+                ...fn_obtenerSeccion("red"),
+                v_apps,
+                ...v_metricas,
             ]
-          : ["DESARROLLADOR", "DEVOPS"].includes(mode)
+          : ["DESARROLLADOR", "DEVOPS"].includes(v_modo)
             ? [
-                  home,
-                  ...section("asignacion", "Mis asignados"),
-                  ...calendar,
-                  ...section("sistemas", "Mis sistemas"),
-                  ...(mode === "DEVOPS" ? section("infraestructura") : []),
-                  ...metrics,
-                  apps,
+                  v_inicio,
+                  ...fn_obtenerSeccion("asignacion", "Mis asignados"),
+                  ...v_calendario,
+                  ...fn_obtenerSeccion("sistemas", "Mis sistemas"),
+                  ...(v_modo === "DEVOPS" ? fn_obtenerSeccion("infraestructura") : []),
+                  ...v_metricas,
+                  v_apps,
               ]
-            : mode === "ASIGNACION"
-              ? [home, ...section("asignacion", "Asignación"), mine, ...calendar, apps, ...metrics]
-              : mode === "JEFATURA"
+            : v_modo === "ASIGNACION"
+              ? [
+                    v_inicio,
+                    ...fn_obtenerSeccion("asignacion", "Asignación"),
+                    v_mio,
+                    ...v_calendario,
+                    v_apps,
+                    ...v_metricas,
+                ]
+              : v_modo === "JEFATURA"
                 ? [
-                      home,
-                      mine,
-                      ...section("organizacion", "Mi equipo"),
-                      ...calendar,
-                      apps,
-                      ...section("solicitudes"),
-                      ...metrics,
+                      v_inicio,
+                      v_mio,
+                      ...fn_obtenerSeccion("organizacion", "Mi equipo"),
+                      ...v_calendario,
+                      v_apps,
+                      ...fn_obtenerSeccion("solicitudes"),
+                      ...v_metricas,
                   ]
-                : [home, mine, ...calendar, apps, ...metrics];
-    const secondary = available
-        .filter((s) => !primary.some((p) => p.path === "/espacio/" + s.id))
+                : [v_inicio, v_mio, ...v_calendario, v_apps, ...v_metricas];
+    const v_secundario = v_disponible
+        .filter((s) => !v_primario.some((p) => p.path === "/espacio/" + s.id))
         .map((s) => ({
             path: "/espacio/" + s.id,
             label: s.label,
             iconName: s.iconName,
         }));
-    return { primary, secondary };
+    return { primary: v_primario, secondary: v_secundario };
 }

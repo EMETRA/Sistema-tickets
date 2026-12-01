@@ -1,27 +1,27 @@
 import { ButtonHTMLAttributes, ReactNode } from "react";
-import { IconName } from "../Icon/types";
+import { NombreIcono } from "../Icon/types";
 
 /**
  * Variante del botón.
  */
-export type ButtonVariant = "contained" | "outlined" | "text";
+export type VarianteBoton = "contained" | "outlined" | "text";
 
 /**
  * Color del botón.
  */
-export type ButtonColor = "success" | "danger" | "cancel" | "default" | "neutral-light" | "warning";
+export type ColorBoton = "success" | "danger" | "cancel" | "default" | "neutral-light" | "warning";
 
 /**
  * Estado del botón.
  */
-export type ButtonState = "default" | "disabled" | "loading";
+export type EstadoBoton = "default" | "disabled" | "loading";
 
 /**
  * Propiedades del componente Button.
  *
  * Extiende las propiedades nativas de HTMLButtonElement.
  */
-export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "disabled"> {
+export interface PropsBoton extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "disabled"> {
     /**
      * Variante visual del botón.
      * - contained: botón con relleno
@@ -29,13 +29,13 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
      * - text: solo texto
      * @default "contained"
      */
-    variant?: ButtonVariant;
+    variant?: VarianteBoton;
 
     /**
      * Color del botón.
      * @default "default"
      */
-    color?: ButtonColor;
+    color?: ColorBoton;
 
     /**
      * Si el botón tiene bordes redondeados completos (border-radius: 50px).
@@ -54,7 +54,7 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
      * Estado del botón.
      * @default "default"
      */
-    state?: ButtonState;
+    state?: EstadoBoton;
 
     /**
      * Contenido del botón.
@@ -76,7 +76,7 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
      * Nombre del icono a mostrar en el botón.
      * @optional
      */
-    icon?: IconName;
+    icon?: NombreIcono;
 
     /**
      * Posición del icono en el botón.

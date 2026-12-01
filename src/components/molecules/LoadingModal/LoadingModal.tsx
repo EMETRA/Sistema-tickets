@@ -1,30 +1,30 @@
 import React from "react";
 import classNames from "classnames";
-import { PopOver } from "../../atoms/PopOver";
-import { Text } from "../../atoms/Text";
-import type { LoadingModalProps } from "./types";
+import { VentanaEmergente } from "../../atoms/PopOver";
+import { Texto } from "../../atoms/Text";
+import type { PropsModalCargando } from "./types";
 import styles from "./LoadingModal.module.scss";
 
 // Mientras se procesa, el modal no se puede cerrar.
-const noop = () => {};
+const fn_noHacerNada = () => {};
 
 /**
  * Componente LoadingModal - Modal bloqueante con spinner mientras se procesa una acción.
  */
-const LoadingModal: React.FC<LoadingModalProps> = ({ isOpen, title, description, className }) => (
-    <PopOver isOpen={isOpen} onClose={noop} position="center">
+const ModalCargando: React.FC<PropsModalCargando> = ({ isOpen, title, description, className }) => (
+    <VentanaEmergente isOpen={isOpen} onClose={fn_noHacerNada} position="center">
         <div className={classNames(styles.LoadingModal, className)} role="status" aria-live="polite">
             <span className={styles.spinner} aria-hidden="true" />
-            <Text variant="body" className={styles.title}>
+            <Texto variant="body" className={styles.title}>
                 {title}
-            </Text>
+            </Texto>
             {description && (
-                <Text variant="muted" className={styles.description}>
+                <Texto variant="muted" className={styles.description}>
                     {description}
-                </Text>
+                </Texto>
             )}
         </div>
-    </PopOver>
+    </VentanaEmergente>
 );
 
-export default LoadingModal;
+export default ModalCargando;

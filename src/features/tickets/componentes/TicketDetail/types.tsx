@@ -1,13 +1,13 @@
-import { FileProps } from "@/components/atoms/File";
+import { PropsArchivo } from "@/components/atoms/File";
 
-export interface TicketDetail {
+export interface DetalleTicket {
     name: string;
     status: "created" | "assigned" | "in_progress" | "resolved" | "canceled";
     description: string;
-    files: Pick<FileProps, "id" | "name">[];
+    files: Pick<PropsArchivo, "id" | "name">[];
 }
 
-export interface TicketDetailProps {
+export interface PropsDetalleTicket {
     ticketId: string;
     isOpen: boolean;
     onClose: () => void;

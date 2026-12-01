@@ -12,7 +12,7 @@ export enum CategoriaManual {
     VEHICULOS = "VEHICULOS",
 }
 
-export interface ManualInfo {
+export interface InfoManual {
     categoria: CategoriaManual;
     categoriaEtiqueta: string;
     etiquetas?: string[];
@@ -25,7 +25,7 @@ export interface ManualInfo {
     urlVisualizacionAbsoluta: string;
 }
 
-export interface ManualesFilterInput {
+export interface EntradaFiltroManuales {
     busqueda?: string | null;
     categoria?: CategoriaManual | null;
 }
@@ -33,7 +33,7 @@ export interface ManualesFilterInput {
 export interface ManualesPorCategoria {
     categoria: CategoriaManual;
     categoriaEtiqueta: string;
-    manuales: ManualInfo[];
+    manuales: InfoManual[];
 }
 
 export interface ManualCategoriaResumen {
@@ -42,18 +42,18 @@ export interface ManualCategoriaResumen {
     total: number;
 }
 
-export interface GetManualesCategoriasResponse {
+export interface RespuestaObtenerManualesCategorias {
     manualesCategorias: ManualCategoriaResumen[];
 }
 
-export interface GetManualesDisponiblesResponse {
-    manualesDisponibles: ManualInfo[];
+export interface RespuestaObtenerManualesDisponibles {
+    manualesDisponibles: InfoManual[];
 }
 
-export interface GetManualesAgrupadosResponse {
+export interface RespuestaObtenerManualesAgrupados {
     manualesAgrupados: ManualesPorCategoria[];
 }
 
-export interface GetManualResponse {
-    manual: ManualInfo;
+export interface RespuestaObtenerManual {
+    manual: InfoManual;
 }

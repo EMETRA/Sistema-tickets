@@ -1,29 +1,35 @@
-import { CardSwitchProps } from "./types";
+import { PropsTarjetaInterruptor } from "./types";
 import styles from "./CardSwitch.module.scss";
 import classNames from "classnames";
-import { Button } from "../../atoms/Button";
+import { Boton } from "../../atoms/Button";
 
-export const CardSwitch = ({ options, value, onChange, className, fullWidth = false }: CardSwitchProps) => {
+export const TarjetaInterruptor = ({
+    options,
+    value,
+    onChange,
+    className,
+    fullWidth = false,
+}: PropsTarjetaInterruptor) => {
     return (
         <div className={classNames(styles.cardSwitch, { [styles.fullWidth]: fullWidth }, className)}>
             {options.map((option) => {
-                const isActive = value === option.value;
+                const v_estaActivo = value === option.value;
 
                 return (
-                    <Button
+                    <Boton
                         key={option.value}
-                        variant={isActive ? "contained" : "outlined"}
-                        color={isActive ? "default" : "cancel"}
+                        variant={v_estaActivo ? "contained" : "outlined"}
+                        color={v_estaActivo ? "default" : "cancel"}
                         onClick={() => onChange(option.value)}
-                        className={classNames(styles.switchButton, { [styles.active]: isActive })}
+                        className={classNames(styles.switchButton, { [styles.active]: v_estaActivo })}
                         fullWidth={fullWidth}
                     >
                         {option.label}
-                    </Button>
+                    </Boton>
                 );
             })}
         </div>
     );
 };
 
-export default CardSwitch;
+export default TarjetaInterruptor;

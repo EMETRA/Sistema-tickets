@@ -1,16 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { HistoryMessage } from "./index";
+import { MensajeHistorial } from "./index";
 
-const meta: Meta<typeof HistoryMessage> = {
+const META: Meta<typeof MensajeHistorial> = {
     title: "Molecules/HistoryMessage",
-    component: HistoryMessage,
+    component: MensajeHistorial,
     tags: ["autodocs"],
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const Default: Story = {
+export const Predeterminado: Historia = {
     args: {
         ticketId: "12345",
     },

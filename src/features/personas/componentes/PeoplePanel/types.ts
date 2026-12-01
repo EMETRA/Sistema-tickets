@@ -1,5 +1,5 @@
 /** Persona del personal de RRHH (`GET /platform/organization/people`). */
-export type OrganizationPerson = {
+export type PersonaOrganizacion = {
     empresa: number;
     empleado: number;
     nombre: string;

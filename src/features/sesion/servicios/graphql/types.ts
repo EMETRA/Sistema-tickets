@@ -5,7 +5,7 @@
 /**
  * Input para login
  */
-export interface LoginInput {
+export interface EntradaInicioSesion {
     email: string;
     clave: string;
     captchaToken?: string;
@@ -14,7 +14,7 @@ export interface LoginInput {
 /**
  * Respuesta de login (desde el backend)
  */
-export interface LoginResponse {
+export interface RespuestaInicioSesion {
     token: string | null;
     requiereActivacion?: boolean | null;
     refresh_token?: string;

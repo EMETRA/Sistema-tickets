@@ -1,10 +1,10 @@
-import { publicAppsCatalog, type AppsCatalog } from "@/compartido/configuracion/apps-catalog";
-import { AUTH_COOKIE_NAME } from "@/compartido/autenticacion/constants";
-import { APPS_CATALOG_DUMMY } from "./appsCatalog.dummy";
-import { getGraphqlEndpoint } from "@/compartido/api/config/env";
+import { fn_obtenerCatalogoAppsPublico, type CatalogoApps } from "@/compartido/configuracion/apps-catalog";
+import { NOMBRE_COOKIE_AUTENTICACION } from "@/compartido/autenticacion/constants";
+import { CATALOGO_FICTICIO_APPS } from "./appsCatalog.dummy";
+import { fn_obtenerEndpointGraphql } from "@/compartido/api/config/env";
 import { headers, cookies } from "next/headers";
 
-export class AppsCatalogError extends Error {
+export class ErrorCatalogoApps extends Error {
     constructor(readonly status: number) {
         super(
             status === 401
@@ -14,36 +14,40 @@ export class AppsCatalogError extends Error {
     }
 }
 
-export async function getAppsCatalog(): Promise<AppsCatalog> {
-    if (process.env.TICKETS_PLATFORM_ENABLED !== "true") return publicAppsCatalog(APPS_CATALOG_DUMMY);
-    const incoming = await headers();
+export async function fn_obtenerCatalogoApps(): Promise<CatalogoApps> {
+    if (process.env.TICKETS_PLATFORM_ENABLED !== "true")
+        return fn_obtenerCatalogoAppsPublico(CATALOGO_FICTICIO_APPS);
+    const v_entrante = await headers();
     // Una navegación RSC lleva cookie; el BFF recibe Authorization. El API valida
     // el token en ambos casos. Una cabecera inválida nunca se sustituye por otra identidad.
-    const explicit = incoming.get("authorization");
-    const cookie = explicit === null ? (await cookies()).get(AUTH_COOKIE_NAME)?.value : undefined;
-    const authorization = explicit ?? (cookie ? "Bearer " + cookie : "");
-    if (!/^Bearer [^\s]{1,8192}$/.test(authorization)) throw new AppsCatalogError(401);
+    const v_explicito = v_entrante.get("authorization");
+    const v_cookie =
+        v_explicito === null ? (await cookies()).get(NOMBRE_COOKIE_AUTENTICACION)?.value : undefined;
+    const v_autorizacion = v_explicito ?? (v_cookie ? "Bearer " + v_cookie : "");
+    if (!/^Bearer [^\s]{1,8192}$/.test(v_autorizacion)) throw new ErrorCatalogoApps(401);
     try {
-        const upstream = new URL(getGraphqlEndpoint());
-        upstream.pathname = upstream.pathname.replace(/\/graphql\/?$/, "") + "/platform/catalog";
-        upstream.search = "";
-        upstream.hash = "";
-        const response = await fetch(upstream, {
-            headers: { Authorization: authorization },
+        const v_origen = new URL(fn_obtenerEndpointGraphql());
+        v_origen.pathname = v_origen.pathname.replace(/\/graphql\/?$/, "") + "/platform/catalog";
+        v_origen.search = "";
+        v_origen.hash = "";
+        const v_respuesta = await fetch(v_origen, {
+            headers: { Authorization: v_autorizacion },
             cache: "no-store",
             redirect: "error",
             signal: AbortSignal.timeout(15000),
         });
-        if (!response.ok)
-            throw new AppsCatalogError(response.status === 401 ? 401 : response.status === 403 ? 403 : 503);
-        if (!response.headers.get("content-type")?.includes("application/json"))
-            throw new AppsCatalogError(502);
-        const catalog = await response.json();
-        if (!catalog || typeof catalog !== "object" || Array.isArray(catalog))
-            throw new AppsCatalogError(502);
-        return publicAppsCatalog(catalog);
+        if (!v_respuesta.ok)
+            throw new ErrorCatalogoApps(
+                v_respuesta.status === 401 ? 401 : v_respuesta.status === 403 ? 403 : 503,
+            );
+        if (!v_respuesta.headers.get("content-type")?.includes("application/json"))
+            throw new ErrorCatalogoApps(502);
+        const v_catalogo = await v_respuesta.json();
+        if (!v_catalogo || typeof v_catalogo !== "object" || Array.isArray(v_catalogo))
+            throw new ErrorCatalogoApps(502);
+        return fn_obtenerCatalogoAppsPublico(v_catalogo);
     } catch (error) {
-        if (error instanceof AppsCatalogError) throw error;
-        throw new AppsCatalogError(503);
+        if (error instanceof ErrorCatalogoApps) throw error;
+        throw new ErrorCatalogoApps(503);
     }
 }

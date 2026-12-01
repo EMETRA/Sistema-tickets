@@ -1,36 +1,36 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Button } from "@/components/atoms/Button";
-import { useAuthStore } from "@/compartido/estado/useAuthStore";
+import { Boton } from "@/components/atoms/Button";
+import { useAlmacenAutenticacion } from "@/compartido/estado/useAuthStore";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
-import { StateNotice } from "@/components/molecules/StateNotice";
-export function ApplicationLoadError({ onRetry }: { onRetry: () => void | Promise<void> }) {
-    const [busy, setBusy] = useState(false);
-    async function retry() {
-        setBusy(true);
+import { AvisoEstado } from "@/components/molecules/StateNotice";
+export function ErrorCargaAplicacion({ onRetry }: { onRetry: () => void | Promise<void> }) {
+    const [v_estaOcupado, fn_asignarEstaOcupado] = useState(false);
+    async function fn_reintentar() {
+        fn_asignarEstaOcupado(true);
         try {
             await onRetry();
         } catch {
             /* El estado del catálogo conserva el error de consulta. */
         } finally {
-            setBusy(false);
+            fn_asignarEstaOcupado(false);
         }
     }
     return (
-        <StateNotice
+        <AvisoEstado
             tone="error"
             title="No se pudo abrir la aplicación"
             description="Intenta nuevamente. Si tu sesión venció, vuelve a iniciar sesión."
             helpTopic="aplicaciones"
             actions={
                 <>
-                    <Button state={busy ? "loading" : "default"} onClick={() => void retry()}>
+                    <Boton state={v_estaOcupado ? "loading" : "default"} onClick={() => void fn_reintentar()}>
                         Reintentar aplicación
-                    </Button>
-                    <Button variant="outlined" onClick={() => useAuthStore.getState().logout()}>
+                    </Boton>
+                    <Boton variant="outlined" onClick={() => useAlmacenAutenticacion.getState().logout()}>
                         Volver a iniciar sesión
-                    </Button>
+                    </Boton>
                     <Link className={styles.link} href="/aplicaciones">
                         Volver a aplicaciones
                     </Link>

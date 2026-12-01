@@ -1,2 +1,2 @@
-export { default as NewsTablePanel } from "./NewsTablePanel";
-export type { NewsTablePanelProps, NewsFilter } from "./types";
+export { default as PanelTablaNoticias } from "./NewsTablePanel";
+export type { PropsPanelTablaNoticias, FiltroNoticias } from "./types";

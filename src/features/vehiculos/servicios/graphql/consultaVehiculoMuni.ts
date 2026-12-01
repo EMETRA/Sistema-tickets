@@ -1,4 +1,4 @@
-export const CONSULTA_VEHICULO_MUNI_QUERY = `
+export const CONSULTA_VEHICULO_MUNI = `
     query ConsultaVehiculoMuni($input: ConsultaVehiculoInput!) {
         consultaVehiculoMuni(input: $input) {
             color

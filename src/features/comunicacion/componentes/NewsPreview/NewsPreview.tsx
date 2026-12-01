@@ -3,21 +3,21 @@
 import React, { useState } from "react";
 import NextImage from "next/image";
 import classNames from "classnames";
-import { Button } from "@/components/atoms/Button";
-import { Icon } from "@/components/atoms/Icon";
-import { LabelChip } from "@/components/atoms/LabelChip";
-import { PlayBadge } from "@/components/atoms/PlayBadge";
-import { Title } from "@/components/atoms/Title";
-import { FormActions } from "@/components/molecules/FormActions";
-import type { NewsFormFile } from "../NewsForm/types";
-import { textToHtml } from "@/compartido/utilidades/textHtml";
-import { formatLongDate } from "@/compartido/utilidades/formatLongDate";
-import { ddMmYyyyToIsoDate } from "@/compartido/utilidades/dateInput";
-import { useObjectUrl } from "./useObjectUrl";
-import type { NewsPreviewProps } from "./types";
+import { Boton } from "@/components/atoms/Button";
+import { Icono } from "@/components/atoms/Icon";
+import { ChipEtiqueta } from "@/components/atoms/LabelChip";
+import { InsigniaReproduccion } from "@/components/atoms/PlayBadge";
+import { Titulo } from "@/components/atoms/Title";
+import { AccionesFormulario } from "@/components/molecules/FormActions";
+import type { ArchivoFormularioNoticias } from "../NewsForm/types";
+import { fn_convertirTextoAHtml } from "@/compartido/utilidades/textHtml";
+import { fn_formatearFechaLarga } from "@/compartido/utilidades/formatLongDate";
+import { fn_convertirDdmmyyyyAFechaIso } from "@/compartido/utilidades/dateInput";
+import { useUrlObjeto } from "./useObjectUrl";
+import type { PropsVistaPreviaNoticias } from "./types";
 import styles from "./NewsPreview.module.scss";
 
-interface YouTubePreviewProps {
+interface PropsVistaPreviaYoutube {
     youtubeId: string;
     /** true = se reproduce al hacer clic; false = solo la miniatura (galería) */
     interactive: boolean;
@@ -28,13 +28,13 @@ interface YouTubePreviewProps {
  * Video de YouTube como en el Portal: recuadro oscuro con ▶ y, al hacer clic, el reproductor de
  * youtube-nocookie.com, que arranca de una vez. No se carga nada de YouTube antes del clic.
  */
-const YouTubePreview: React.FC<YouTubePreviewProps> = ({ youtubeId, interactive, className }) => {
-    const [playing, setPlaying] = useState(false);
-    const rootClass = classNames(styles.media, styles.videoBox, className);
+const VistaPreviaYoutube: React.FC<PropsVistaPreviaYoutube> = ({ youtubeId, interactive, className }) => {
+    const [v_estaReproduciendo, fn_asignarEstaReproduciendo] = useState(false);
+    const v_claseRaiz = classNames(styles.media, styles.videoBox, className);
 
-    if (playing) {
+    if (v_estaReproduciendo) {
         return (
-            <div className={rootClass}>
+            <div className={v_claseRaiz}>
                 <iframe
                     className={styles.videoFrame}
                     src={`https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&rel=0`}
@@ -48,8 +48,8 @@ const YouTubePreview: React.FC<YouTubePreviewProps> = ({ youtubeId, interactive,
 
     if (!interactive) {
         return (
-            <div className={rootClass}>
-                <PlayBadge />
+            <div className={v_claseRaiz}>
+                <InsigniaReproduccion />
             </div>
         );
     }
@@ -57,17 +57,17 @@ const YouTubePreview: React.FC<YouTubePreviewProps> = ({ youtubeId, interactive,
     return (
         <button
             type="button"
-            className={classNames(rootClass, styles.videoButton)}
-            onClick={() => setPlaying(true)}
+            className={classNames(v_claseRaiz, styles.videoButton)}
+            onClick={() => fn_asignarEstaReproduciendo(true)}
             aria-label="Reproducir video de YouTube"
         >
-            <PlayBadge />
+            <InsigniaReproduccion />
         </button>
     );
 };
 
-interface PreviewMediaProps {
-    media: NewsFormFile;
+interface PropsVistaPreviaMedios {
+    media: ArchivoFormularioNoticias;
     placeholder: string;
     /** Solo videos: se pueden reproducir en la vista previa. Por defecto true. */
     interactive?: boolean;
@@ -79,16 +79,23 @@ interface PreviewMediaProps {
  * temporal; las guardadas, con su URL. Si no hay fuente o no carga, se muestra el recuadro del
  * diseño.
  */
-const PreviewMedia: React.FC<PreviewMediaProps> = ({ media, placeholder, interactive = true, className }) => {
-    const objectUrl = useObjectUrl(media.file);
-    const [failedSrc, setFailedSrc] = useState<string | null>(null);
-    const src = objectUrl ?? media.url ?? null;
+const VistaPreviaMedios: React.FC<PropsVistaPreviaMedios> = ({
+    media,
+    placeholder,
+    interactive = true,
+    className,
+}) => {
+    const v_urlObjeto = useUrlObjeto(media.file);
+    const [v_origenFallido, fn_asignarOrigenFallido] = useState<string | null>(null);
+    const v_origen = v_urlObjeto ?? media.url ?? null;
 
     if (media.youtubeId) {
-        return <YouTubePreview youtubeId={media.youtubeId} interactive={interactive} className={className} />;
+        return (
+            <VistaPreviaYoutube youtubeId={media.youtubeId} interactive={interactive} className={className} />
+        );
     }
 
-    if (!src || failedSrc === src) {
+    if (!v_origen || v_origenFallido === v_origen) {
         return (
             <div className={classNames(styles.media, styles.mediaPlaceholder, className)}>
                 <span>{placeholder}</span>
@@ -100,11 +107,11 @@ const PreviewMedia: React.FC<PreviewMediaProps> = ({ media, placeholder, interac
         <div className={classNames(styles.media, className)}>
             <NextImage
                 className={styles.mediaContent}
-                src={src}
+                src={v_origen}
                 alt={media.name}
                 fill
                 unoptimized
-                onError={() => setFailedSrc(src)}
+                onError={() => fn_asignarOrigenFallido(v_origen)}
             />
         </div>
     );
@@ -114,7 +121,7 @@ const PreviewMedia: React.FC<PreviewMediaProps> = ({ media, placeholder, interac
  * Componente NewsPreview - Muestra la noticia como se verá en el Portal
  * a partir de los valores del formulario (sin guardarla).
  */
-const NewsPreview: React.FC<NewsPreviewProps> = ({
+const VistaPreviaNoticias: React.FC<PropsVistaPreviaNoticias> = ({
     values,
     categoryLabels,
     tagLabels,
@@ -124,18 +131,18 @@ const NewsPreview: React.FC<NewsPreviewProps> = ({
     canPublish = true,
     className,
 }) => {
-    const fechaIso = ddMmYyyyToIsoDate(values.fechaPublicacion);
-    const fecha = fechaIso ? formatLongDate(fechaIso) : null;
-    const chips = [...categoryLabels, ...tagLabels];
+    const v_fechaIso = fn_convertirDdmmyyyyAFechaIso(values.fechaPublicacion);
+    const v_fecha = v_fechaIso ? fn_formatearFechaLarga(v_fechaIso) : null;
+    const v_chips = [...categoryLabels, ...tagLabels];
 
     return (
         <div className={classNames(styles.NewsPreview, className)}>
-            <Title variant="mid" tag="h1" className={styles.heading}>
+            <Titulo variant="mid" tag="h1" className={styles.heading}>
                 Vista previa
-            </Title>
+            </Titulo>
 
             <div className={styles.notice}>
-                <LabelChip label="Vista previa" className={styles.noticeBadge} />
+                <ChipEtiqueta label="Vista previa" className={styles.noticeBadge} />
                 <span>
                     Así se ve la noticia en el Portal: <strong>listado y detalle</strong> comparten este mismo
                     título, autor, fecha y secciones de contenido.
@@ -144,7 +151,7 @@ const NewsPreview: React.FC<NewsPreviewProps> = ({
 
             <article className={styles.card}>
                 {values.archivoPrincipal && (
-                    <PreviewMedia
+                    <VistaPreviaMedios
                         media={values.archivoPrincipal}
                         placeholder="Imagen o video principal"
                         className={styles.mainMedia}
@@ -158,27 +165,27 @@ const NewsPreview: React.FC<NewsPreviewProps> = ({
 
                 <div className={styles.meta}>
                     <span className={styles.metaItem}>
-                        <Icon name="user-regular" size={12} />
+                        <Icono name="user-regular" size={12} />
                         Por {values.autor}
                     </span>
-                    {fecha && (
+                    {v_fecha && (
                         <span className={styles.metaItem}>
-                            <Icon name="calendar-regular" size={12} />
-                            {fecha}
+                            <Icono name="calendar-regular" size={12} />
+                            {v_fecha}
                         </span>
                     )}
                     {values.tiempoLectura && (
                         <span className={styles.metaItem}>
-                            <Icon name="clock-rotate-left-solid" size={12} />
+                            <Icono name="clock-rotate-left-solid" size={12} />
                             {values.tiempoLectura} min de lectura
                         </span>
                     )}
                 </div>
 
-                {chips.length > 0 && (
+                {v_chips.length > 0 && (
                     <div className={styles.chips}>
-                        {chips.map((chip, index) => (
-                            <LabelChip key={`${chip}-${index}`} label={chip} className={styles.chip} />
+                        {v_chips.map((chip, index) => (
+                            <ChipEtiqueta key={`${chip}-${index}`} label={chip} className={styles.chip} />
                         ))}
                     </div>
                 )}
@@ -191,10 +198,10 @@ const NewsPreview: React.FC<NewsPreviewProps> = ({
                         {/* textToHtml escapa el texto: es el mismo HTML seguro que se guardará */}
                         <div
                             className={styles.sectionContent}
-                            dangerouslySetInnerHTML={{ __html: textToHtml(section.contenido) }}
+                            dangerouslySetInnerHTML={{ __html: fn_convertirTextoAHtml(section.contenido) }}
                         />
                         {section.imagen && (
-                            <PreviewMedia
+                            <VistaPreviaMedios
                                 media={section.imagen}
                                 placeholder="Imagen de esta sección"
                                 className={classNames(
@@ -211,7 +218,7 @@ const NewsPreview: React.FC<NewsPreviewProps> = ({
                         <h3 className={styles.sectionHeading}>Galería y adjuntos</h3>
                         <div className={styles.gallery}>
                             {values.galeria.map((media) => (
-                                <PreviewMedia
+                                <VistaPreviaMedios
                                     key={media.id}
                                     media={media}
                                     placeholder={media.name}
@@ -224,8 +231,8 @@ const NewsPreview: React.FC<NewsPreviewProps> = ({
                 )}
             </article>
 
-            <FormActions align="right" className={styles.actions}>
-                <Button
+            <AccionesFormulario align="right" className={styles.actions}>
+                <Boton
                     type="button"
                     variant="outlined"
                     color="neutral-light"
@@ -234,20 +241,20 @@ const NewsPreview: React.FC<NewsPreviewProps> = ({
                     state={disabled ? "disabled" : "default"}
                 >
                     Volver a editar
-                </Button>
+                </Boton>
                 {canPublish && (
-                    <Button
+                    <Boton
                         type="button"
                         rounded
                         onClick={onPublish}
                         state={disabled ? "disabled" : "default"}
                     >
                         Publicar
-                    </Button>
+                    </Boton>
                 )}
-            </FormActions>
+            </AccionesFormulario>
         </div>
     );
 };
 
-export default NewsPreview;
+export default VistaPreviaNoticias;

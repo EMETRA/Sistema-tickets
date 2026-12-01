@@ -1,13 +1,13 @@
 "use client";
 import Link from "next/link";
-import { usePlatformQueries } from "@/compartido/plataforma/query";
-import { usePlatform } from "@/compartido/plataforma/context";
-import { guatemalaDay } from "@/compartido/plataforma/dates";
-import type { PageResult, PlatformRecord } from "@/compartido/plataforma/types";
+import { useConsultasPlataforma } from "@/compartido/plataforma/query";
+import { usePlataforma } from "@/compartido/plataforma/context";
+import { fn_obtenerDiaGuatemala } from "@/compartido/plataforma/dates";
+import type { ResultadoPagina, RegistroPlataforma } from "@/compartido/plataforma/types";
 import tiles from "../AssetsPanel/AssetsPanel.module.scss";
 import styles from "./OperationsSummary.module.scss";
 
-type Counts = {
+type Conteos = {
     deploys: number;
     badDeploys: number;
     incidents: number;
@@ -21,38 +21,41 @@ type Counts = {
  * La operación de Informática dentro del mismo periodo de Métricas
  * (despliegues, incidentes, mantenimientos y movimientos de activos).
  */
-export function OperationsSummary({ from, to }: { from: string; to: string }) {
-    const { data } = usePlatform();
-    const allowed = (type: string) => !!data?.definitions[type]?.actions.LEER;
-    const visible = ["despliegues", "incidencias", "intervenciones", "movimientos-activos"].some(allowed);
-    const types = ["despliegues", "incidencias", "intervenciones", "movimientos-activos"];
-    const lists = usePlatformQueries<PageResult<PlatformRecord>>(
-        types.map((t) => (allowed(t) ? `/records/${t}?limit=100` : null)),
-        { enabled: visible },
+export function ResumenOperaciones({ from, to }: { from: string; to: string }) {
+    const { data: v_datos } = usePlataforma();
+    const fn_estaPermitido = (type: string) => !!v_datos?.definitions[type]?.actions.LEER;
+    const v_estaVisible = ["despliegues", "incidencias", "intervenciones", "movimientos-activos"].some(
+        fn_estaPermitido,
     );
-    const inside = (value: unknown) => {
+    const v_tipos = ["despliegues", "incidencias", "intervenciones", "movimientos-activos"];
+    const v_listas = useConsultasPlataforma<ResultadoPagina<RegistroPlataforma>>(
+        v_tipos.map((t) => (fn_estaPermitido(t) ? `/records/${t}?limit=100` : null)),
+        { enabled: v_estaVisible },
+    );
+    const fn_estaDentro = (value: unknown) => {
         if (!value) return false;
-        const day = /^\d{4}-\d{2}-\d{2}$/.test(String(value))
+        const v_dia = /^\d{4}-\d{2}-\d{2}$/.test(String(value))
             ? String(value)
-            : guatemalaDay(new Date(String(value)));
-        return day >= from && day <= to;
+            : fn_obtenerDiaGuatemala(new Date(String(value)));
+        return v_dia >= from && v_dia <= to;
     };
-    const [d, i, w, m] = lists.data.map((r) => r?.items ?? []);
-    const deploys = d.filter((x) => inside(x.datos.fecha));
-    const incidents = i.filter((x) => inside(x.creadoEn));
-    const work = w.filter((x) => inside(x.datos.fecha));
-    const counts: Counts | null = lists.pending
+    const [v_d, v_i, v_w, v_m] = v_listas.data.map((r) => r?.items ?? []);
+    const v_despliegues = v_d.filter((x) => fn_estaDentro(x.datos.fecha));
+    const v_incidentes = v_i.filter((x) => fn_estaDentro(x.creadoEn));
+    const v_trabajo = v_w.filter((x) => fn_estaDentro(x.datos.fecha));
+    const v_conteos: Conteos | null = v_listas.pending
         ? null
         : {
-              deploys: deploys.length,
-              badDeploys: deploys.filter((x) => x.datos.resultado !== "CORRECTO").length,
-              incidents: incidents.length,
-              severe: incidents.filter((x) => ["ALTA", "CRITICA"].includes(String(x.datos.severidad))).length,
-              work: work.length,
-              corrective: work.filter((x) => x.datos.tipo === "CORRECTIVO").length,
-              moves: m.filter((x) => inside(x.datos.fecha)).length,
+              deploys: v_despliegues.length,
+              badDeploys: v_despliegues.filter((x) => x.datos.resultado !== "CORRECTO").length,
+              incidents: v_incidentes.length,
+              severe: v_incidentes.filter((x) => ["ALTA", "CRITICA"].includes(String(x.datos.severidad)))
+                  .length,
+              work: v_trabajo.length,
+              corrective: v_trabajo.filter((x) => x.datos.tipo === "CORRECTIVO").length,
+              moves: v_m.filter((x) => fn_estaDentro(x.datos.fecha)).length,
           };
-    if (!visible) return null;
+    if (!v_estaVisible) return null;
     return (
         <section className={styles.section} aria-labelledby="ops-summary">
             <header>
@@ -66,20 +69,22 @@ export function OperationsSummary({ from, to }: { from: string; to: string }) {
                 <Link
                     href="/espacio/sistemas"
                     className={tiles.tile}
-                    data-tone={counts?.badDeploys ? "warning" : "info"}
+                    data-tone={v_conteos?.badDeploys ? "warning" : "info"}
                 >
                     <span className={tiles.tileLabel}>Despliegues</span>
-                    <strong>{counts?.deploys ?? "—"}</strong>
-                    <small>{counts ? `${counts.badDeploys} fallidos o revertidos` : "Consultando…"}</small>
+                    <strong>{v_conteos?.deploys ?? "—"}</strong>
+                    <small>
+                        {v_conteos ? `${v_conteos.badDeploys} fallidos o revertidos` : "Consultando…"}
+                    </small>
                 </Link>
                 <Link
                     href="/espacio/sistemas"
                     className={tiles.tile}
-                    data-tone={counts?.severe ? "danger" : "neutral"}
+                    data-tone={v_conteos?.severe ? "danger" : "neutral"}
                 >
                     <span className={tiles.tileLabel}>Incidentes registrados</span>
-                    <strong>{counts?.incidents ?? "—"}</strong>
-                    <small>{counts ? `${counts.severe} altos o críticos` : "Consultando…"}</small>
+                    <strong>{v_conteos?.incidents ?? "—"}</strong>
+                    <small>{v_conteos ? `${v_conteos.severe} altos o críticos` : "Consultando…"}</small>
                 </Link>
                 <Link
                     href="/espacio/inventario?view=mantenimientos"
@@ -87,16 +92,16 @@ export function OperationsSummary({ from, to }: { from: string; to: string }) {
                     data-tone="neutral"
                 >
                     <span className={tiles.tileLabel}>Mantenimientos realizados</span>
-                    <strong>{counts?.work ?? "—"}</strong>
-                    <small>{counts ? `${counts.corrective} correctivos` : "Consultando…"}</small>
+                    <strong>{v_conteos?.work ?? "—"}</strong>
+                    <small>{v_conteos ? `${v_conteos.corrective} correctivos` : "Consultando…"}</small>
                 </Link>
                 <Link href="/espacio/inventario?view=movimientos" className={tiles.tile} data-tone="neutral">
                     <span className={tiles.tileLabel}>Movimientos de activos</span>
-                    <strong>{counts?.moves ?? "—"}</strong>
+                    <strong>{v_conteos?.moves ?? "—"}</strong>
                     <small>Traslados, salidas y bajas</small>
                 </Link>
             </div>
         </section>
     );
 }
-export default OperationsSummary;
+export default ResumenOperaciones;

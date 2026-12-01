@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { ToggleButton } from "./ToggleButton";
+import { BotonAlternar } from "./ToggleButton";
 import { useState } from "react";
 
-const meta = {
+const META = {
     title: "Atoms/ToggleButton",
-    component: ToggleButton,
+    component: BotonAlternar,
     parameters: {
         layout: "padded",
     },
@@ -31,15 +31,15 @@ const meta = {
             description: "Número máximo de opciones visibles (con navegación)",
         },
     },
-} satisfies Meta<typeof ToggleButton>;
+} satisfies Meta<typeof BotonAlternar>;
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
 /**
  * Toggle button variante primary
  */
-export const Primary: Story = {
+export const Primario: Historia = {
     args: {
         variant: "primary",
         options: [
@@ -55,7 +55,7 @@ export const Primary: Story = {
 /**
  * Toggle button variante secondary
  */
-export const Secondary: Story = {
+export const Secundario: Historia = {
     args: {
         variant: "secondary",
         options: [
@@ -72,7 +72,7 @@ export const Secondary: Story = {
 /**
  * Toggle con navegación (máximo 3 opciones visibles)
  */
-export const WithNavigation: Story = {
+export const ConNavegacion: Historia = {
     args: {
         variant: "secondary",
         options: [
@@ -93,7 +93,7 @@ export const WithNavigation: Story = {
 /**
  * Toggle con muchas opciones y navegación
  */
-export const ManyOptionsWithNavigation: Story = {
+export const MuchasOpcionesConNavegacion: Historia = {
     args: {
         variant: "primary",
         options: [
@@ -116,7 +116,7 @@ export const ManyOptionsWithNavigation: Story = {
 /**
  * Toggle deshabilitado
  */
-export const Disabled: Story = {
+export const Deshabilitado: Historia = {
     args: {
         variant: "primary",
         options: [
@@ -133,15 +133,15 @@ export const Disabled: Story = {
 /**
  * Toggle interactivo con estado
  */
-export const Interactive = {
+export const Interactivo = {
     render: () => {
-        const [value, setValue] = useState("monthly");
+        const [v_valor, fn_asignarValor] = useState("monthly");
 
         return (
             <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
                 <div>
                     <h3>Variante Primary</h3>
-                    <ToggleButton
+                    <BotonAlternar
                         variant="primary"
                         options={[
                             { label: "Anual", value: "annual" },
@@ -149,15 +149,15 @@ export const Interactive = {
                             { label: "Semanal", value: "weekly" },
                             { label: "Hoy", value: "today" },
                         ]}
-                        value={value}
-                        onChange={setValue}
+                        value={v_valor}
+                        onChange={fn_asignarValor}
                     />
-                    <p>Valor seleccionado: {value}</p>
+                    <p>Valor seleccionado: {v_valor}</p>
                 </div>
 
                 <div>
                     <h3>Variante Secondary</h3>
-                    <ToggleButton
+                    <BotonAlternar
                         variant="secondary"
                         options={[
                             { label: "Anual", value: "annual" },
@@ -165,8 +165,8 @@ export const Interactive = {
                             { label: "Semanal", value: "weekly" },
                             { label: "Hoy", value: "today" },
                         ]}
-                        value={value}
-                        onChange={setValue}
+                        value={v_valor}
+                        onChange={fn_asignarValor}
                     />
                 </div>
             </div>

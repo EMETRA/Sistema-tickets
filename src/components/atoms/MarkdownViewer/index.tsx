@@ -1,1 +1,1 @@
-export { default as MarkdownViewer } from "./MarkdownViewer";
+export { default as VisorMarkdown } from "./MarkdownViewer";

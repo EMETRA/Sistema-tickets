@@ -1,12 +1,12 @@
-export interface ToggleButtonOption {
+export interface OpcionBotonAlternar {
     label: string;
     value: string;
 }
 
-export type ToggleButtonVariant = "primary" | "secondary" | "segmented";
+export type VarianteBotonAlternar = "primary" | "secondary" | "segmented";
 
-export interface ToggleButtonProps {
-    options: ToggleButtonOption[];
+export interface PropsBotonAlternar {
+    options: OpcionBotonAlternar[];
     value?: string;
     onChange?: (value: string) => void;
     disabled?: boolean;
@@ -15,7 +15,7 @@ export interface ToggleButtonProps {
      * Variante del toggle button
      * @default "primary"
      */
-    variant?: ToggleButtonVariant;
+    variant?: VarianteBotonAlternar;
     /**
      * Número máximo de opciones visibles a la vez
      * Si no se especifica, muestra todas las opciones

@@ -1,1 +1,1 @@
-export { CreateTicketDialog } from "./CreateTicketDialog";
+export { DialogoCrearTicket } from "./CreateTicketDialog";

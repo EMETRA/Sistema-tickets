@@ -1,3 +1,3 @@
-export interface JUZ01DetailProps {
+export interface PropsDetalleJUZ01 {
     caseNumber: string;
 }

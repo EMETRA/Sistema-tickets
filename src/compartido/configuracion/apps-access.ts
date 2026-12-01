@@ -1,4 +1,8 @@
-import { AppsCatalog, resolveAppPath, isKnownAppPath } from "@/compartido/configuracion/apps-catalog";
+import {
+    CatalogoApps,
+    fn_resolverRutaApp,
+    fn_esRutaAppConocida,
+} from "@/compartido/configuracion/apps-catalog";
 
 /**
  * Gate de autorización para rutas bajo /home/{appId}/...
@@ -6,12 +10,12 @@ import { AppsCatalog, resolveAppPath, isKnownAppPath } from "@/compartido/config
  * Paths fuera de ese contexto → true (los cubre canAccessPath por rol).
  * Sin catálogo, las rutas de app se niegan (fallo cerrado).
  */
-export function canAccessAppPath(pathname: string, catalog?: AppsCatalog | null): boolean {
-    const resolved = resolveAppPath(pathname);
+export function fn_puedeAccederRutaApp(pathname: string, catalog?: CatalogoApps | null): boolean {
+    const v_resuelto = fn_resolverRutaApp(pathname);
 
-    if (!resolved) return true;
+    if (!v_resuelto) return true;
 
     if (!catalog) return false;
 
-    return isKnownAppPath(pathname, catalog);
+    return fn_esRutaAppConocida(pathname, catalog);
 }

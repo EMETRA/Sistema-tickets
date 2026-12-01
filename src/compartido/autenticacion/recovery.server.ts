@@ -1,47 +1,47 @@
 import "server-only";
 import { z } from "zod";
-import { recoveryCode, recoveryEmail, recoveryPassword } from "./recovery-rules";
+import { CODIGO_RECUPERACION, CORREO_RECUPERACION, CLAVE_RECUPERACION } from "./recovery-rules";
 
 // Mismas reglas que el formulario (auth/recovery-rules.ts).
-const requestSchema = z.object({ correo: recoveryEmail }).strict();
-const passwordSchema = z.object({ OTP: recoveryCode, clave: recoveryPassword }).strict();
+const ESQUEMA_SOLICITUD = z.object({ correo: CORREO_RECUPERACION }).strict();
+const ESQUEMA_CLAVE = z.object({ OTP: CODIGO_RECUPERACION, clave: CLAVE_RECUPERACION }).strict();
 
-export async function recoveryRequest(request: Request, method: "POST" | "PUT") {
-    const unavailable =
+export async function fn_solicitarRecuperacion(request: Request, method: "POST" | "PUT") {
+    const v_noDisponible =
         "La recuperación no está disponible. Contacta a Informática para restablecer tu acceso.";
-    const response = (body: object, status: number) =>
+    const fn_obtenerRespuesta = (body: object, status: number) =>
         Response.json(body, {
             status,
             headers: { "Cache-Control": "no-store" },
         });
-    const reader = request.body?.getReader();
-    let raw = "";
-    if (reader) {
-        const decoder = new TextDecoder();
-        let bytes = 0;
+    const v_lector = request.body?.getReader();
+    let v_crudo = "";
+    if (v_lector) {
+        const v_decodificador = new TextDecoder();
+        let v_bytes = 0;
         for (;;) {
-            const part = await reader.read();
-            if (part.done) {
-                raw += decoder.decode();
+            const v_parte = await v_lector.read();
+            if (v_parte.done) {
+                v_crudo += v_decodificador.decode();
                 break;
             }
-            bytes += part.value.byteLength;
-            if (bytes > 4096) {
-                await reader.cancel();
-                return response({ message: "La solicitud no es válida." }, 400);
+            v_bytes += v_parte.value.byteLength;
+            if (v_bytes > 4096) {
+                await v_lector.cancel();
+                return fn_obtenerRespuesta({ message: "La solicitud no es válida." }, 400);
             }
-            raw += decoder.decode(part.value, { stream: true });
+            v_crudo += v_decodificador.decode(v_parte.value, { stream: true });
         }
     }
-    let body: unknown;
+    let v_cuerpo: unknown;
     try {
-        body = JSON.parse(raw);
+        v_cuerpo = JSON.parse(v_crudo);
     } catch {
-        return response({ message: "La solicitud no es válida." }, 400);
+        return fn_obtenerRespuesta({ message: "La solicitud no es válida." }, 400);
     }
-    const validated = (method === "POST" ? requestSchema : passwordSchema).safeParse(body);
-    if (!validated.success)
-        return response(
+    const v_validado = (method === "POST" ? ESQUEMA_SOLICITUD : ESQUEMA_CLAVE).safeParse(v_cuerpo);
+    if (!v_validado.success)
+        return fn_obtenerRespuesta(
             {
                 message:
                     method === "POST"
@@ -50,62 +50,62 @@ export async function recoveryRequest(request: Request, method: "POST" | "PUT") 
             },
             400,
         );
-    const base = process.env.AUTH_RECOVERY_BASE_URL?.trim();
-    if (!base) return response({ message: unavailable }, 503);
+    const v_base = process.env.AUTH_RECOVERY_BASE_URL?.trim();
+    if (!v_base) return fn_obtenerRespuesta({ message: v_noDisponible }, 503);
     try {
-        const url = new URL(base.endsWith("/") ? base : base + "/");
+        const v_url = new URL(v_base.endsWith("/") ? v_base : v_base + "/");
         if (
-            !["https:", "http:"].includes(url.protocol) ||
-            url.username ||
-            url.password ||
-            url.search ||
-            url.hash
+            !["https:", "http:"].includes(v_url.protocol) ||
+            v_url.username ||
+            v_url.password ||
+            v_url.search ||
+            v_url.hash
         )
-            return response({ message: unavailable }, 503);
-        const upstream = await fetch(
-            new URL(method === "POST" ? "send-recovery-email" : "recover-password", url),
+            return fn_obtenerRespuesta({ message: v_noDisponible }, 503);
+        const v_origen = await fetch(
+            new URL(method === "POST" ? "send-recovery-email" : "recover-password", v_url),
             {
                 method,
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(validated.data),
+                body: JSON.stringify(v_validado.data),
                 cache: "no-store",
                 redirect: "error",
                 signal: AbortSignal.timeout(15000),
             },
         );
-        await upstream.body?.cancel();
-        if (method === "POST" && (upstream.ok || [400, 401, 403, 404].includes(upstream.status)))
-            return response(
+        await v_origen.body?.cancel();
+        if (method === "POST" && (v_origen.ok || [400, 401, 403, 404].includes(v_origen.status)))
+            return fn_obtenerRespuesta(
                 {
                     message: "Si la cuenta puede recuperarse, recibirás un código en tu correo.",
                 },
                 200,
             );
-        if (method === "PUT" && upstream.ok)
-            return response(
+        if (method === "PUT" && v_origen.ok)
+            return fn_obtenerRespuesta(
                 {
                     message: "Contraseña actualizada. Ya puedes iniciar sesión.",
                 },
                 200,
             );
-        if (upstream.status === 429)
-            return response(
+        if (v_origen.status === 429)
+            return fn_obtenerRespuesta(
                 {
                     message:
                         "Has realizado varias solicitudes. Espera unos minutos antes de intentar nuevamente.",
                 },
                 429,
             );
-        if (method === "PUT" && upstream.status >= 400 && upstream.status < 500)
-            return response(
+        if (method === "PUT" && v_origen.status >= 400 && v_origen.status < 500)
+            return fn_obtenerRespuesta(
                 {
                     message:
                         "No se pudo validar el código o la contraseña. Revisa los datos o solicita otro código.",
                 },
                 400,
             );
-        return response({ message: unavailable }, 503);
+        return fn_obtenerRespuesta({ message: v_noDisponible }, 503);
     } catch {
-        return response({ message: unavailable }, 503);
+        return fn_obtenerRespuesta({ message: v_noDisponible }, 503);
     }
 }

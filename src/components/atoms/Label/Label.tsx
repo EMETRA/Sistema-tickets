@@ -2,13 +2,13 @@ import React from "react";
 import styles from "./Label.module.scss";
 import classNames from "classnames";
 
-interface LabelProps {
+interface PropsEtiqueta {
     children: React.ReactNode;
     htmlFor: string;
     className?: string;
 }
 
-export const Label = ({ children, htmlFor, className }: LabelProps) => {
+export const Etiqueta = ({ children, htmlFor, className }: PropsEtiqueta) => {
     return (
         <label htmlFor={htmlFor} className={classNames(styles.label, className)}>
             {children}
@@ -16,4 +16,4 @@ export const Label = ({ children, htmlFor, className }: LabelProps) => {
     );
 };
 
-export default Label;
+export default Etiqueta;

@@ -1,4 +1,4 @@
-export type PopOverPosition =
+export type PosicionVentanaEmergente =
     | "center"
     | "top"
     | "bottom"
@@ -9,7 +9,7 @@ export type PopOverPosition =
     | "bottom-left"
     | "bottom-right";
 
-export interface PopOverProps {
+export interface PropsVentanaEmergente {
     /** Estado de visibilidad controlado desde el padre */
     ariaLabel?: string;
     isOpen: boolean;
@@ -18,7 +18,7 @@ export interface PopOverProps {
     /** El esqueleto que soporta cualquier átomo o molécula */
     children: React.ReactNode;
     /** Posición exacta en la pantalla */
-    position?: PopOverPosition;
+    position?: PosicionVentanaEmergente;
     /** Fondo oscuro detrás de la ventana */
     withOverlay?: boolean;
     className?: string;

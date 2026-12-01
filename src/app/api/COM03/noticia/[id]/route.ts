@@ -1,26 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-    cmsFailure,
-    cmsJson,
-    noticiaId,
-    privateCmsHeaders,
+    fn_obtenerFalloCms,
+    fn_obtenerJsonCms,
+    fn_obtenerNoticiaId,
+    ENCABEZADOS_CMS_PRIVADOS,
 } from "@/features/comunicacion/servicios/cms/client.server";
 import {
-    mapCategoria,
-    mapDetalle,
-    type CmsNewsDto,
-    type CmsCategoryDto,
+    fn_mapearCategoria,
+    fn_mapearDetalle,
+    type DtoNoticiasCms,
+    type DtoCategoriaCms,
 } from "@/features/comunicacion/servicios/cms/mappers";
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const id = noticiaId((await params).id);
-        const noticia = await cmsJson<CmsNewsDto>(request, `/news/${id}`);
-        const categorias = await cmsJson<CmsCategoryDto[]>(request, "/taxonomy/categories");
+        const v_id = fn_obtenerNoticiaId((await params).id);
+        const v_noticia = await fn_obtenerJsonCms<DtoNoticiasCms>(request, `/news/${v_id}`);
+        const v_categorias = await fn_obtenerJsonCms<DtoCategoriaCms[]>(request, "/taxonomy/categories");
         return NextResponse.json(
-            { data: mapDetalle(noticia, categorias.map(mapCategoria)) },
-            { headers: privateCmsHeaders },
+            { data: fn_mapearDetalle(v_noticia, v_categorias.map(fn_mapearCategoria)) },
+            { headers: ENCABEZADOS_CMS_PRIVADOS },
         );
     } catch (error) {
-        return cmsFailure(error);
+        return fn_obtenerFalloCms(error);
     }
 }

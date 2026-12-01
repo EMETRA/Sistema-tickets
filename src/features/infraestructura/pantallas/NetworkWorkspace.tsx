@@ -1,242 +1,257 @@
 "use client";
-import { queryErrorMessage, usePlatformQueries, usePlatformQuery } from "@/compartido/plataforma/query";
+import {
+    fn_obtenerMensajeErrorConsulta,
+    useConsultasPlataforma,
+    useConsultaPlataforma,
+} from "@/compartido/plataforma/query";
 import Link from "next/link";
 import {
-    WorkspaceNavigation,
-    useWorkspaceTab,
-    type WorkspaceTab,
+    NavegacionEspacio,
+    usePestanaEspacio,
+    type PestanaEspacio,
 } from "../../espacio/pantallas/WorkspaceNavigation";
-import { InventoryLinkDialog } from "./InventoryLinkDialog";
+import { DialogoEnlaceInventario } from "./InventoryLinkDialog";
 import { useEffect, useRef, useState, useMemo } from "react";
-import { Button } from "@/components/atoms/Button";
-import { RecordDetail } from "@/features/registros/componentes/ResourceWorkspace/RecordDetail";
-import { RecordEditor } from "@/features/registros/componentes/ResourceWorkspace/RecordEditor";
-import { ResourceWorkspace } from "@/features/registros/componentes/ResourceWorkspace/ResourceWorkspace";
-import { usePlatform } from "@/compartido/plataforma/context";
-import { platformCommand } from "@/compartido/plataforma/client";
-import type { PlatformRecord } from "@/compartido/plataforma/types";
+import { Boton } from "@/components/atoms/Button";
+import { DetalleRegistro } from "@/features/registros/componentes/ResourceWorkspace/RecordDetail";
+import { EditorRegistro } from "@/features/registros/componentes/ResourceWorkspace/RecordEditor";
+import { EspacioRecurso } from "@/features/registros/componentes/ResourceWorkspace/ResourceWorkspace";
+import { usePlataforma } from "@/compartido/plataforma/context";
+import { fn_obtenerComandoPlataforma } from "@/compartido/plataforma/client";
+import type { RegistroPlataforma } from "@/compartido/plataforma/types";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 import net from "@/features/infraestructura/componentes/NetworkPanel/NetworkPanel.module.scss";
-import { DeviceInspector, NetworkOverview } from "@/features/infraestructura/componentes/NetworkPanel";
+import { InspectorDispositivo, ResumenRed } from "@/features/infraestructura/componentes/NetworkPanel";
 import {
-    CLASS_LABEL,
-    classGlyph,
-    edgeStyle,
-    portsUsed,
+    ETIQUETA_CLASE,
+    fn_obtenerGlifoClase,
+    fn_obtenerEstiloBorde,
+    fn_obtenerPuertosUsados,
 } from "@/features/infraestructura/componentes/NetworkPanel/networkStyle";
-import type { PageResult } from "@/compartido/plataforma/types";
-import { Skeleton } from "@/components/atoms/Skeleton";
-type Graph = {
-    dispositivos: PlatformRecord[];
-    conexiones: PlatformRecord[];
-    instalacion: PlatformRecord;
+import type { ResultadoPagina } from "@/compartido/plataforma/types";
+import { Esqueleto } from "@/components/atoms/Skeleton";
+type Grafo = {
+    dispositivos: RegistroPlataforma[];
+    conexiones: RegistroPlataforma[];
+    instalacion: RegistroPlataforma;
 };
-export function NetworkWorkspace() {
-    const { data } = usePlatform(),
-        [siteChoice, setSite] = useState<unknown>(""),
-        [view, setView] = useState("logica"),
-        [selected, setSelected] = useState<PlatformRecord | null>(null),
-        [editing, setEditing] = useState<PlatformRecord | null | undefined>(),
-        [link, setLink] = useState<Record<string, unknown> | null>(null),
-        [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({}),
-        [actionError, setError] = useState(""),
-        [busy, setBusy] = useState(false),
-        [revision, setRevision] = useState(0),
-        [planId, setPlanId] = useState("");
-    const svg = useRef<SVGSVGElement>(null),
-        drag = useRef<{ id: string; dx: number; dy: number } | null>(null),
-        [zoom, setZoom] = useState(1);
-    const [picker, setPicker] = useState(false);
+export function EspacioRed() {
+    const { data: v_datos } = usePlataforma(),
+        [v_opcionSitio, fn_asignarOpcionSitio] = useState<unknown>(""),
+        [v_vista, fn_asignarVista] = useState("logica"),
+        [v_seleccionado, fn_asignarSeleccionado] = useState<RegistroPlataforma | null>(null),
+        [v_editando, fn_asignarEditando] = useState<RegistroPlataforma | null | undefined>(),
+        [v_enlace, fn_asignarEnlace] = useState<Record<string, unknown> | null>(null),
+        [v_posiciones, fn_asignarPosiciones] = useState<Record<string, { x: number; y: number }>>({}),
+        [v_errorAccion, fn_asignarErrorAccion] = useState(""),
+        [v_estaOcupado, fn_asignarEstaOcupado] = useState(false),
+        [v_revision, fn_asignarRevision] = useState(0),
+        [v_idPlan, fn_asignarIdPlan] = useState("");
+    const v_svg = useRef<SVGSVGElement>(null),
+        v_arrastre = useRef<{ id: string; dx: number; dy: number } | null>(null),
+        [v_ampliacion, fn_asignarAmpliacion] = useState(1);
+    const [v_esSelector, fn_asignarEsSelector] = useState(false);
     // Ubicaciones como accesos directos, con su cantidad de dispositivos.
-    const siteLists = usePlatformQueries<PageResult<PlatformRecord>>(
+    const v_listasSitio = useConsultasPlataforma<ResultadoPagina<RegistroPlataforma>>(
         ["/records/instalaciones?limit=100", "/records/dispositivos?limit=100"],
-        { revision },
+        { revision: v_revision },
     );
-    const sites = useMemo(() => {
-        const [places, devices] = siteLists.data.map((r) => r?.items ?? []);
-        return places
+    const v_sitios = useMemo(() => {
+        const [v_lugares, v_dispositivos] = v_listasSitio.data.map((r) => r?.items ?? []);
+        return v_lugares
             .map((p) => ({
                 id: p.id,
                 nombre: p.nombre,
-                count: devices.filter((d) => d.datos.instalacionId === p.id).length,
+                count: v_dispositivos.filter((d) => d.datos.instalacionId === p.id).length,
             }))
             .filter((p) => p.count > 0)
             .sort((a, b) => b.count - a.count);
-    }, [siteLists.data]);
+    }, [v_listasSitio.data]);
     // Sin elección, se abre la ubicación con más dispositivos.
-    const site = siteChoice || sites[0]?.id || "";
-    const tabs: WorkspaceTab[] = [];
-    if (data?.definitions.dispositivos?.actions.LEER)
-        tabs.push({
+    const v_sitio = v_opcionSitio || v_sitios[0]?.id || "";
+    const v_pestanas: PestanaEspacio[] = [];
+    if (v_datos?.definitions.dispositivos?.actions.LEER)
+        v_pestanas.push({
             id: "dispositivos",
             label: "Dispositivos",
             description:
                 "Vincula un bien de Activos Fijos o registra un dispositivo; completa su ubicación y cantidad de puertos.",
         });
-    if (data?.definitions.conexiones?.actions.LEER)
-        tabs.push({
+    if (v_datos?.definitions.conexiones?.actions.LEER)
+        v_pestanas.push({
             id: "conexiones",
             label: "Conexiones",
             description: "Une dos dispositivos seleccionando un puerto de origen y uno de destino.",
         });
     if (
-        data?.definitions.dispositivos?.actions.LEER &&
-        data?.definitions.conexiones?.actions.LEER &&
-        data?.definitions.instalaciones?.actions.LEER
+        v_datos?.definitions.dispositivos?.actions.LEER &&
+        v_datos?.definitions.conexiones?.actions.LEER &&
+        v_datos?.definitions.instalaciones?.actions.LEER
     )
-        tabs.push({
+        v_pestanas.push({
             id: "mapa",
             label: "Mapa de red",
             description:
                 "Selecciona una ubicación para visualizar sus dispositivos y conexiones. El mapa utiliza los mismos registros de las otras pestañas.",
         });
     // El mapa es la vista principal de la red.
-    const orderedTabs = [...tabs.filter((t) => t.id === "mapa"), ...tabs.filter((t) => t.id !== "mapa")];
-    const { current, select } = useWorkspaceTab(orderedTabs);
+    const v_pestanasOrdenadas = [
+        ...v_pestanas.filter((t) => t.id === "mapa"),
+        ...v_pestanas.filter((t) => t.id !== "mapa"),
+    ];
+    const { current: v_actual, select: fn_seleccionar } = usePestanaEspacio(v_pestanasOrdenadas);
     // Grafo y planos disponibles de la ubicación elegida.
-    const graphQuery = usePlatformQuery<Graph>(site ? "/network/" + site : null, { revision });
-    const graph = graphQuery.data ?? null;
-    const loading = graphQuery.isFetching;
-    const planOptions =
-        usePlatformQuery<{ id: string; nombre: string; mime: string }[]>(
-            site ? "/records/instalaciones/" + site + "/files" : null,
-            { revision },
+    const v_consultaGrafo = useConsultaPlataforma<Grafo>(v_sitio ? "/network/" + v_sitio : null, {
+        revision: v_revision,
+    });
+    const v_grafo = v_consultaGrafo.data ?? null;
+    const v_estaCargando = v_consultaGrafo.isFetching;
+    const v_opcionesPlan =
+        useConsultaPlataforma<{ id: string; nombre: string; mime: string }[]>(
+            v_sitio ? "/records/instalaciones/" + v_sitio + "/files" : null,
+            { revision: v_revision },
         ).data ?? [];
     // Plano de la ubicación (archivo adjunto), como imagen local.
-    const planQuery = usePlatformQuery<Blob>(planId ? "/files/" + planId : null, { staleTime: Infinity });
-    const plan = useMemo(() => (planQuery.data ? URL.createObjectURL(planQuery.data) : ""), [planQuery.data]);
-    useEffect(() => () => void (plan && URL.revokeObjectURL(plan)), [plan]);
-    const error = actionError || queryErrorMessage(graphQuery.error || planQuery.error);
-    const physical = view === "fisica",
-        coords = (row: PlatformRecord) =>
-            positions[row.id] || {
-                x: Number(row.datos[physical ? "planoX" : "x"] ?? 120),
-                y: Number(row.datos[physical ? "planoY" : "y"] ?? 100),
+    const v_consultaPlan = useConsultaPlataforma<Blob>(v_idPlan ? "/files/" + v_idPlan : null, {
+        staleTime: Infinity,
+    });
+    const v_plan = useMemo(
+        () => (v_consultaPlan.data ? URL.createObjectURL(v_consultaPlan.data) : ""),
+        [v_consultaPlan.data],
+    );
+    useEffect(() => () => void (v_plan && URL.revokeObjectURL(v_plan)), [v_plan]);
+    const v_error =
+        v_errorAccion || fn_obtenerMensajeErrorConsulta(v_consultaGrafo.error || v_consultaPlan.error);
+    const v_esFisico = v_vista === "fisica",
+        fn_obtenerCoordenadas = (row: RegistroPlataforma) =>
+            v_posiciones[row.id] || {
+                x: Number(row.datos[v_esFisico ? "planoX" : "x"] ?? 120),
+                y: Number(row.datos[v_esFisico ? "planoY" : "y"] ?? 100),
             };
     // En la topología, el encuadre se ajusta a los dispositivos.
-    const fitBox = (() => {
+    const v_cajaAjuste = (() => {
         // Se calcula con las posiciones guardadas: arrastrar no mueve el encuadre.
-        const nodes = (graph?.dispositivos || []).map((r) => ({
+        const v_nodos = (v_grafo?.dispositivos || []).map((r) => ({
             x: Number(r.datos.x ?? 120),
             y: Number(r.datos.y ?? 100),
         }));
-        if (!nodes.length) return "0 0 1200 700";
-        const minX = Math.min(...nodes.map((n) => n.x)) - 40,
-            minY = Math.min(...nodes.map((n) => n.y)) - 40,
-            maxX = Math.max(...nodes.map((n) => n.x)) + 212,
-            maxY = Math.max(...nodes.map((n) => n.y)) + 96;
-        return `${minX} ${minY} ${Math.max(480, maxX - minX)} ${Math.max(320, maxY - minY)}`;
+        if (!v_nodos.length) return "0 0 1200 700";
+        const v_minX = Math.min(...v_nodos.map((n) => n.x)) - 40,
+            v_minY = Math.min(...v_nodos.map((n) => n.y)) - 40,
+            v_maxX = Math.max(...v_nodos.map((n) => n.x)) + 212,
+            v_maxY = Math.max(...v_nodos.map((n) => n.y)) + 96;
+        return `${v_minX} ${v_minY} ${Math.max(480, v_maxX - v_minX)} ${Math.max(320, v_maxY - v_minY)}`;
     })();
-    function point(e: React.PointerEvent<SVGSVGElement>) {
-        const matrix = svg.current?.getScreenCTM()?.inverse();
-        return matrix ? new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix) : new DOMPoint(0, 0);
+    function fn_obtenerPunto(e: React.PointerEvent<SVGSVGElement>) {
+        const v_matriz = v_svg.current?.getScreenCTM()?.inverse();
+        return v_matriz ? new DOMPoint(e.clientX, e.clientY).matrixTransform(v_matriz) : new DOMPoint(0, 0);
     }
-    async function save() {
-        setBusy(true);
-        setError("");
+    async function fn_guardar() {
+        fn_asignarEstaOcupado(true);
+        fn_asignarErrorAccion("");
         try {
-            const placements = Object.entries(positions).map(([id, p]) => ({
+            const v_ubicaciones = Object.entries(v_posiciones).map(([id, p]) => ({
                 id,
-                version: graph!.dispositivos.find((d) => d.id === id)!.version,
-                ...(physical ? { planoX: p.x, planoY: p.y } : p),
+                version: v_grafo!.dispositivos.find((d) => d.id === id)!.version,
+                ...(v_esFisico ? { planoX: p.x, planoY: p.y } : p),
             }));
-            await platformCommand(
+            await fn_obtenerComandoPlataforma(
                 "/records/dispositivos/layout",
                 "POST",
-                { placements },
-                data!.actor.admin,
-                "Guardar ubicación de " + placements.length + " dispositivos",
+                { placements: v_ubicaciones },
+                v_datos!.actor.admin,
+                "Guardar ubicación de " + v_ubicaciones.length + " dispositivos",
             );
-            setPositions({});
-            setRevision((n) => n + 1);
+            fn_asignarPosiciones({});
+            fn_asignarRevision((n) => n + 1);
         } catch (e) {
-            setError(e instanceof Error ? e.message : "No se pudo guardar la topología.");
+            fn_asignarErrorAccion(e instanceof Error ? e.message : "No se pudo guardar la topología.");
         } finally {
-            setBusy(false);
+            fn_asignarEstaOcupado(false);
         }
     }
-    const canEdit = data!.definitions.dispositivos?.actions.EDITAR;
+    const v_puedeEditar = v_datos!.definitions.dispositivos?.actions.EDITAR;
     return (
         <section className={`${styles.page} ${styles.workspace}`}>
             <div className={styles.toolbar}>
                 <p className={styles.muted}>Las ubicaciones se comparten con Activos y mantenimiento.</p>
-                {data?.definitions.instalaciones?.actions.LEER && (
+                {v_datos?.definitions.instalaciones?.actions.LEER && (
                     <Link className={styles.shortcut} href="/espacio/inventario?view=ubicaciones">
                         Administrar ubicaciones
                     </Link>
                 )}
             </div>
             {
-                <NetworkOverview
-                    revision={revision}
-                    onSelect={(id) => orderedTabs.some((t) => t.id === id) && select(id)}
+                <ResumenRed
+                    revision={v_revision}
+                    onSelect={(id) => v_pestanasOrdenadas.some((t) => t.id === id) && fn_seleccionar(id)}
                 />
             }
-            <WorkspaceNavigation
-                tabs={orderedTabs}
-                current={current}
-                onSelect={select}
+            <NavegacionEspacio
+                tabs={v_pestanasOrdenadas}
+                current={v_actual}
+                onSelect={fn_seleccionar}
                 label="Red y cableado"
             />
-            {picker && (
-                <InventoryLinkDialog
-                    onClose={() => setPicker(false)}
+            {v_esSelector && (
+                <DialogoEnlaceInventario
+                    onClose={() => fn_asignarEsSelector(false)}
                     onSaved={() => {
-                        setPicker(false);
-                        setRevision((v) => v + 1);
+                        fn_asignarEsSelector(false);
+                        fn_asignarRevision((v) => v + 1);
                     }}
                 />
             )}
-            {current?.id === "dispositivos" ? (
-                <ResourceWorkspace
-                    key={"devices-" + revision}
+            {v_actual?.id === "dispositivos" ? (
+                <EspacioRecurso
+                    key={"devices-" + v_revision}
                     group="red"
                     initialType="dispositivos"
                     types={["dispositivos"]}
                     hideTabs
                     hideDescription
                     extraActions={
-                        data?.definitions.dispositivos?.actions.INSERTAR && (
-                            <Button variant="outlined" onClick={() => setPicker(true)}>
+                        v_datos?.definitions.dispositivos?.actions.INSERTAR && (
+                            <Boton variant="outlined" onClick={() => fn_asignarEsSelector(true)}>
                                 Vincular bien de Activos Fijos
-                            </Button>
+                            </Boton>
                         )
                     }
                 />
-            ) : current?.id === "conexiones" ? (
-                <ResourceWorkspace
+            ) : v_actual?.id === "conexiones" ? (
+                <EspacioRecurso
                     group="red"
                     initialType="conexiones"
                     types={["conexiones"]}
                     hideTabs
                     hideDescription
                 />
-            ) : current?.id === "mapa" ? (
+            ) : v_actual?.id === "mapa" ? (
                 <>
                     {
                         <div className={net.mapBar}>
                             <div className={net.sites} role="group" aria-label="Ubicaciones con dispositivos">
-                                {sites.map((p) => (
+                                {v_sitios.map((p) => (
                                     <button
                                         key={p.id}
                                         type="button"
-                                        aria-pressed={site === p.id}
+                                        aria-pressed={v_sitio === p.id}
                                         onClick={() => {
-                                            if (Object.keys(positions).length) {
-                                                setError(
+                                            if (Object.keys(v_posiciones).length) {
+                                                fn_asignarErrorAccion(
                                                     "Guarda o descarta las posiciones antes de cambiar de ubicación.",
                                                 );
                                                 return;
                                             }
-                                            setSelected(null);
-                                            setPlanId("");
-                                            setSite(p.id);
+                                            fn_asignarSeleccionado(null);
+                                            fn_asignarIdPlan("");
+                                            fn_asignarOpcionSitio(p.id);
                                         }}
                                     >
                                         {p.nombre} <span>{p.count}</span>
                                     </button>
                                 ))}
-                                {!sites.length && (
+                                {!v_sitios.length && (
                                     <span className={styles.muted}>
                                         Ninguna ubicación tiene dispositivos todavía.
                                     </span>
@@ -251,42 +266,45 @@ export function NetworkWorkspace() {
                                         <button
                                             key={id}
                                             type="button"
-                                            aria-pressed={view === id}
+                                            aria-pressed={v_vista === id}
                                             onClick={() => {
-                                                if (Object.keys(positions).length) {
-                                                    setError(
+                                                if (Object.keys(v_posiciones).length) {
+                                                    fn_asignarErrorAccion(
                                                         "Guarda o descarta las posiciones antes de cambiar de vista.",
                                                     );
                                                     return;
                                                 }
-                                                setView(id);
+                                                fn_asignarVista(id);
                                             }}
                                         >
                                             {label}
                                         </button>
                                     ))}
                                 </div>
-                                {Object.keys(positions).length > 0 ? (
+                                {Object.keys(v_posiciones).length > 0 ? (
                                     <>
-                                        <Button variant="outlined" onClick={() => setPositions({})}>
+                                        <Boton variant="outlined" onClick={() => fn_asignarPosiciones({})}>
                                             Descartar posiciones
-                                        </Button>
-                                        <Button
-                                            onClick={() => void save()}
-                                            state={busy ? "loading" : "default"}
+                                        </Boton>
+                                        <Boton
+                                            onClick={() => void fn_guardar()}
+                                            state={v_estaOcupado ? "loading" : "default"}
                                         >
                                             Guardar posiciones
-                                        </Button>
+                                        </Boton>
                                     </>
                                 ) : (
                                     <>
-                                        <Button variant="outlined" onClick={() => setRevision((n) => n + 1)}>
+                                        <Boton
+                                            variant="outlined"
+                                            onClick={() => fn_asignarRevision((n) => n + 1)}
+                                        >
                                             Actualizar
-                                        </Button>
-                                        {site && data!.definitions.dispositivos?.actions.INSERTAR && (
-                                            <Button onClick={() => setEditing(null)}>
+                                        </Boton>
+                                        {v_sitio && v_datos!.definitions.dispositivos?.actions.INSERTAR && (
+                                            <Boton onClick={() => fn_asignarEditando(null)}>
                                                 Agregar dispositivo
-                                            </Button>
+                                            </Boton>
                                         )}
                                     </>
                                 )}
@@ -294,47 +312,52 @@ export function NetworkWorkspace() {
                         </div>
                     }
 
-                    {error && (
+                    {v_error && (
                         <p role="alert" className={styles.error}>
-                            {error}
+                            {v_error}
                         </p>
                     )}
-                    {loading && <Skeleton variant="table" rows={5} label="Cargando conexiones…" />}
-                    {!site && (
+                    {v_estaCargando && <Esqueleto variant="table" rows={5} label="Cargando conexiones…" />}
+                    {!v_sitio && (
                         <p className={styles.card}>
                             Selecciona una ubicación para ver sus dispositivos, puertos y conexiones. Si aún
                             no tiene dispositivos, regístralos en la pestaña Dispositivos.
                         </p>
                     )}
-                    {graph && (
+                    {v_grafo && (
                         <>
                             <div className={styles.toolbar} hidden>
                                 <p className={styles.muted}>
-                                    {graph.dispositivos.length} dispositivos · {graph.conexiones.length}{" "}
+                                    {v_grafo.dispositivos.length} dispositivos · {v_grafo.conexiones.length}{" "}
                                     conexiones.{" "}
-                                    {canEdit
+                                    {v_puedeEditar
                                         ? "Arrastra un dispositivo o ajusta sus coordenadas con el teclado."
                                         : ""}
                                 </p>
                                 <div className={styles.actions}>
-                                    {data!.definitions.dispositivos?.actions.INSERTAR && (
-                                        <Button onClick={() => setEditing(null)}>Agregar dispositivo</Button>
+                                    {v_datos!.definitions.dispositivos?.actions.INSERTAR && (
+                                        <Boton onClick={() => fn_asignarEditando(null)}>
+                                            Agregar dispositivo
+                                        </Boton>
                                     )}
-                                    <Button variant="outlined" onClick={() => setRevision((n) => n + 1)}>
+                                    <Boton
+                                        variant="outlined"
+                                        onClick={() => fn_asignarRevision((n) => n + 1)}
+                                    >
                                         Actualizar
-                                    </Button>
+                                    </Boton>
                                 </div>
                             </div>
-                            {physical && (
+                            {v_esFisico && (
                                 <label className={styles.field}>
                                     Plano de la instalación
                                     <select
                                         className={styles.control}
-                                        value={planId}
-                                        onChange={(e) => setPlanId(e.target.value)}
+                                        value={v_idPlan}
+                                        onChange={(e) => fn_asignarIdPlan(e.target.value)}
                                     >
                                         <option value="">Sin imagen de fondo</option>
-                                        {planOptions
+                                        {v_opcionesPlan
                                             .filter((p) => p.mime.startsWith("image/"))
                                             .map((p) => (
                                                 <option key={p.id} value={p.id}>
@@ -356,118 +379,132 @@ export function NetworkWorkspace() {
                                                 <button
                                                     type="button"
                                                     aria-label="Acercar"
-                                                    onClick={() => setZoom((z) => Math.min(2, z + 0.25))}
+                                                    onClick={() =>
+                                                        fn_asignarAmpliacion((z) => Math.min(2, z + 0.25))
+                                                    }
                                                 >
                                                     +
                                                 </button>
                                                 <button
                                                     type="button"
                                                     aria-label="Alejar"
-                                                    onClick={() => setZoom((z) => Math.max(0.75, z - 0.25))}
+                                                    onClick={() =>
+                                                        fn_asignarAmpliacion((z) => Math.max(0.75, z - 0.25))
+                                                    }
                                                 >
                                                     −
                                                 </button>
                                                 <button
                                                     type="button"
                                                     aria-label="Ajustar"
-                                                    onClick={() => setZoom(1)}
+                                                    onClick={() => fn_asignarAmpliacion(1)}
                                                 >
                                                     ⤢
                                                 </button>
                                             </div>
                                             <p className={net.mapStatus}>
-                                                {graph.dispositivos.length} dispositivos ·{" "}
-                                                {graph.conexiones.length} enlaces
-                                                {canEdit ? " · arrastra para reubicar" : ""}
+                                                {v_grafo.dispositivos.length} dispositivos ·{" "}
+                                                {v_grafo.conexiones.length} enlaces
+                                                {v_puedeEditar ? " · arrastra para reubicar" : ""}
                                             </p>
                                         </>
                                     }
                                     <div className={styles.actions} hidden>
-                                        <Button
+                                        <Boton
                                             variant="outlined"
-                                            onClick={() => setZoom((z) => Math.min(2, z + 0.25))}
+                                            onClick={() => fn_asignarAmpliacion((z) => Math.min(2, z + 0.25))}
                                         >
                                             Acercar
-                                        </Button>
-                                        <Button
+                                        </Boton>
+                                        <Boton
                                             variant="outlined"
-                                            onClick={() => setZoom((z) => Math.max(0.75, z - 0.25))}
+                                            onClick={() =>
+                                                fn_asignarAmpliacion((z) => Math.max(0.75, z - 0.25))
+                                            }
                                         >
                                             Alejar
-                                        </Button>
-                                        <Button variant="outlined" onClick={() => setZoom(1)}>
+                                        </Boton>
+                                        <Boton variant="outlined" onClick={() => fn_asignarAmpliacion(1)}>
                                             Ajustar
-                                        </Button>
+                                        </Boton>
                                     </div>
                                     <div className={styles.canvas}>
                                         <svg
-                                            ref={svg}
-                                            viewBox={!physical ? fitBox : "0 0 1200 700"}
-                                            style={{ width: zoom * 100 + "%" }}
+                                            ref={v_svg}
+                                            viewBox={!v_esFisico ? v_cajaAjuste : "0 0 1200 700"}
+                                            style={{ width: v_ampliacion * 100 + "%" }}
                                             role="group"
-                                            aria-label={"Red de " + graph.instalacion.nombre}
+                                            aria-label={"Red de " + v_grafo.instalacion.nombre}
                                             onPointerMove={(e) => {
-                                                if (!drag.current) return;
-                                                const p = point(e),
-                                                    d = drag.current;
-                                                setPositions((old) => ({
+                                                if (!v_arrastre.current) return;
+                                                const v_p = fn_obtenerPunto(e),
+                                                    v_d = v_arrastre.current;
+                                                fn_asignarPosiciones((old) => ({
                                                     ...old,
-                                                    [d.id]: {
+                                                    [v_d.id]: {
                                                         x: Math.round(
-                                                            Math.max(0, Math.min(1100, p.x - d.dx)),
+                                                            Math.max(0, Math.min(1100, v_p.x - v_d.dx)),
                                                         ),
-                                                        y: Math.round(Math.max(0, Math.min(640, p.y - d.dy))),
+                                                        y: Math.round(
+                                                            Math.max(0, Math.min(640, v_p.y - v_d.dy)),
+                                                        ),
                                                     },
                                                 }));
                                             }}
                                             onPointerUp={() => {
-                                                drag.current = null;
+                                                v_arrastre.current = null;
                                             }}
                                             onPointerCancel={() => {
-                                                drag.current = null;
+                                                v_arrastre.current = null;
                                             }}
                                         >
-                                            {physical && plan && (
+                                            {v_esFisico && v_plan && (
                                                 <image
-                                                    href={plan}
+                                                    href={v_plan}
                                                     width={1200}
                                                     height={700}
                                                     preserveAspectRatio="xMidYMid meet"
                                                 />
                                             )}
-                                            {graph.conexiones.map((edge) => {
-                                                const a = graph.dispositivos.find(
+                                            {v_grafo.conexiones.map((edge) => {
+                                                const v_a = v_grafo.dispositivos.find(
                                                         (d) => d.id === edge.datos.origenId,
                                                     ),
-                                                    b = graph.dispositivos.find(
+                                                    v_b = v_grafo.dispositivos.find(
                                                         (d) => d.id === edge.datos.destinoId,
                                                     );
-                                                if (!a || !b) return null;
-                                                const p = coords(a),
-                                                    q = coords(b);
-                                                const st = edgeStyle(edge);
-                                                const ax = p.x + 86,
-                                                    ay = p.y + 28,
-                                                    bx = q.x + 86,
-                                                    by = q.y + 28;
-                                                const mx = (ax + bx) / 2,
-                                                    my = (ay + by) / 2 - Math.min(40, Math.abs(ax - bx) / 8);
-                                                const focus =
-                                                    selected &&
-                                                    (selected.id === a.id || selected.id === b.id);
+                                                if (!v_a || !v_b) return null;
+                                                const v_p = fn_obtenerCoordenadas(v_a),
+                                                    v_consulta = fn_obtenerCoordenadas(v_b);
+                                                const v_st = fn_obtenerEstiloBorde(edge);
+                                                const v_ax = v_p.x + 86,
+                                                    v_ay = v_p.y + 28,
+                                                    v_bx = v_consulta.x + 86,
+                                                    v_criterio = v_consulta.y + 28;
+                                                const v_mx = (v_ax + v_bx) / 2,
+                                                    v_mi =
+                                                        (v_ay + v_criterio) / 2 -
+                                                        Math.min(40, Math.abs(v_ax - v_bx) / 8);
+                                                const v_tieneFoco =
+                                                    v_seleccionado &&
+                                                    (v_seleccionado.id === v_a.id ||
+                                                        v_seleccionado.id === v_b.id);
                                                 return (
-                                                    <g key={edge.id} opacity={selected && !focus ? 0.35 : 1}>
+                                                    <g
+                                                        key={edge.id}
+                                                        opacity={v_seleccionado && !v_tieneFoco ? 0.35 : 1}
+                                                    >
                                                         <path
-                                                            d={`M${ax} ${ay} Q${mx} ${my} ${bx} ${by}`}
+                                                            d={`M${v_ax} ${v_ay} Q${v_mx} ${v_mi} ${v_bx} ${v_criterio}`}
                                                             fill="none"
-                                                            stroke={st.color}
-                                                            strokeWidth={focus ? 3.5 : 2.5}
-                                                            strokeDasharray={st.dash}
+                                                            stroke={v_st.color}
+                                                            strokeWidth={v_tieneFoco ? 3.5 : 2.5}
+                                                            strokeDasharray={v_st.dash}
                                                             strokeLinecap="round"
                                                         />
-                                                        {focus && (
+                                                        {v_tieneFoco && (
                                                             <g
-                                                                transform={`translate(${mx} ${(my + (ay + by) / 2) / 2})`}
+                                                                transform={`translate(${v_mx} ${(v_mi + (v_ay + v_criterio) / 2) / 2})`}
                                                             >
                                                                 <rect
                                                                     className={net.edgePill}
@@ -476,7 +513,7 @@ export function NetworkWorkspace() {
                                                                     width={44}
                                                                     height={20}
                                                                     rx={10}
-                                                                    stroke={st.color}
+                                                                    stroke={v_st.color}
                                                                 />
                                                                 <text
                                                                     className={net.edgeLabel}
@@ -491,25 +528,25 @@ export function NetworkWorkspace() {
                                                     </g>
                                                 );
                                             })}
-                                            {graph.dispositivos.map((row) => {
-                                                const p = coords(row);
+                                            {v_grafo.dispositivos.map((row) => {
+                                                const v_p = fn_obtenerCoordenadas(row);
                                                 return (
                                                     <g
                                                         key={row.id}
-                                                        transform={"translate(" + p.x + " " + p.y + ")"}
+                                                        transform={"translate(" + v_p.x + " " + v_p.y + ")"}
                                                         role="button"
                                                         tabIndex={0}
                                                         style={{
-                                                            cursor: canEdit ? "grab" : "pointer",
+                                                            cursor: v_puedeEditar ? "grab" : "pointer",
                                                         }}
-                                                        onClick={() => setSelected(row)}
+                                                        onClick={() => fn_asignarSeleccionado(row)}
                                                         onKeyDown={(e) => {
                                                             if (e.key === "Enter" || e.key === " ") {
                                                                 e.preventDefault();
-                                                                setSelected(row);
+                                                                fn_asignarSeleccionado(row);
                                                             }
                                                             if (
-                                                                canEdit &&
+                                                                v_puedeEditar &&
                                                                 [
                                                                     "ArrowLeft",
                                                                     "ArrowRight",
@@ -518,14 +555,14 @@ export function NetworkWorkspace() {
                                                                 ].includes(e.key)
                                                             ) {
                                                                 e.preventDefault();
-                                                                setPositions((old) => ({
+                                                                fn_asignarPosiciones((old) => ({
                                                                     ...old,
                                                                     [row.id]: {
                                                                         x: Math.max(
                                                                             0,
                                                                             Math.min(
                                                                                 1100,
-                                                                                p.x +
+                                                                                v_p.x +
                                                                                     (e.key === "ArrowRight"
                                                                                         ? 10
                                                                                         : e.key ===
@@ -538,7 +575,7 @@ export function NetworkWorkspace() {
                                                                             0,
                                                                             Math.min(
                                                                                 640,
-                                                                                p.y +
+                                                                                v_p.y +
                                                                                     (e.key === "ArrowDown"
                                                                                         ? 10
                                                                                         : e.key === "ArrowUp"
@@ -551,17 +588,17 @@ export function NetworkWorkspace() {
                                                             }
                                                         }}
                                                         onPointerDown={(e) => {
-                                                            setSelected(row);
-                                                            if (!canEdit || busy) return;
-                                                            const pt = point(
+                                                            fn_asignarSeleccionado(row);
+                                                            if (!v_puedeEditar || v_estaOcupado) return;
+                                                            const v_pt = fn_obtenerPunto(
                                                                 e as unknown as React.PointerEvent<SVGSVGElement>,
                                                             );
-                                                            drag.current = {
+                                                            v_arrastre.current = {
                                                                 id: row.id,
-                                                                dx: pt.x - p.x,
-                                                                dy: pt.y - p.y,
+                                                                dx: v_pt.x - v_p.x,
+                                                                dy: v_pt.y - v_p.y,
                                                             };
-                                                            svg.current?.setPointerCapture(e.pointerId);
+                                                            v_svg.current?.setPointerCapture(e.pointerId);
                                                         }}
                                                     >
                                                         {/* Nombre accesible: el texto visible; el tipo de equipo como descripción. */}
@@ -569,14 +606,21 @@ export function NetworkWorkspace() {
                                                             {String(row.datos.clase || row.datos.tipo || "")}
                                                         </desc>
                                                         {(() => {
-                                                            const clase = String(row.datos.clase || "EQUIPO");
-                                                            const total = Number(row.datos.puertos) || 0;
-                                                            const used = portsUsed(row, graph.conexiones);
+                                                            const v_clase = String(
+                                                                row.datos.clase || "EQUIPO",
+                                                            );
+                                                            const v_total = Number(row.datos.puertos) || 0;
+                                                            const v_usado = fn_obtenerPuertosUsados(
+                                                                row,
+                                                                v_grafo.conexiones,
+                                                            );
                                                             return (
                                                                 <g
                                                                     className={net.node}
-                                                                    data-class={clase}
-                                                                    data-selected={selected?.id === row.id}
+                                                                    data-class={v_clase}
+                                                                    data-selected={
+                                                                        v_seleccionado?.id === row.id
+                                                                    }
                                                                 >
                                                                     <rect
                                                                         className={net.card}
@@ -595,7 +639,7 @@ export function NetworkWorkspace() {
                                                                     <path
                                                                         className={net.tintPath}
                                                                         transform="translate(15 15)"
-                                                                        d={classGlyph(clase)}
+                                                                        d={fn_obtenerGlifoClase(v_clase)}
                                                                         fill="none"
                                                                         strokeWidth={1.6}
                                                                         strokeLinecap="round"
@@ -615,8 +659,8 @@ export function NetworkWorkspace() {
                                                                         x={50}
                                                                         y={37}
                                                                     >
-                                                                        {CLASS_LABEL[clase] || clase} · {used}
-                                                                        /{total}
+                                                                        {ETIQUETA_CLASE[v_clase] || v_clase} ·{" "}
+                                                                        {v_usado}/{v_total}
                                                                     </text>
                                                                     <rect
                                                                         className={net.usageTrack}
@@ -631,17 +675,18 @@ export function NetworkWorkspace() {
                                                                         x={50}
                                                                         y={44}
                                                                         width={
-                                                                            total
+                                                                            v_total
                                                                                 ? Math.max(
                                                                                       2,
-                                                                                      (used / total) * 112,
+                                                                                      (v_usado / v_total) *
+                                                                                          112,
                                                                                   )
                                                                                 : 0
                                                                         }
                                                                         height={4}
                                                                         rx={2}
                                                                     />
-                                                                    <title>{`${row.nombre} · ${CLASS_LABEL[clase] || clase} · ${used} de ${total} puertos en uso`}</title>
+                                                                    <title>{`${row.nombre} · ${ETIQUETA_CLASE[v_clase] || v_clase} · ${v_usado} de ${v_total} puertos en uso`}</title>
                                                                 </g>
                                                             );
                                                         })()}
@@ -652,19 +697,24 @@ export function NetworkWorkspace() {
                                     </div>
                                 </div>
                                 {
-                                    <DeviceInspector
-                                        device={selected}
-                                        graph={graph}
-                                        canEdit={!!canEdit}
-                                        canLink={!!data!.definitions.conexiones?.actions.INSERTAR}
+                                    <InspectorDispositivo
+                                        device={v_seleccionado}
+                                        graph={v_grafo}
+                                        canEdit={!!v_puedeEditar}
+                                        canLink={!!v_datos!.definitions.conexiones?.actions.INSERTAR}
                                         onPort={(port, edge) =>
                                             edge
-                                                ? setLink({ existing: edge })
-                                                : selected &&
-                                                  setLink({ origenId: selected.id, puertoOrigen: port })
+                                                ? fn_asignarEnlace({ existing: edge })
+                                                : v_seleccionado &&
+                                                  fn_asignarEnlace({
+                                                      origenId: v_seleccionado.id,
+                                                      puertoOrigen: port,
+                                                  })
                                         }
-                                        onOpen={() => selected && setLink({ device: selected })}
-                                        onEdit={() => selected && setEditing(selected)}
+                                        onOpen={() =>
+                                            v_seleccionado && fn_asignarEnlace({ device: v_seleccionado })
+                                        }
+                                        onEdit={() => v_seleccionado && fn_asignarEditando(v_seleccionado)}
                                     />
                                 }
                             </div>
@@ -674,39 +724,39 @@ export function NetworkWorkspace() {
             ) : (
                 <p className={styles.card}>No tienes registros de red disponibles.</p>
             )}
-            {editing !== undefined && (
-                <RecordEditor
+            {v_editando !== undefined && (
+                <EditorRegistro
                     type="dispositivos"
-                    record={editing || undefined}
-                    initial={{ instalacionId: site }}
-                    onClose={() => setEditing(undefined)}
+                    record={v_editando || undefined}
+                    initial={{ instalacionId: v_sitio }}
+                    onClose={() => fn_asignarEditando(undefined)}
                     onSaved={() => {
-                        setEditing(undefined);
-                        setRevision((n) => n + 1);
+                        fn_asignarEditando(undefined);
+                        fn_asignarRevision((n) => n + 1);
                     }}
                 />
             )}
-            {link && (link.existing || link.device) ? (
-                <RecordDetail
-                    type={link.existing ? "conexiones" : "dispositivos"}
-                    record={(link.existing || link.device) as PlatformRecord}
-                    onClose={() => setLink(null)}
+            {v_enlace && (v_enlace.existing || v_enlace.device) ? (
+                <DetalleRegistro
+                    type={v_enlace.existing ? "conexiones" : "dispositivos"}
+                    record={(v_enlace.existing || v_enlace.device) as RegistroPlataforma}
+                    onClose={() => fn_asignarEnlace(null)}
                     onEdit={(row) => {
-                        setLink(null);
-                        if (row.datos.origenId) setLink({ edit: row });
-                        else setEditing(row);
+                        fn_asignarEnlace(null);
+                        if (row.datos.origenId) fn_asignarEnlace({ edit: row });
+                        else fn_asignarEditando(row);
                     }}
-                    onChanged={() => setRevision((n) => n + 1)}
+                    onChanged={() => fn_asignarRevision((n) => n + 1)}
                 />
-            ) : link ? (
-                <RecordEditor
+            ) : v_enlace ? (
+                <EditorRegistro
                     type="conexiones"
-                    record={link.edit as PlatformRecord | undefined}
-                    initial={link}
-                    onClose={() => setLink(null)}
+                    record={v_enlace.edit as RegistroPlataforma | undefined}
+                    initial={v_enlace}
+                    onClose={() => fn_asignarEnlace(null)}
                     onSaved={() => {
-                        setLink(null);
-                        setRevision((n) => n + 1);
+                        fn_asignarEnlace(null);
+                        fn_asignarRevision((n) => n + 1);
                     }}
                 />
             ) : null}

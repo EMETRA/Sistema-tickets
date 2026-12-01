@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { WorkspaceIcon } from "../../atoms/WorkspaceIcon/WorkspaceIcon";
+import { IconoEspacio } from "../../atoms/WorkspaceIcon/WorkspaceIcon";
 import styles from "./SpaceHeader.module.scss";
 
 /** Encabezado de pantalla: espacio, título, propósito y acciones. */
-export function SpaceHeader({
+export function EncabezadoEspacio({
     space,
     title,
     description,
@@ -20,7 +20,7 @@ export function SpaceHeader({
         <header className={styles.header}>
             {iconName && (
                 <span className={styles.icon} aria-hidden="true">
-                    <WorkspaceIcon name={iconName} size={22} />
+                    <IconoEspacio name={iconName} size={22} />
                 </span>
             )}
             <div className={styles.text}>
@@ -32,4 +32,4 @@ export function SpaceHeader({
         </header>
     );
 }
-export default SpaceHeader;
+export default EncabezadoEspacio;

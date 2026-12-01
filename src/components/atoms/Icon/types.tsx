@@ -1,18 +1,24 @@
-import type { IconName } from "./iconRegistry";
+import type { NombreIcono } from "./iconRegistry";
 
-export type { IconName, SvgFileName } from "./iconRegistry";
-export { ICON_FILES, DEFAULT_ICON_FILE, resolveIconFile, getIconSrc, isIconName } from "./iconRegistry";
+export type { NombreIcono, NombreArchivoSvg } from "./iconRegistry";
+export {
+    ARCHIVOS_ICONO,
+    ARCHIVO_ICONO_PREDETERMINADO,
+    fn_resolverArchivoIcono,
+    fn_obtenerOrigenIcono,
+    fn_esNombreIcono,
+} from "./iconRegistry";
 
 /**
  * Para props que pueden venir tipadas o como string (API / catálogo).
  */
-export type IconNameInput = IconName | (string & {});
+export type EntradaNombreIcono = NombreIcono | (string & {});
 
-export type IconVariant = "navigation" | "status" | "action";
+export type VarianteIcono = "navigation" | "status" | "action";
 
-export interface IconProps {
-    name: IconNameInput;
-    variant?: IconVariant;
+export interface PropsIcono {
+    name: EntradaNombreIcono;
+    variant?: VarianteIcono;
     size?: number;
     className?: string;
     active?: boolean;

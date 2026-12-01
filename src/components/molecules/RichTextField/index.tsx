@@ -1,2 +1,2 @@
-export { default as RichTextField } from "./RichTextField";
-export type { RichTextFieldProps } from "./types";
+export { default as CampoTextoEnriquecido } from "./RichTextField";
+export type { PropsCampoTextoEnriquecido } from "./types";

@@ -1,9 +1,9 @@
-import type { AppsCatalog } from "@/compartido/configuracion/apps-catalog";
+import type { CatalogoApps } from "@/compartido/configuracion/apps-catalog";
 
 /**
  * Catálogo dummy - CAMBIAAAAAAR
  */
-export const APPS_CATALOG_DUMMY: AppsCatalog = {
+export const CATALOGO_FICTICIO_APPS: CatalogoApps = {
     informatica: {
         meta: {
             id: "informatica",

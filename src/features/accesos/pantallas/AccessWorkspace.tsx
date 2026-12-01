@@ -2,247 +2,268 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { texto } from "@/compartido/plataforma/forms";
-import { queryErrorMessage, usePlatformQuery } from "@/compartido/plataforma/query";
+import { fn_crearEsquemaTexto } from "@/compartido/plataforma/forms";
+import { fn_obtenerMensajeErrorConsulta, useConsultaPlataforma } from "@/compartido/plataforma/query";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AccessNavigation } from "@/components/molecules/AccessNavigation/AccessNavigation";
-import { AccessChoices as Multi } from "@/features/accesos/componentes/AccessChoices/AccessChoices";
-import { ACCESS_TABS, accessTab, type AccessTab } from "@/compartido/plataforma/access-navigation";
-import { Button } from "@/components/atoms/Button";
-import { usePlatform } from "@/compartido/plataforma/context";
-import { platformCommand } from "@/compartido/plataforma/client";
-import { ResourceWorkspace } from "@/features/registros/componentes/ResourceWorkspace/ResourceWorkspace";
+import { NavegacionAcceso } from "@/components/molecules/AccessNavigation/AccessNavigation";
+import { OpcionesAcceso as Multi } from "@/features/accesos/componentes/AccessChoices/AccessChoices";
+import {
+    PESTANAS_ACCESO,
+    fn_obtenerPestanaAcceso,
+    type PestanaAcceso,
+} from "@/compartido/plataforma/access-navigation";
+import { Boton } from "@/components/atoms/Button";
+import { usePlataforma } from "@/compartido/plataforma/context";
+import { fn_obtenerComandoPlataforma } from "@/compartido/plataforma/client";
+import { EspacioRecurso } from "@/features/registros/componentes/ResourceWorkspace/ResourceWorkspace";
 import MOD06 from "@/features/accesos/pantallas/MOD06";
-import { ModuleAccessGate } from "@/components/organisms/ModuleAccessGate/ModuleAccessGate";
-import { PlatformField } from "@/components/molecules/PlatformField/PlatformField";
+import { CompuertaAccesoModulo } from "@/components/organisms/ModuleAccessGate/ModuleAccessGate";
+import { CampoPlataforma } from "@/components/molecules/PlatformField/PlatformField";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 import access from "./AccessWorkspace.module.scss";
-import { PopOver } from "@/components/atoms/PopOver";
-import { Skeleton } from "@/components/atoms/Skeleton";
-type Named = { id: number; nombre: string; descripcion: string };
+import { VentanaEmergente } from "@/components/atoms/PopOver";
+import { Esqueleto } from "@/components/atoms/Skeleton";
+type Nombrado = { id: number; nombre: string; descripcion: string };
 // Mismas reglas que el API (platform.rbac.ts): nombre ≤ 100, descripción ≤ 255 (vacía = nombre).
-const accessSchema = z.object({
-    nombre: texto("Nombre", { requerido: true, max: 100 }),
-    descripcion: texto("Descripción", { max: 255 }),
+const ESQUEMA_ACCESO = z.object({
+    nombre: fn_crearEsquemaTexto("Nombre", { requerido: true, max: 100 }),
+    descripcion: fn_crearEsquemaTexto("Descripción", { max: 255 }),
 });
-type AccessValues = z.infer<typeof accessSchema>;
-type Catalog = {
+type ValoresAcceso = z.infer<typeof ESQUEMA_ACCESO>;
+type Catalogo = {
     version: number;
-    profiles: Named[];
-    roles: Named[];
-    permissions: Named[];
-    users: Named[];
+    profiles: Nombrado[];
+    roles: Nombrado[];
+    permissions: Nombrado[];
+    users: Nombrado[];
     usersTruncated?: boolean;
     profileRoles: { perfilId: number; rolId: number }[];
     rolePermissions: { rolId: number; permisoId: number }[];
     userRoles: { usuarioId: number; rolId: number }[];
     userPermissions: { usuarioId: number; permisoId: number }[];
 };
-type Effective = {
+type Efectivo = {
     usuarioId: number;
     perfilId: number | null;
     roles: number[];
     rolesAdicionales: number[];
     permisosAdicionales: number[];
-    permisos: Named[];
+    permisos: Nombrado[];
 };
-export function AccessWorkspace() {
-    const params = useSearchParams();
-    const { data } = usePlatform();
-    const tab = accessTab(params.get("tab"));
-    if (tab === "corporate")
+export function EspacioAcceso() {
+    const v_parametros = useSearchParams();
+    const { data: v_datos } = usePlataforma();
+    const v_pestana = fn_obtenerPestanaAcceso(v_parametros.get("tab"));
+    if (v_pestana === "corporate")
         return (
             <section className={styles.page}>
-                <AccessNavigation active="corporate" admin={!!data?.actor.admin} corporate />
-                <ModuleAccessGate moduleId="mod06">
+                <NavegacionAcceso active="corporate" admin={!!v_datos?.actor.admin} corporate />
+                <CompuertaAccesoModulo moduleId="mod06">
                     <MOD06 />
-                </ModuleAccessGate>
+                </CompuertaAccesoModulo>
             </section>
         );
-    if (!data?.actor.admin) return <p role="alert">No tienes permiso para administrar estos accesos.</p>;
-    return <AccessCatalog key={tab} tab={tab} />;
+    if (!v_datos?.actor.admin) return <p role="alert">No tienes permiso para administrar estos accesos.</p>;
+    return <CatalogoAcceso key={v_pestana} tab={v_pestana} />;
 }
-function AccessCatalog({ tab }: { tab: AccessTab }) {
-    const [copyOpen, setCopyOpen] = useState(false);
+function CatalogoAcceso({ tab }: { tab: PestanaAcceso }) {
+    const [v_estaCopiaAbierta, fn_asignarEstaCopiaAbierta] = useState(false);
     // «Copiar accesos» es una tarea ocasional; se abre bajo demanda.
-    const wrapCopy = (panel: React.ReactNode) => (
-        <PopOver
-            isOpen={copyOpen}
-            onClose={() => setCopyOpen(false)}
+    const fn_envolverCopia = (panel: React.ReactNode) => (
+        <VentanaEmergente
+            isOpen={v_estaCopiaAbierta}
+            onClose={() => fn_asignarEstaCopiaAbierta(false)}
             ariaLabel="Copiar accesos"
             className={access.copyDialog}
         >
             <button
                 type="button"
                 className={access.close}
-                onClick={() => setCopyOpen(false)}
+                onClick={() => fn_asignarEstaCopiaAbierta(false)}
                 aria-label="Cerrar copia de accesos"
             >
                 ×
             </button>
             {panel}
-        </PopOver>
+        </VentanaEmergente>
     );
-    const { data: context, refresh } = usePlatform(),
-        [query, setQuery] = useState(""),
-        [actionError, setError] = useState(""),
-        [message, setMessage] = useState(""),
-        [revision, setRevision] = useState(0),
-        [editing, setEditing] = useState<Named | null | undefined>(),
-        [target, setTarget] = useState<unknown>(""),
-        [source, setSource] = useState<unknown>(""),
-        [busy, setBusy] = useState(false),
-        accessForm = useForm<AccessValues>({
-            resolver: zodResolver(accessSchema),
+    const { data: v_contexto, refresh: fn_actualizar } = usePlataforma(),
+        [v_consulta, fn_asignarConsulta] = useState(""),
+        [v_errorAccion, fn_asignarErrorAccion] = useState(""),
+        [v_mensaje, fn_asignarMensaje] = useState(""),
+        [v_revision, fn_asignarRevision] = useState(0),
+        [v_editando, fn_asignarEditando] = useState<Nombrado | null | undefined>(),
+        [v_destino, fn_asignarDestino] = useState<unknown>(""),
+        [v_fuente, fn_asignarFuente] = useState<unknown>(""),
+        [v_estaOcupado, fn_asignarEstaOcupado] = useState(false),
+        v_formularioAcceso = useForm<ValoresAcceso>({
+            resolver: zodResolver(ESQUEMA_ACCESO),
             defaultValues: { nombre: "", descripcion: "" },
         });
-    const dialog = useRef<HTMLDialogElement>(null),
-        [related, setRelated] = useState<number[]>([]);
-    const catalogQuery = usePlatformQuery<Catalog>("/rbac", { revision });
-    const catalog = catalogQuery.data ?? null;
-    const effectiveQuery = usePlatformQuery<Effective>(target ? "/rbac/effective?user=" + target : null, {
-        revision,
-    });
-    const effective = effectiveQuery.data ?? null;
+    const v_dialogo = useRef<HTMLDialogElement>(null),
+        [v_relacionado, fn_asignarRelacionado] = useState<number[]>([]);
+    const v_consultaCatalogo = useConsultaPlataforma<Catalogo>("/rbac", { revision: v_revision });
+    const v_catalogo = v_consultaCatalogo.data ?? null;
+    const v_consultaEfectiva = useConsultaPlataforma<Efectivo>(
+        v_destino ? "/rbac/effective?user=" + v_destino : null,
+        {
+            revision: v_revision,
+        },
+    );
+    const v_efectivo = v_consultaEfectiva.data ?? null;
     // Lo que se edita parte de los accesos vigentes de la persona elegida; cambia al elegir a otra.
-    const draftKey = String(target) + ":" + effectiveQuery.dataUpdatedAt;
-    const [draft, setDraft] = useState<{
+    const v_claveBorrador = String(v_destino) + ":" + v_consultaEfectiva.dataUpdatedAt;
+    const [v_borrador, fn_asignarBorrador] = useState<{
         key: string;
         profile: string;
         roles: number[];
         permissions: number[];
     } | null>(null);
-    const base = {
-        key: draftKey,
-        profile: effective?.perfilId ? String(effective.perfilId) : "",
-        roles: effective?.rolesAdicionales ?? [],
-        permissions: effective?.permisosAdicionales ?? [],
+    const v_base = {
+        key: v_claveBorrador,
+        profile: v_efectivo?.perfilId ? String(v_efectivo.perfilId) : "",
+        roles: v_efectivo?.rolesAdicionales ?? [],
+        permissions: v_efectivo?.permisosAdicionales ?? [],
     };
-    const current = draft?.key === draftKey ? draft : base;
-    const { profile, roles, permissions } = current;
-    const setProfile = (value: string) => setDraft({ ...current, profile: value });
-    const setRoles = (value: number[]) => setDraft({ ...current, roles: value });
-    const setPermissions = (value: number[]) => setDraft({ ...current, permissions: value });
-    const previewQuery = usePlatformQuery<{ agregar: Named[]; retirar: Named[]; origen: Effective }>(
-        source && target ? "/rbac/preview?source=" + source + "&target=" + target : null,
-        { revision },
-    );
-    const preview = previewQuery.data ?? null;
-    const error =
-        actionError || queryErrorMessage(catalogQuery.error || effectiveQuery.error || previewQuery.error);
+    const v_actual = v_borrador?.key === v_claveBorrador ? v_borrador : v_base;
+    const { profile: v_perfil, roles: v_roles, permissions: v_permisos } = v_actual;
+    const fn_asignarPerfil = (value: string) => fn_asignarBorrador({ ...v_actual, profile: value });
+    const fn_asignarRoles = (value: number[]) => fn_asignarBorrador({ ...v_actual, roles: value });
+    const fn_asignarPermisos = (value: number[]) => fn_asignarBorrador({ ...v_actual, permissions: value });
+    const v_consultaVistaPrevia = useConsultaPlataforma<{
+        agregar: Nombrado[];
+        retirar: Nombrado[];
+        origen: Efectivo;
+    }>(v_fuente && v_destino ? "/rbac/preview?source=" + v_fuente + "&target=" + v_destino : null, {
+        revision: v_revision,
+    });
+    const v_vistaPrevia = v_consultaVistaPrevia.data ?? null;
+    const v_error =
+        v_errorAccion ||
+        fn_obtenerMensajeErrorConsulta(
+            v_consultaCatalogo.error || v_consultaEfectiva.error || v_consultaVistaPrevia.error,
+        );
     useEffect(() => {
-        if (editing !== undefined) dialog.current?.showModal();
-    }, [editing]);
-    function edit(row: Named | null) {
-        accessForm.reset({ nombre: row?.nombre || "", descripcion: row?.descripcion || "" });
-        setRelated(
+        if (v_editando !== undefined) v_dialogo.current?.showModal();
+    }, [v_editando]);
+    function fn_editar(row: Nombrado | null) {
+        v_formularioAcceso.reset({ nombre: row?.nombre || "", descripcion: row?.descripcion || "" });
+        fn_asignarRelacionado(
             tab === "profiles"
-                ? catalog!.profileRoles.filter((x) => x.perfilId === row?.id).map((x) => x.rolId)
+                ? v_catalogo!.profileRoles.filter((x) => x.perfilId === row?.id).map((x) => x.rolId)
                 : tab === "roles"
-                  ? catalog!.rolePermissions.filter((x) => x.rolId === row?.id).map((x) => x.permisoId)
+                  ? v_catalogo!.rolePermissions.filter((x) => x.rolId === row?.id).map((x) => x.permisoId)
                   : [],
         );
-        setEditing(row);
+        fn_asignarEditando(row);
     }
-    async function command(action: string, payload: Record<string, unknown>, label: string) {
-        if (!catalog || busy) return;
-        setBusy(true);
-        setError("");
+    async function fn_obtenerComando(action: string, payload: Record<string, unknown>, label: string) {
+        if (!v_catalogo || v_estaOcupado) return;
+        fn_asignarEstaOcupado(true);
+        fn_asignarErrorAccion("");
         try {
-            await platformCommand(
+            await fn_obtenerComandoPlataforma(
                 "/rbac/" + action,
                 "POST",
-                { version: catalog.version, data: payload },
+                { version: v_catalogo.version, data: payload },
                 true,
                 label,
             );
-            setMessage("Los accesos se actualizaron. Se aplicarán con la siguiente validación de sesión.");
-            setRevision((n) => n + 1);
-            setEditing(undefined);
-            await refresh();
+            fn_asignarMensaje(
+                "Los accesos se actualizaron. Se aplicarán con la siguiente validación de sesión.",
+            );
+            fn_asignarRevision((n) => n + 1);
+            fn_asignarEditando(undefined);
+            await fn_actualizar();
         } catch (e) {
-            setError(e instanceof Error ? e.message : "No se pudieron actualizar los accesos.");
+            fn_asignarErrorAccion(e instanceof Error ? e.message : "No se pudieron actualizar los accesos.");
         } finally {
-            setBusy(false);
+            fn_asignarEstaOcupado(false);
         }
     }
-    if (!catalog)
+    if (!v_catalogo)
         return (
             <section className={styles.page}>
-                <AccessNavigation active={tab} admin={!!context?.actor.admin} />
+                <NavegacionAcceso active={tab} admin={!!v_contexto?.actor.admin} />
                 <div className={styles.card}>
-                    {error ? (
+                    {v_error ? (
                         <p role="alert" className={styles.error}>
-                            {error}
-                            <button onClick={() => setRevision((n) => n + 1)}>Reintentar</button>
+                            {v_error}
+                            <button onClick={() => fn_asignarRevision((n) => n + 1)}>Reintentar</button>
                         </p>
                     ) : (
-                        <Skeleton variant="table" rows={6} label="Consultando el catálogo de accesos…" />
+                        <Esqueleto variant="table" rows={6} label="Consultando el catálogo de accesos…" />
                     )}
                 </div>
             </section>
         );
-    const named =
-        tab === "profiles" ? catalog.profiles : tab === "roles" ? catalog.roles : catalog.permissions;
-    const filtered = named.filter((row) =>
+    const v_nombrado =
+        tab === "profiles"
+            ? v_catalogo.profiles
+            : tab === "roles"
+              ? v_catalogo.roles
+              : v_catalogo.permissions;
+    const v_filtrado = v_nombrado.filter((row) =>
         (row.nombre + " " + (row.descripcion || ""))
             .toLocaleLowerCase("es-GT")
-            .includes(query.trim().toLocaleLowerCase("es-GT")),
+            .includes(v_consulta.trim().toLocaleLowerCase("es-GT")),
     );
     return (
         <section className={styles.page}>
-            <AccessNavigation active={tab} admin={!!context?.actor.admin} />
+            <NavegacionAcceso active={tab} admin={!!v_contexto?.actor.admin} />
             <div className={styles.toolbar}>
                 <div>
-                    <h2>{ACCESS_TABS.find((item) => item.id === tab)?.label}</h2>
-                    <p className={styles.muted}>{ACCESS_TABS.find((item) => item.id === tab)?.description}</p>
+                    <h2>{PESTANAS_ACCESO.find((item) => item.id === tab)?.label}</h2>
+                    <p className={styles.muted}>
+                        {PESTANAS_ACCESO.find((item) => item.id === tab)?.description}
+                    </p>
                 </div>
                 <span className={styles.chip}>Perfil → Roles → Permisos de módulos</span>
             </div>
-            {error && (
+            {v_error && (
                 <p role="alert" className={styles.error}>
-                    {error}
+                    {v_error}
                 </p>
             )}
-            {message && (
+            {v_mensaje && (
                 <p role="status" className={styles.success}>
-                    {message}
+                    {v_mensaje}
                 </p>
             )}
             {tab === "modules" ? (
-                <ResourceWorkspace group="accesos" types={["modulos"]} />
+                <EspacioRecurso group="accesos" types={["modulos"]} />
             ) : tab === "users" ? (
                 <div>
                     <section className={styles.card}>
                         {
                             <div className={access.sectionHead}>
                                 <h2>Accesos del colaborador</h2>
-                                <Button variant="outlined" onClick={() => setCopyOpen(true)}>
+                                <Boton variant="outlined" onClick={() => fn_asignarEstaCopiaAbierta(true)}>
                                     Copiar accesos de otro colaborador
-                                </Button>
+                                </Boton>
                             </div>
                         }
-                        <PlatformField
+                        <CampoPlataforma
                             field={{
                                 key: "usuarioDestinoId",
                                 label: "Colaborador",
                                 type: "user",
                             }}
-                            value={target}
-                            onChange={setTarget}
+                            value={v_destino}
+                            onChange={fn_asignarDestino}
                         />
-                        {effective && (
+                        {v_efectivo && (
                             <div className={styles.page}>
                                 <label className={styles.field}>
                                     Perfil base
                                     <select
                                         className={styles.control}
-                                        value={profile}
-                                        onChange={(e) => setProfile(e.target.value)}
+                                        value={v_perfil}
+                                        onChange={(e) => fn_asignarPerfil(e.target.value)}
                                     >
                                         <option value="">Sin perfil · permisos individuales</option>
-                                        {catalog.profiles.map((o) => (
+                                        {v_catalogo.profiles.map((o) => (
                                             <option key={o.id} value={o.id}>
                                                 {o.nombre}
                                             </option>
@@ -251,43 +272,43 @@ function AccessCatalog({ tab }: { tab: AccessTab }) {
                                 </label>
                                 <Multi
                                     label="Roles adicionales al perfil"
-                                    options={catalog.roles}
-                                    value={roles}
-                                    onChange={setRoles}
+                                    options={v_catalogo.roles}
+                                    value={v_roles}
+                                    onChange={fn_asignarRoles}
                                 />
                                 <Multi
                                     label="Permisos individuales adicionales"
-                                    options={catalog.permissions}
-                                    value={permissions}
-                                    onChange={setPermissions}
+                                    options={v_catalogo.permissions}
+                                    value={v_permisos}
+                                    onChange={fn_asignarPermisos}
                                 />
-                                <Button
-                                    state={busy ? "loading" : "default"}
+                                <Boton
+                                    state={v_estaOcupado ? "loading" : "default"}
                                     onClick={() =>
-                                        void command(
+                                        void fn_obtenerComando(
                                             "user-access",
                                             {
-                                                usuarioId: Number(target),
-                                                perfilId: profile ? Number(profile) : null,
-                                                roles,
-                                                permisos: permissions,
+                                                usuarioId: Number(v_destino),
+                                                perfilId: v_perfil ? Number(v_perfil) : null,
+                                                roles: v_roles,
+                                                permisos: v_permisos,
                                             },
                                             "Actualizar accesos del colaborador",
                                         )
                                     }
                                 >
                                     Revisar y guardar accesos
-                                </Button>
+                                </Boton>
                                 <h3>Permisos efectivos actuales</h3>
                                 <ul className={styles.timeline}>
-                                    {effective.permisos.map((p) => (
+                                    {v_efectivo.permisos.map((p) => (
                                         <li key={p.id}>{p.nombre}</li>
                                     ))}
                                 </ul>
                             </div>
                         )}
                     </section>
-                    {wrapCopy(
+                    {fn_envolverCopia(
                         <aside className={styles.card}>
                             <h2>Copiar accesos</h2>
                             <p className={styles.muted}>
@@ -295,48 +316,54 @@ function AccessCatalog({ tab }: { tab: AccessTab }) {
                                 futuros del origen no modificarán esta copia. Reemplaza el perfil y los extras
                                 del destino.
                             </p>
-                            <PlatformField
+                            <CampoPlataforma
                                 field={{
                                     key: "copiarUsuarioId",
                                     label: "Colaborador de origen",
                                     type: "user",
                                 }}
-                                value={source}
-                                onChange={setSource}
+                                value={v_fuente}
+                                onChange={fn_asignarFuente}
                             />
-                            {preview && (
+                            {v_vistaPrevia && (
                                 <>
                                     <h3>Impacto en el destino</h3>
                                     <p className={styles.muted}>
-                                        {preview.agregar.length} permisos se agregan ·{" "}
-                                        {preview.retirar.length} se retiran.
+                                        {v_vistaPrevia.agregar.length} permisos se agregan ·{" "}
+                                        {v_vistaPrevia.retirar.length} se retiran.
                                     </p>
                                     <details>
                                         <summary>Ver detalle de cambios</summary>
                                         <h4>Agregar</h4>
-                                        {preview.agregar.map((p) => (
+                                        {v_vistaPrevia.agregar.map((p) => (
                                             <p key={p.id}>{p.nombre}</p>
                                         ))}
                                         <h4>Retirar</h4>
-                                        {preview.retirar.map((p) => (
+                                        {v_vistaPrevia.retirar.map((p) => (
                                             <p key={p.id}>{p.nombre}</p>
                                         ))}
                                     </details>
-                                    <Button
-                                        state={busy ? "loading" : source === target ? "disabled" : "default"}
+                                    <Boton
+                                        state={
+                                            v_estaOcupado
+                                                ? "loading"
+                                                : v_fuente === v_destino
+                                                  ? "disabled"
+                                                  : "default"
+                                        }
                                         onClick={() =>
-                                            void command(
+                                            void fn_obtenerComando(
                                                 "user-access",
                                                 {
-                                                    usuarioId: Number(target),
-                                                    copiarUsuarioId: Number(source),
+                                                    usuarioId: Number(v_destino),
+                                                    copiarUsuarioId: Number(v_fuente),
                                                 },
                                                 "Reemplazar accesos mediante copia independiente",
                                             )
                                         }
                                     >
                                         Revisar copia
-                                    </Button>
+                                    </Boton>
                                 </>
                             )}
                         </aside>,
@@ -349,13 +376,13 @@ function AccessCatalog({ tab }: { tab: AccessTab }) {
                             Buscar
                             <input
                                 className={styles.control}
-                                value={query}
-                                onChange={(e) => setQuery(e.target.value)}
+                                value={v_consulta}
+                                onChange={(e) => fn_asignarConsulta(e.target.value)}
                             />
                         </label>
-                        <Button onClick={() => edit(null)}>
+                        <Boton onClick={() => fn_editar(null)}>
                             Crear {tab === "profiles" ? "perfil" : tab === "roles" ? "rol" : "permiso"}
-                        </Button>
+                        </Boton>
                     </div>
                     <div className={styles.tableRegion}>
                         <table className={styles.table}>
@@ -367,21 +394,21 @@ function AccessCatalog({ tab }: { tab: AccessTab }) {
                                 </tr>
                             </thead>
                             <tbody>
-                                {filtered.map((o) => (
+                                {v_filtrado.map((o) => (
                                     <tr key={o.id}>
                                         <td>{o.nombre}</td>
                                         <td>{o.descripcion}</td>
                                         <td>
-                                            <button className={styles.link} onClick={() => edit(o)}>
+                                            <button className={styles.link} onClick={() => fn_editar(o)}>
                                                 Editar y ver relaciones
                                             </button>
                                         </td>
                                     </tr>
                                 ))}
-                                {!filtered.length && (
+                                {!v_filtrado.length && (
                                     <tr>
                                         <td colSpan={3}>
-                                            {query
+                                            {v_consulta
                                                 ? "No hay resultados para esta búsqueda."
                                                 : "Este catálogo todavía no tiene registros."}
                                         </td>
@@ -392,39 +419,39 @@ function AccessCatalog({ tab }: { tab: AccessTab }) {
                     </div>
                 </>
             )}
-            {editing !== undefined && (
+            {v_editando !== undefined && (
                 <dialog
-                    ref={dialog}
+                    ref={v_dialogo}
                     className={styles.dialog}
                     aria-labelledby="access-editor-title"
                     onCancel={(e) => {
                         e.preventDefault();
-                        if (!busy) setEditing(undefined);
+                        if (!v_estaOcupado) fn_asignarEditando(undefined);
                     }}
                 >
                     <div className={styles.dialogHeader}>
                         <h2 id="access-editor-title">
-                            {editing ? "Editar" : "Crear"}{" "}
+                            {v_editando ? "Editar" : "Crear"}{" "}
                             {tab === "profiles" ? "perfil" : tab === "roles" ? "rol" : "permiso"}
                         </h2>
-                        <Button
+                        <Boton
                             variant="outlined"
-                            state={busy ? "disabled" : "default"}
-                            onClick={() => setEditing(undefined)}
+                            state={v_estaOcupado ? "disabled" : "default"}
+                            onClick={() => fn_asignarEditando(undefined)}
                         >
                             Cerrar
-                        </Button>
+                        </Boton>
                     </div>
                     <div className={styles.dialogBody}>
-                        {error && <p className={styles.error}>{error}</p>}
+                        {v_error && <p className={styles.error}>{v_error}</p>}
                         <form
                             className={styles.formGrid}
                             noValidate
-                            onSubmit={accessForm.handleSubmit(({ nombre, descripcion }) =>
-                                command(
+                            onSubmit={v_formularioAcceso.handleSubmit(({ nombre, descripcion }) =>
+                                fn_obtenerComando(
                                     tab,
                                     {
-                                        ...(editing ? { id: editing.id } : {}),
+                                        ...(v_editando ? { id: v_editando.id } : {}),
                                         nombre,
                                         // Sin descripción, el API usa el nombre.
                                         descripcion: descripcion || nombre,
@@ -437,19 +464,19 @@ function AccessCatalog({ tab }: { tab: AccessTab }) {
                                 Nombre
                                 <input
                                     className={styles.control}
-                                    {...accessForm.register("nombre")}
+                                    {...v_formularioAcceso.register("nombre")}
                                     // Solo lectura (no disabled): los permisos del sistema conservan su nombre al enviar.
                                     readOnly={
-                                        !!editing &&
+                                        !!v_editando &&
                                         tab === "permissions" &&
-                                        /^(TICKETS_|VIVI_)/.test(editing.nombre)
+                                        /^(TICKETS_|VIVI_)/.test(v_editando.nombre)
                                     }
                                     maxLength={100}
-                                    aria-invalid={!!accessForm.formState.errors.nombre}
+                                    aria-invalid={!!v_formularioAcceso.formState.errors.nombre}
                                 />
-                                {accessForm.formState.errors.nombre && (
+                                {v_formularioAcceso.formState.errors.nombre && (
                                     <span role="alert" className={styles.error}>
-                                        {accessForm.formState.errors.nombre.message}
+                                        {v_formularioAcceso.formState.errors.nombre.message}
                                     </span>
                                 )}
                             </label>
@@ -457,71 +484,71 @@ function AccessCatalog({ tab }: { tab: AccessTab }) {
                                 Descripción
                                 <input
                                     className={styles.control}
-                                    {...accessForm.register("descripcion")}
+                                    {...v_formularioAcceso.register("descripcion")}
                                     maxLength={255}
                                     placeholder="Opcional: si la dejas vacía se usa el nombre"
-                                    aria-invalid={!!accessForm.formState.errors.descripcion}
+                                    aria-invalid={!!v_formularioAcceso.formState.errors.descripcion}
                                 />
-                                {accessForm.formState.errors.descripcion && (
+                                {v_formularioAcceso.formState.errors.descripcion && (
                                     <span role="alert" className={styles.error}>
-                                        {accessForm.formState.errors.descripcion.message}
+                                        {v_formularioAcceso.formState.errors.descripcion.message}
                                     </span>
                                 )}
                             </label>
-                            <Button type="submit" state={busy ? "loading" : "default"}>
+                            <Boton type="submit" state={v_estaOcupado ? "loading" : "default"}>
                                 Guardar datos
-                            </Button>
+                            </Boton>
                         </form>
-                        {!editing && tab !== "permissions" && (
+                        {!v_editando && tab !== "permissions" && (
                             <p className={styles.muted}>
                                 Guarda primero los datos. Luego abre «Editar y ver relaciones» para asignar{" "}
                                 {tab === "profiles" ? "los roles del perfil" : "los permisos del rol"}.
                             </p>
                         )}
-                        {editing && tab !== "permissions" && (
+                        {v_editando && tab !== "permissions" && (
                             <>
                                 <Multi
                                     label={tab === "profiles" ? "Roles del perfil" : "Permisos del rol"}
-                                    options={tab === "profiles" ? catalog.roles : catalog.permissions}
-                                    value={related}
-                                    onChange={setRelated}
+                                    options={tab === "profiles" ? v_catalogo.roles : v_catalogo.permissions}
+                                    value={v_relacionado}
+                                    onChange={fn_asignarRelacionado}
                                 />
-                                <Button
-                                    state={busy ? "loading" : "default"}
+                                <Boton
+                                    state={v_estaOcupado ? "loading" : "default"}
                                     onClick={() =>
-                                        void command(
+                                        void fn_obtenerComando(
                                             tab === "profiles" ? "profile-roles" : "role-permissions",
                                             tab === "profiles"
                                                 ? {
-                                                      perfilId: editing.id,
-                                                      roles: related,
+                                                      perfilId: v_editando.id,
+                                                      roles: v_relacionado,
                                                   }
                                                 : {
-                                                      rolId: editing.id,
-                                                      permisos: related,
+                                                      rolId: v_editando.id,
+                                                      permisos: v_relacionado,
                                                   },
-                                            "Reemplazar relaciones de " + editing.nombre,
+                                            "Reemplazar relaciones de " + v_editando.nombre,
                                         )
                                     }
                                 >
                                     Revisar relaciones
-                                </Button>
+                                </Boton>
                             </>
                         )}
-                        {editing && (
-                            <Button
+                        {v_editando && (
+                            <Boton
                                 variant="outlined"
-                                state={busy ? "disabled" : "default"}
+                                state={v_estaOcupado ? "disabled" : "default"}
                                 onClick={() =>
-                                    void command(
+                                    void fn_obtenerComando(
                                         tab,
-                                        { id: editing.id, eliminar: true },
-                                        "Eliminar acceso sin asignaciones: " + editing.nombre,
+                                        { id: v_editando.id, eliminar: true },
+                                        "Eliminar acceso sin asignaciones: " + v_editando.nombre,
                                     )
                                 }
                             >
                                 Eliminar si no está asignado
-                            </Button>
+                            </Boton>
                         )}
                     </div>
                 </dialog>

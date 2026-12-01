@@ -1,2 +1,2 @@
-export { default as TicketStateChip } from "./TicketStateChip";
+export { default as ChipEstadoTicket } from "./TicketStateChip";
 export * from "./types";

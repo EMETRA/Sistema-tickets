@@ -10,33 +10,33 @@
  */
 
 import { useState } from "react";
-import { apiFetch } from "@/compartido/api/graphql/client";
-import type { AppsCatalog } from "@/compartido/configuracion/apps-catalog";
+import { fn_consultarApi } from "@/compartido/api/graphql/client";
+import type { CatalogoApps } from "@/compartido/configuracion/apps-catalog";
 
-export function useGetAppsCatalog() {
-    const [data, setData] = useState<AppsCatalog | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<Error | null>(null);
+export function useObtenerCatalogoApps() {
+    const [v_datos, fn_asignarDatos] = useState<CatalogoApps | null>(null);
+    const [v_estaCargando, fn_asignarEstaCargando] = useState(true);
+    const [v_error, fn_asignarError] = useState<Error | null>(null);
 
-    async function refetch() {
-        setLoading(true);
-        setError(null);
+    async function fn_recargar() {
+        fn_asignarEstaCargando(true);
+        fn_asignarError(null);
 
         try {
-            const response = await apiFetch<{ appsCatalog: AppsCatalog }>("/api/apps-catalog");
-            setData(response.appsCatalog ?? null);
+            const v_respuesta = await fn_consultarApi<{ appsCatalog: CatalogoApps }>("/api/apps-catalog");
+            fn_asignarDatos(v_respuesta.appsCatalog ?? null);
         } catch (err) {
-            const nextError = err instanceof Error ? err : new Error(String(err));
-            setError(nextError);
+            const v_siguienteError = err instanceof Error ? err : new Error(String(err));
+            fn_asignarError(v_siguienteError);
         } finally {
-            setLoading(false);
+            fn_asignarEstaCargando(false);
         }
     }
 
     return {
-        data,
-        loading,
-        error,
-        refetch,
+        data: v_datos,
+        loading: v_estaCargando,
+        error: v_error,
+        refetch: fn_recargar,
     };
 }

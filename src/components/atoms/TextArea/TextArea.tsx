@@ -3,7 +3,7 @@
 import React, { forwardRef, useImperativeHandle, useRef } from "react";
 import classNames from "classnames";
 import styles from "./TextArea.module.scss";
-import { TextAreaProps } from "./types";
+import { PropsAreaTexto } from "./types";
 
 /**
  * Componente de área de texto reutilizable con diferentes estados.
@@ -11,16 +11,16 @@ import { TextAreaProps } from "./types";
  * @param {TextAreaProps} props - Las propiedades del componente de textarea.
  * @returns {JSX.Element} El componente de textarea renderizado.
  */
-const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
+const AreaTexto = forwardRef<HTMLTextAreaElement, PropsAreaTexto>(
     ({ className, state = "default", errorMessage, ...props }, ref) => {
         // Referencia interna al textarea
-        const textareaRef = useRef<HTMLTextAreaElement>(null);
+        const v_refAreaTexto = useRef<HTMLTextAreaElement>(null);
 
         // Combina la referencia interna con la referencia pasada
-        useImperativeHandle(ref, () => textareaRef.current as HTMLTextAreaElement, []);
+        useImperativeHandle(ref, () => v_refAreaTexto.current as HTMLTextAreaElement, []);
 
         // Construir las clases CSS dinámicamente usando classnames
-        const textareaClasses = classNames(
+        const v_clasesAreaTexto = classNames(
             styles.TextArea,
             {
                 [styles.TextAreaError]: state === "error",
@@ -31,8 +31,8 @@ const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
         return (
             <>
                 <textarea
-                    ref={textareaRef}
-                    className={textareaClasses}
+                    ref={v_refAreaTexto}
+                    className={v_clasesAreaTexto}
                     disabled={state === "disabled"}
                     {...props}
                 />
@@ -44,6 +44,6 @@ const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
     },
 );
 
-TextArea.displayName = "TextArea";
+AreaTexto.displayName = "TextArea";
 
-export default TextArea;
+export default AreaTexto;

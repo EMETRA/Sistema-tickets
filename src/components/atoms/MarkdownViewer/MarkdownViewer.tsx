@@ -9,14 +9,14 @@ import { Markdown } from "tiptap-markdown";
 import classNames from "classnames";
 import styles from "./MarkdownViewer.module.scss";
 
-interface MarkdownViewerProps {
+interface PropsVisorMarkdown {
     content: string;
     className?: string;
     color?: string;
 }
 
-export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({ content, className, color }) => {
-    const editor = useEditor({
+export const VisorMarkdown: React.FC<PropsVisorMarkdown> = ({ content, className, color }) => {
+    const v_editor = useEditor({
         extensions: [
             StarterKit.configure({
                 // Desactivamos todo lo que no permitimos en el editor
@@ -38,13 +38,13 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({ content, classNa
         immediatelyRender: false, // Evita el error de SSR que vimos antes
     });
 
-    if (!editor) return null;
+    if (!v_editor) return null;
 
     return (
         <div className={classNames(styles.MarkdownViewer, className)} style={{ color: color }}>
-            <EditorContent editor={editor} />
+            <EditorContent editor={v_editor} />
         </div>
     );
 };
 
-export default MarkdownViewer;
+export default VisorMarkdown;

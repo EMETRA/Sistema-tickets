@@ -1,2 +1,2 @@
-export { StateNotice } from "./StateNotice";
-export type { NoticeTone } from "./StateNotice";
+export { AvisoEstado } from "./StateNotice";
+export type { TonoAviso } from "./StateNotice";

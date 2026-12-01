@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { Button } from "@/components/atoms/Button";
-import { StateNotice } from "./index";
+import { Boton } from "@/components/atoms/Button";
+import { AvisoEstado } from "./index";
 
-const meta: Meta<typeof StateNotice> = {
+const META: Meta<typeof AvisoEstado> = {
     title: "Molecules/StateNotice",
-    component: StateNotice,
+    component: AvisoEstado,
     tags: ["autodocs"],
     parameters: {
         docs: {
@@ -19,24 +19,24 @@ const meta: Meta<typeof StateNotice> = {
         title: "No se pudieron consultar los permisos",
         description: "Intenta consultar de nuevo para continuar.",
         helpTopic: "comunicacion",
-        actions: <Button>Reintentar</Button>,
+        actions: <Boton>Reintentar</Boton>,
     },
 };
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const ConError: Story = {};
-export const ConReferencia: Story = { args: { reference: "13783032-8507-41e1-8f59-5e91c0522eb6" } };
-export const SinAcceso: Story = {
+export const ConError: Historia = {};
+export const ConReferencia: Historia = { args: { reference: "13783032-8507-41e1-8f59-5e91c0522eb6" } };
+export const SinAcceso: Historia = {
     args: {
         tone: "forbidden",
         title: "Sin acceso a este formulario",
         description: "Tu cuenta no tiene los permisos necesarios. Puedes solicitar acceso a Informática.",
         helpTopic: undefined,
-        actions: <Button variant="outlined">Volver a aplicaciones</Button>,
+        actions: <Boton variant="outlined">Volver a aplicaciones</Boton>,
     },
 };
-export const Vacio: Story = {
+export const Vacio: Historia = {
     args: {
         tone: "empty",
         title: "Aún no hay noticias",
@@ -45,7 +45,7 @@ export const Vacio: Story = {
         actions: undefined,
     },
 };
-export const Exito: Story = {
+export const Exito: Historia = {
     args: {
         tone: "success",
         title: "Noticia publicada",
@@ -53,4 +53,4 @@ export const Exito: Story = {
         helpTopic: undefined,
     },
 };
-export const Compacto: Story = { args: { compact: true } };
+export const Compacto: Historia = { args: { compact: true } };

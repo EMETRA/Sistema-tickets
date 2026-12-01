@@ -1,16 +1,16 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { TicketDetail } from "@/features/tickets/componentes/TicketDetail";
-export function TicketView({ ticketId, returnHref }: { ticketId: string; returnHref: string }) {
-    const router = useRouter();
+import { DetalleTicket } from "@/features/tickets/componentes/TicketDetail";
+export function VistaTicket({ ticketId, returnHref }: { ticketId: string; returnHref: string }) {
+    const v_enrutador = useRouter();
     return (
-        <TicketDetail
+        <DetalleTicket
             key={ticketId}
             ticketId={ticketId}
             isOpen
             presentation="page"
             returnHref={returnHref}
-            onClose={() => router.push(returnHref)}
+            onClose={() => v_enrutador.push(returnHref)}
         />
     );
 }

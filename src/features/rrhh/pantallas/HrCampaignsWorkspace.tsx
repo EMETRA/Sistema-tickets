@@ -1,212 +1,220 @@
 "use client";
-import { usePlatformQuery } from "@/compartido/plataforma/query";
+import { useConsultaPlataforma } from "@/compartido/plataforma/query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { PopOver } from "@/components/atoms/PopOver";
-import { Button } from "@/components/atoms/Button";
-import { usePlatform } from "@/compartido/plataforma/context";
-import { useModuleActions } from "@/components/organisms/ModuleAccessGate/ModuleAccessGate";
-import { platformCommand, platformFetch } from "@/compartido/plataforma/client";
+import { VentanaEmergente } from "@/components/atoms/PopOver";
+import { Boton } from "@/components/atoms/Button";
+import { usePlataforma } from "@/compartido/plataforma/context";
+import { useAccionesModulo } from "@/components/organisms/ModuleAccessGate/ModuleAccessGate";
+import { fn_obtenerComandoPlataforma, fn_consultarPlataforma } from "@/compartido/plataforma/client";
 import {
-    HR_STATES,
-    hrDate,
-    hrLocalInput,
-    hrLocalIso,
-    hrDeadline,
-    type HrCampaign,
-    type HrField,
-    type HrReport,
-    type HrReview,
-    type HrSelection,
+    ESTADOS_RRHH,
+    fn_obtenerFechaRrhh,
+    fn_obtenerEntradaLocalRrhh,
+    fn_obtenerIsoLocalRrhh,
+    fn_obtenerVencimientoRrhh,
+    type CampanaRrhh,
+    type CampoRrhh,
+    type ReporteRrhh,
+    type RevisionRrhh,
+    type SeleccionRrhh,
 } from "@/features/rrhh/servicios/hr";
-import { HrDeliveryHistory } from "./HrDeliveryHistory";
-import { HrSubmission, hrError } from "./HrProfileWorkspace";
+import { HistorialEntregaRrhh } from "./HrDeliveryHistory";
+import { EnvioRrhh, fn_obtenerErrorRrhh } from "./HrProfileWorkspace";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 import local from "./HrWorkspace.module.scss";
-import { Skeleton } from "@/components/atoms/Skeleton";
-type List = { items: HrCampaign[]; offset: number; hayMas: boolean };
-export function HrCampaignsWorkspace() {
-    const { data: platform } = usePlatform(),
-        actions = useModuleActions(),
-        admin = Boolean(platform?.actor.admin);
-    const [page, setPage] = useState(0),
-        [creating, setCreating] = useState(false),
-        [selected, setSelected] = useState(""),
-        [actionError, setError] = useState(""),
-        [message, setMessage] = useState(""),
-        [busy, setBusy] = useState(false);
-    const [name, setName] = useState(""),
-        [description, setDescription] = useState(""),
-        [mode, setMode] = useState("CON_REVISION"),
-        [now, setNow] = useState(true),
-        [start, setStart] = useState(() => hrLocalInput(new Date())),
-        [end, setEnd] = useState(() => hrLocalInput(hrDeadline(new Date(), "7"))),
-        [fields, setFields] = useState<Record<string, HrSelection>>({}),
-        [filter, setFilter] = useState("");
-    const [reportPage, setReportPage] = useState(0),
-        [state, setState] = useState(""),
-        [detail, setDetail] = useState<HrReview | null>(null),
-        [decision, setDecision] = useState("APROBAR"),
-        [note, setNote] = useState("");
-    const mounted = useRef(true),
-        detailGeneration = useRef(0),
-        flight = useRef(false);
+import { Esqueleto } from "@/components/atoms/Skeleton";
+type Lista = { items: CampanaRrhh[]; offset: number; hayMas: boolean };
+export function EspacioCampanasRrhh() {
+    const { data: v_plataforma } = usePlataforma(),
+        v_acciones = useAccionesModulo(),
+        v_esAdministrador = Boolean(v_plataforma?.actor.admin);
+    const [v_pagina, fn_asignarPagina] = useState(0),
+        [v_estaCreando, fn_asignarEstaCreando] = useState(false),
+        [v_seleccionado, fn_asignarSeleccionado] = useState(""),
+        [v_errorAccion, fn_asignarErrorAccion] = useState(""),
+        [v_mensaje, fn_asignarMensaje] = useState(""),
+        [v_estaOcupado, fn_asignarEstaOcupado] = useState(false);
+    const [v_nombre, fn_asignarNombre] = useState(""),
+        [v_descripcion, fn_asignarDescripcion] = useState(""),
+        [v_modo, fn_asignarModo] = useState("CON_REVISION"),
+        [v_esAhora, fn_asignarEsAhora] = useState(true),
+        [v_inicio, fn_asignarInicio] = useState(() => fn_obtenerEntradaLocalRrhh(new Date())),
+        [v_fin, fn_asignarFin] = useState(() =>
+            fn_obtenerEntradaLocalRrhh(fn_obtenerVencimientoRrhh(new Date(), "7")),
+        ),
+        [v_campos, fn_asignarCampos] = useState<Record<string, SeleccionRrhh>>({}),
+        [v_filtro, fn_asignarFiltro] = useState("");
+    const [v_paginaReporte, fn_asignarPaginaReporte] = useState(0),
+        [v_estado, fn_asignarEstado] = useState(""),
+        [v_detalle, fn_asignarDetalle] = useState<RevisionRrhh | null>(null),
+        [v_decision, fn_asignarDecision] = useState("APROBAR"),
+        [v_nota, fn_asignarNota] = useState("");
+    const v_montado = useRef(true),
+        v_generacionDetalle = useRef(0),
+        v_enCurso = useRef(false);
     useEffect(() => {
-        mounted.current = true;
+        v_montado.current = true;
         // Al desmontar se invalidan las respuestas pendientes de cada consulta.
-        const detailRef = detailGeneration;
+        const v_refDetalle = v_generacionDetalle;
         return () => {
-            mounted.current = false;
-            detailRef.current++;
+            v_montado.current = false;
+            v_refDetalle.current++;
         };
     }, []);
     // Catálogo de campos, campañas (por página) y reporte de la campaña elegida.
-    const optionsQuery = usePlatformQuery<{ campos: HrField[] }>("/hr/options");
-    const listQuery = usePlatformQuery<List>("/hr/campaigns?offset=" + page);
-    const reportQuery = usePlatformQuery<HrReport>(
-        selected
+    const v_consultaOpciones = useConsultaPlataforma<{ campos: CampoRrhh[] }>("/hr/options");
+    const v_consultaLista = useConsultaPlataforma<Lista>("/hr/campaigns?offset=" + v_pagina);
+    const v_consultaReporte = useConsultaPlataforma<ReporteRrhh>(
+        v_seleccionado
             ? "/hr/campaigns/" +
-                  selected +
+                  v_seleccionado +
                   "/report?offset=" +
-                  reportPage +
-                  (state ? "&estado=" + encodeURIComponent(state) : "")
+                  v_paginaReporte +
+                  (v_estado ? "&estado=" + encodeURIComponent(v_estado) : "")
             : null,
     );
-    const options = optionsQuery.data?.campos ?? [];
-    const list = listQuery.data ?? null;
-    const report = reportQuery.data ?? null;
-    const loadFailure = optionsQuery.error || listQuery.error || reportQuery.error;
-    const error = actionError || (loadFailure ? hrError(loadFailure) : "");
-    const load = async () => {
-        await Promise.all([optionsQuery.refetch(), listQuery.refetch()]);
+    const v_opciones = v_consultaOpciones.data?.campos ?? [];
+    const v_lista = v_consultaLista.data ?? null;
+    const v_reporte = v_consultaReporte.data ?? null;
+    const v_falloCarga = v_consultaOpciones.error || v_consultaLista.error || v_consultaReporte.error;
+    const v_error = v_errorAccion || (v_falloCarga ? fn_obtenerErrorRrhh(v_falloCarga) : "");
+    const fn_cargar = async () => {
+        await Promise.all([v_consultaOpciones.refetch(), v_consultaLista.refetch()]);
     };
-    const loadReport = async () => {
-        if (selected) await reportQuery.refetch();
+    const fn_cargarReporte = async () => {
+        if (v_seleccionado) await v_consultaReporte.refetch();
     };
-    async function inspect(userId: number) {
-        const version = ++detailGeneration.current;
-        setDetail(null);
-        setError("");
+    async function fn_inspeccionar(userId: number) {
+        const v_version = ++v_generacionDetalle.current;
+        fn_asignarDetalle(null);
+        fn_asignarErrorAccion("");
         try {
-            const d = await platformFetch<HrReview>("/hr/campaigns/" + selected + "/users/" + userId);
-            if (version !== detailGeneration.current || !mounted.current) return;
-            setDetail(d);
-            setNote("");
-            setDecision(d.estado === "CONTACTO" ? "FINALIZAR_CONTACTO" : "APROBAR");
+            const v_d = await fn_consultarPlataforma<RevisionRrhh>(
+                "/hr/campaigns/" + v_seleccionado + "/users/" + userId,
+            );
+            if (v_version !== v_generacionDetalle.current || !v_montado.current) return;
+            fn_asignarDetalle(v_d);
+            fn_asignarNota("");
+            fn_asignarDecision(v_d.estado === "CONTACTO" ? "FINALIZAR_CONTACTO" : "APROBAR");
         } catch (e) {
-            if (version === detailGeneration.current && mounted.current) setError(hrError(e));
+            if (v_version === v_generacionDetalle.current && v_montado.current)
+                fn_asignarErrorAccion(fn_obtenerErrorRrhh(e));
         }
     }
-    async function perform(action: () => Promise<void>) {
-        if (flight.current) return;
-        flight.current = true;
-        setBusy(true);
-        setError("");
-        setMessage("");
+    async function fn_realizar(action: () => Promise<void>) {
+        if (v_enCurso.current) return;
+        v_enCurso.current = true;
+        fn_asignarEstaOcupado(true);
+        fn_asignarErrorAccion("");
+        fn_asignarMensaje("");
         try {
             await action();
         } catch (e) {
-            if (mounted.current) setError(hrError(e));
+            if (v_montado.current) fn_asignarErrorAccion(fn_obtenerErrorRrhh(e));
         } finally {
-            flight.current = false;
-            if (mounted.current) setBusy(false);
+            v_enCurso.current = false;
+            if (v_montado.current) fn_asignarEstaOcupado(false);
         }
     }
-    const publication = useRef<{ key: string; inicio: string } | null>(null);
-    async function create(event: FormEvent) {
+    const v_publicacion = useRef<{ key: string; inicio: string } | null>(null);
+    async function fn_crear(event: FormEvent) {
         event.preventDefault();
-        await perform(async () => {
+        await fn_realizar(async () => {
             // Mismas reglas de periodo que el API: el cierre va después de la apertura y de ahora.
-            const closes = Date.parse(hrLocalIso(end));
-            if (closes <= (now ? Date.now() : Date.parse(hrLocalIso(start))) || closes <= Date.now())
+            const v_cierra = Date.parse(fn_obtenerIsoLocalRrhh(v_fin));
+            if (
+                v_cierra <= (v_esAhora ? Date.now() : Date.parse(fn_obtenerIsoLocalRrhh(v_inicio))) ||
+                v_cierra <= Date.now()
+            )
                 throw Error("El cierre debe ser posterior a la apertura y al momento actual.");
-            const key = JSON.stringify({
-                name,
-                description,
-                mode,
-                now,
-                start: now ? null : start,
-                end,
-                fields,
+            const v_clave = JSON.stringify({
+                name: v_nombre,
+                description: v_descripcion,
+                mode: v_modo,
+                now: v_esAhora,
+                start: v_esAhora ? null : v_inicio,
+                end: v_fin,
+                fields: v_campos,
             });
-            if (!publication.current || publication.current.key !== key)
-                publication.current = {
-                    key,
-                    inicio: now ? new Date().toISOString() : hrLocalIso(start),
+            if (!v_publicacion.current || v_publicacion.current.key !== v_clave)
+                v_publicacion.current = {
+                    key: v_clave,
+                    inicio: v_esAhora ? new Date().toISOString() : fn_obtenerIsoLocalRrhh(v_inicio),
                 };
 
-            const r = await platformCommand<{ id: string; convocados: number }>(
+            const v_r = await fn_obtenerComandoPlataforma<{ id: string; convocados: number }>(
                 "/hr/campaigns/create",
                 "POST",
                 {
                     data: {
-                        nombre: name,
-                        descripcion: description,
-                        modo: mode,
-                        inicio: publication.current.inicio,
-                        fin: hrLocalIso(end),
-                        campos: Object.values(fields),
+                        nombre: v_nombre,
+                        descripcion: v_descripcion,
+                        modo: v_modo,
+                        inicio: v_publicacion.current.inicio,
+                        fin: fn_obtenerIsoLocalRrhh(v_fin),
+                        campos: Object.values(v_campos),
                     },
                 },
-                admin,
+                v_esAdministrador,
                 "Publicar campaña obligatoria de actualización de datos",
             );
-            if (!mounted.current) return;
-            publication.current = null;
-            setCreating(false);
-            setName("");
-            setDescription("");
-            setFields({});
-            setSelected(r.id);
-            setReportPage(0);
-            setState("");
-            setMessage(
+            if (!v_montado.current) return;
+            v_publicacion.current = null;
+            fn_asignarEstaCreando(false);
+            fn_asignarNombre("");
+            fn_asignarDescripcion("");
+            fn_asignarCampos({});
+            fn_asignarSeleccionado(v_r.id);
+            fn_asignarPaginaReporte(0);
+            fn_asignarEstado("");
+            fn_asignarMensaje(
                 "Campaña publicada para " +
-                    r.convocados +
+                    v_r.convocados +
                     " usuarios. La notificación se mostrará desde la apertura hasta que envíen su actualización.",
             );
             window.dispatchEvent(new Event("tickets-hr-updated"));
-            await load();
+            await fn_cargar();
         });
     }
-    async function close() {
-        if (!report) return;
-        await perform(async () => {
-            await platformCommand(
-                "/hr/campaigns/" + selected + "/close",
+    async function fn_cerrar() {
+        if (!v_reporte) return;
+        await fn_realizar(async () => {
+            await fn_obtenerComandoPlataforma(
+                "/hr/campaigns/" + v_seleccionado + "/close",
                 "POST",
-                { version: report.campana.version },
-                admin,
+                { version: v_reporte.campana.version },
+                v_esAdministrador,
                 "Cerrar el periodo de actualización de datos",
             );
-            if (!mounted.current) return;
-            setMessage("Campaña cerrada. Los envíos recibidos siguen disponibles para revisión.");
+            if (!v_montado.current) return;
+            fn_asignarMensaje("Campaña cerrada. Los envíos recibidos siguen disponibles para revisión.");
             window.dispatchEvent(new Event("tickets-hr-updated"));
-            await Promise.all([load(), loadReport()]);
+            await Promise.all([fn_cargar(), fn_cargarReporte()]);
         });
     }
-    async function review(event: FormEvent) {
+    async function fn_revisar(event: FormEvent) {
         event.preventDefault();
-        if (!detail) return;
-        const userId = detail.usuarioId;
-        await perform(async () => {
-            await platformCommand(
-                "/hr/campaigns/" + selected + "/users/" + userId + "/review",
+        if (!v_detalle) return;
+        const v_idUsuario = v_detalle.usuarioId;
+        await fn_realizar(async () => {
+            await fn_obtenerComandoPlataforma(
+                "/hr/campaigns/" + v_seleccionado + "/users/" + v_idUsuario + "/review",
                 "POST",
-                { version: detail.version, decision, observacion: note },
-                admin,
-                decision === "DEVOLVER"
+                { version: v_detalle.version, decision: v_decision, observacion: v_nota },
+                v_esAdministrador,
+                v_decision === "DEVOLVER"
                     ? "Devolver actualización para correcciones"
-                    : decision === "FINALIZAR_CONTACTO"
+                    : v_decision === "FINALIZAR_CONTACTO"
                       ? "Registrar atención y finalizar revisión"
                       : "Revisar y aplicar datos del empleado",
             );
-            if (!mounted.current) return;
-            setMessage("Revisión registrada.");
+            if (!v_montado.current) return;
+            fn_asignarMensaje("Revisión registrada.");
             window.dispatchEvent(new Event("tickets-hr-updated"));
-            await Promise.all([loadReport(), inspect(userId)]);
+            await Promise.all([fn_cargarReporte(), fn_inspeccionar(v_idUsuario)]);
         });
     }
-    const chosen = Object.keys(fields).length;
+    const v_elegido = Object.keys(v_campos).length;
     return (
         <div className={styles.page}>
             <div className={styles.toolbar}>
@@ -217,45 +225,48 @@ export function HrCampaignsWorkspace() {
                     </p>
                 </div>
                 <div className={styles.actions}>
-                    <Button
+                    <Boton
                         variant="outlined"
-                        state={busy ? "disabled" : "default"}
-                        onClick={() => void load()}
+                        state={v_estaOcupado ? "disabled" : "default"}
+                        onClick={() => void fn_cargar()}
                     >
                         Actualizar campañas
-                    </Button>
-                    {actions.INSERTAR && (
-                        <Button state={busy ? "disabled" : "default"} onClick={() => setCreating(true)}>
+                    </Boton>
+                    {v_acciones.INSERTAR && (
+                        <Boton
+                            state={v_estaOcupado ? "disabled" : "default"}
+                            onClick={() => fn_asignarEstaCreando(true)}
+                        >
                             Nueva campaña
-                        </Button>
+                        </Boton>
                     )}
                 </div>
             </div>
-            {error && !creating && (
+            {v_error && !v_estaCreando && (
                 <div role="alert" className={styles.error}>
-                    {error}
+                    {v_error}
                     <p>
                         Conservamos los datos del formulario. Consulta el estado del registro antes de repetir
                         una operación.
                     </p>
-                    <Button
+                    <Boton
                         variant="outlined"
-                        state={busy ? "disabled" : "default"}
-                        onClick={() => void (selected ? loadReport() : load())}
+                        state={v_estaOcupado ? "disabled" : "default"}
+                        onClick={() => void (v_seleccionado ? fn_cargarReporte() : fn_cargar())}
                     >
                         Reintentar consulta
-                    </Button>
+                    </Boton>
                 </div>
             )}
-            {message && (
+            {v_mensaje && (
                 <p role="status" className={local.success}>
-                    {message}
+                    {v_mensaje}
                 </p>
             )}
-            <PopOver
-                isOpen={creating}
+            <VentanaEmergente
+                isOpen={v_estaCreando}
                 onClose={() => {
-                    if (!busy) setCreating(false);
+                    if (!v_estaOcupado) fn_asignarEstaCreando(false);
                 }}
                 ariaLabel="Configurar campaña"
                 className={local.campaignDialog}
@@ -263,21 +274,21 @@ export function HrCampaignsWorkspace() {
                 <section className={styles.dialogBody}>
                     <div className={styles.toolbar}>
                         <h3>Nueva campaña obligatoria</h3>
-                        <Button
+                        <Boton
                             variant="outlined"
-                            state={busy ? "disabled" : "default"}
-                            onClick={() => setCreating(false)}
+                            state={v_estaOcupado ? "disabled" : "default"}
+                            onClick={() => fn_asignarEstaCreando(false)}
                         >
                             Cerrar
-                        </Button>
+                        </Boton>
                     </div>
-                    {error && (
+                    {v_error && (
                         <p role="alert" className={styles.error}>
-                            {error}
+                            {v_error}
                         </p>
                     )}
-                    <form onSubmit={create}>
-                        <fieldset disabled={busy} className={local.fieldset}>
+                    <form onSubmit={fn_crear}>
+                        <fieldset disabled={v_estaOcupado} className={local.fieldset}>
                             <div className={local.formGrid}>
                                 <div className={styles.field}>
                                     <label htmlFor="hr-c-name">Nombre de campaña *</label>
@@ -286,8 +297,8 @@ export function HrCampaignsWorkspace() {
                                         className={styles.control}
                                         required
                                         maxLength={150}
-                                        value={name}
-                                        onChange={(e) => setName(e.target.value)}
+                                        value={v_nombre}
+                                        onChange={(e) => fn_asignarNombre(e.target.value)}
                                     />
                                 </div>
                                 <div className={styles.field}>
@@ -295,8 +306,8 @@ export function HrCampaignsWorkspace() {
                                     <select
                                         id="hr-c-mode"
                                         className={styles.control}
-                                        value={mode}
-                                        onChange={(e) => setMode(e.target.value)}
+                                        value={v_modo}
+                                        onChange={(e) => fn_asignarModo(e.target.value)}
                                     >
                                         <option value="CON_REVISION">RRHH aprueba antes de aplicar</option>
                                         <option value="AL_ENVIAR">Aplicar cuando el usuario envíe</option>
@@ -311,16 +322,16 @@ export function HrCampaignsWorkspace() {
                                         className={styles.control}
                                         required
                                         maxLength={2000}
-                                        value={description}
-                                        onChange={(e) => setDescription(e.target.value)}
+                                        value={v_descripcion}
+                                        onChange={(e) => fn_asignarDescripcion(e.target.value)}
                                     />
                                 </div>
                                 <div className={styles.field}>
                                     <label>
                                         <input
                                             type="checkbox"
-                                            checked={now}
-                                            onChange={(e) => setNow(e.target.checked)}
+                                            checked={v_esAhora}
+                                            onChange={(e) => fn_asignarEsAhora(e.target.checked)}
                                         />{" "}
                                         Activar al publicar
                                     </label>
@@ -329,10 +340,10 @@ export function HrCampaignsWorkspace() {
                                         id="hr-c-start"
                                         className={styles.control}
                                         type="datetime-local"
-                                        disabled={now}
-                                        required={!now}
-                                        value={start}
-                                        onChange={(e) => setStart(e.target.value)}
+                                        disabled={v_esAhora}
+                                        required={!v_esAhora}
+                                        value={v_inicio}
+                                        onChange={(e) => fn_asignarInicio(e.target.value)}
                                     />
                                     <span className={styles.muted}>
                                         Hora de Guatemala. Desmarca para programar una apertura futura.
@@ -345,8 +356,8 @@ export function HrCampaignsWorkspace() {
                                         className={styles.control}
                                         type="datetime-local"
                                         required
-                                        value={end}
-                                        onChange={(e) => setEnd(e.target.value)}
+                                        value={v_fin}
+                                        onChange={(e) => fn_asignarFin(e.target.value)}
                                     />
                                     <span className={styles.muted}>
                                         No se aceptan envíos a partir de esta fecha y hora.
@@ -361,34 +372,38 @@ export function HrCampaignsWorkspace() {
                                             ["7", "1 semana"],
                                             ["mes", "1 mes"],
                                         ].map(([period, label]) => (
-                                            <Button
+                                            <Boton
                                                 key={period}
                                                 variant="outlined"
                                                 type="button"
                                                 onClick={() => {
                                                     try {
-                                                        setEnd(
-                                                            hrLocalInput(
-                                                                hrDeadline(
-                                                                    now
+                                                        fn_asignarFin(
+                                                            fn_obtenerEntradaLocalRrhh(
+                                                                fn_obtenerVencimientoRrhh(
+                                                                    v_esAhora
                                                                         ? new Date()
-                                                                        : new Date(hrLocalIso(start)),
+                                                                        : new Date(
+                                                                              fn_obtenerIsoLocalRrhh(
+                                                                                  v_inicio,
+                                                                              ),
+                                                                          ),
                                                                     period,
                                                                 ),
                                                             ),
                                                         );
                                                     } catch (e) {
-                                                        setError(hrError(e));
+                                                        fn_asignarErrorAccion(fn_obtenerErrorRrhh(e));
                                                     }
                                                 }}
                                             >
                                                 {label}
-                                            </Button>
+                                            </Boton>
                                         ))}
                                     </div>
                                 </div>
                             </div>
-                            <h3>Campos solicitados · {chosen} / 50</h3>
+                            <h3>Campos solicitados · {v_elegido} / 50</h3>
                             <p className={styles.muted}>
                                 Solo los campos seleccionados aparecen en la campaña. «Solo confirmar» exige
                                 confirmar el dato o solicitar corrección con una observación. Los datos
@@ -399,8 +414,8 @@ export function HrCampaignsWorkspace() {
                                 <input
                                     id="hr-c-filter"
                                     className={styles.control}
-                                    value={filter}
-                                    onChange={(e) => setFilter(e.target.value)}
+                                    value={v_filtro}
+                                    onChange={(e) => fn_asignarFiltro(e.target.value)}
                                 />
                             </div>
                             <div className={local.fieldPicker}>
@@ -414,13 +429,13 @@ export function HrCampaignsWorkspace() {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {options
+                                        {v_opciones
                                             .filter(
                                                 (f) =>
                                                     f.tipo !== "archivo" &&
                                                     (f.etiqueta + " " + f.codigo)
                                                         .toLowerCase()
-                                                        .includes(filter.toLowerCase()),
+                                                        .includes(v_filtro.toLowerCase()),
                                             )
                                             .map((f) => (
                                                 <tr key={f.codigo}>
@@ -428,15 +443,15 @@ export function HrCampaignsWorkspace() {
                                                         <input
                                                             type="checkbox"
                                                             aria-label={"Solicitar " + f.etiqueta}
-                                                            checked={Boolean(fields[f.codigo])}
-                                                            disabled={!fields[f.codigo] && chosen >= 50}
+                                                            checked={Boolean(v_campos[f.codigo])}
+                                                            disabled={!v_campos[f.codigo] && v_elegido >= 50}
                                                             onChange={(e) =>
-                                                                setFields((prior) => {
-                                                                    const next = {
+                                                                fn_asignarCampos((prior) => {
+                                                                    const v_siguiente = {
                                                                         ...prior,
                                                                     };
                                                                     if (e.target.checked)
-                                                                        next[f.codigo] = {
+                                                                        v_siguiente[f.codigo] = {
                                                                             codigo: f.codigo,
                                                                             modo:
                                                                                 f.tipo === "coleccion"
@@ -444,8 +459,8 @@ export function HrCampaignsWorkspace() {
                                                                                     : "CONFIRMAR",
                                                                             obligatorio: true,
                                                                         };
-                                                                    else delete next[f.codigo];
-                                                                    return next;
+                                                                    else delete v_siguiente[f.codigo];
+                                                                    return v_siguiente;
                                                                 })
                                                             }
                                                         />
@@ -458,15 +473,15 @@ export function HrCampaignsWorkspace() {
                                                         <select
                                                             className={styles.control}
                                                             aria-label={"Modo de " + f.etiqueta}
-                                                            disabled={!fields[f.codigo]}
-                                                            value={fields[f.codigo]?.modo || "CONFIRMAR"}
+                                                            disabled={!v_campos[f.codigo]}
+                                                            value={v_campos[f.codigo]?.modo || "CONFIRMAR"}
                                                             onChange={(e) =>
-                                                                setFields((prior) => ({
+                                                                fn_asignarCampos((prior) => ({
                                                                     ...prior,
                                                                     [f.codigo]: {
                                                                         ...prior[f.codigo],
                                                                         modo: e.target
-                                                                            .value as HrSelection["modo"],
+                                                                            .value as SeleccionRrhh["modo"],
                                                                     },
                                                                 }))
                                                             }
@@ -484,12 +499,12 @@ export function HrCampaignsWorkspace() {
                                                             aria-label={"Requerir " + f.etiqueta}
                                                             type="checkbox"
                                                             disabled={
-                                                                !fields[f.codigo] ||
-                                                                fields[f.codigo]?.modo === "CONFIRMAR"
+                                                                !v_campos[f.codigo] ||
+                                                                v_campos[f.codigo]?.modo === "CONFIRMAR"
                                                             }
-                                                            checked={Boolean(fields[f.codigo]?.obligatorio)}
+                                                            checked={Boolean(v_campos[f.codigo]?.obligatorio)}
                                                             onChange={(e) =>
-                                                                setFields((prior) => ({
+                                                                fn_asignarCampos((prior) => ({
                                                                     ...prior,
                                                                     [f.codigo]: {
                                                                         ...prior[f.codigo],
@@ -509,18 +524,21 @@ export function HrCampaignsWorkspace() {
                                 publicar. El grupo y los campos quedarán fijados para conservar el significado
                                 del reporte.
                             </p>
-                            <Button type="submit" state={busy ? "loading" : !chosen ? "disabled" : "default"}>
+                            <Boton
+                                type="submit"
+                                state={v_estaOcupado ? "loading" : !v_elegido ? "disabled" : "default"}
+                            >
                                 Publicar y notificar campaña
-                            </Button>
+                            </Boton>
                         </fieldset>
                     </form>
                 </section>
-            </PopOver>
+            </VentanaEmergente>
             <section className={styles.card} aria-label="Campañas publicadas">
                 <h3>Campañas publicadas</h3>
-                {!list && !error && <Skeleton variant="table" rows={4} label="Consultando campañas…" />}
-                {list && !list.items.length && <p>Aún no se han publicado campañas.</p>}
-                {list?.items.map((c) => (
+                {!v_lista && !v_error && <Esqueleto variant="table" rows={4} label="Consultando campañas…" />}
+                {v_lista && !v_lista.items.length && <p>Aún no se han publicado campañas.</p>}
+                {v_lista?.items.map((c) => (
                     <article className={local.campaign} key={c.id}>
                         <div>
                             <h3>{c.nombre}</h3>
@@ -530,84 +548,84 @@ export function HrCampaignsWorkspace() {
                                     : c.ventana === "PROGRAMADA"
                                       ? "Programada"
                                       : "Cerrada"}{" "}
-                                · {hrDate(c.inicio)} — {hrDate(c.fin)}
+                                · {fn_obtenerFechaRrhh(c.inicio)} — {fn_obtenerFechaRrhh(c.fin)}
                             </p>
                             <p>
                                 {c.modo === "AL_ENVIAR" ? "Aplicación al enviar" : "Con aprobación de RRHH"}
                             </p>
                         </div>
-                        <Button
+                        <Boton
                             variant="outlined"
-                            state={busy ? "disabled" : "default"}
+                            state={v_estaOcupado ? "disabled" : "default"}
                             onClick={() => {
-                                setSelected(c.id);
-                                setReportPage(0);
-                                setState("");
-                                setDetail(null);
+                                fn_asignarSeleccionado(c.id);
+                                fn_asignarPaginaReporte(0);
+                                fn_asignarEstado("");
+                                fn_asignarDetalle(null);
                             }}
                         >
                             Ver avance y revisiones
-                        </Button>
+                        </Boton>
                     </article>
                 ))}
                 <div className={styles.actions}>
-                    <Button
+                    <Boton
                         variant="outlined"
-                        state={page === 0 || busy ? "disabled" : "default"}
-                        onClick={() => setPage((v) => Math.max(0, v - 50))}
+                        state={v_pagina === 0 || v_estaOcupado ? "disabled" : "default"}
+                        onClick={() => fn_asignarPagina((v) => Math.max(0, v - 50))}
                     >
                         Campañas anteriores
-                    </Button>
-                    <Button
+                    </Boton>
+                    <Boton
                         variant="outlined"
-                        state={!list?.hayMas || busy ? "disabled" : "default"}
-                        onClick={() => setPage((v) => v + 50)}
+                        state={!v_lista?.hayMas || v_estaOcupado ? "disabled" : "default"}
+                        onClick={() => fn_asignarPagina((v) => v + 50)}
                     >
                         Más campañas
-                    </Button>
+                    </Boton>
                 </div>
             </section>
-            {report && (
+            {v_reporte && (
                 <section className={styles.card} aria-label="Avance de campaña">
                     <div className={styles.toolbar}>
                         <div>
-                            <h3>{report.campana.nombre} · Avance</h3>
+                            <h3>{v_reporte.campana.nombre} · Avance</h3>
                             <p>
-                                {report.resumen.enviadas} de {report.resumen.total} usuarios convocados
-                                enviaron su actualización ({report.resumen.porcentaje}%).
+                                {v_reporte.resumen.enviadas} de {v_reporte.resumen.total} usuarios convocados
+                                enviaron su actualización ({v_reporte.resumen.porcentaje}%).
                             </p>
                         </div>
                         <div className={styles.actions}>
-                            <Button
+                            <Boton
                                 variant="outlined"
-                                state={busy ? "disabled" : "default"}
-                                onClick={() => void loadReport()}
+                                state={v_estaOcupado ? "disabled" : "default"}
+                                onClick={() => void fn_cargarReporte()}
                             >
                                 Actualizar reporte
-                            </Button>
-                            {actions.INSERTAR && report.campana.ventana !== "CERRADA" && (
-                                <Button
+                            </Boton>
+                            {v_acciones.INSERTAR && v_reporte.campana.ventana !== "CERRADA" && (
+                                <Boton
                                     variant="outlined"
-                                    state={busy ? "disabled" : "default"}
-                                    onClick={() => void close()}
+                                    state={v_estaOcupado ? "disabled" : "default"}
+                                    onClick={() => void fn_cerrar()}
                                 >
                                     Cerrar campaña anticipadamente
-                                </Button>
+                                </Boton>
                             )}
                         </div>
                     </div>
                     <progress
                         className={local.progress}
-                        value={report.resumen.porcentaje}
+                        value={v_reporte.resumen.porcentaje}
                         max={100}
                         aria-label="Porcentaje de actualizaciones enviadas"
                     />
                     <div className={local.stats}>
                         {[
-                            ["Pendientes de envío", report.resumen.pendientes],
-                            ["Aplicadas o confirmadas", report.resumen.aplicadas],
-                            ["Revisadas por RRHH", report.resumen.revisadas],
-                            ["Requieren contacto", report.resumen.contacto],
+                            ["Pendientes de envío", v_reporte.resumen.pendientes],
+                            ["Aplicadas o confirmadas", v_reporte.resumen.aplicadas],
+                            ["Revisadas por RRHH", v_reporte.resumen.revisadas],
+                            ["Requieren contacto", v_reporte.resumen.contacto],
                         ].map(([label, value]) => (
                             <div key={label}>
                                 <span>{label}</span>
@@ -624,16 +642,16 @@ export function HrCampaignsWorkspace() {
                         <select
                             id="hr-report-state"
                             className={styles.control}
-                            value={state}
-                            disabled={busy}
+                            value={v_estado}
+                            disabled={v_estaOcupado}
                             onChange={(e) => {
-                                setState(e.target.value);
-                                setReportPage(0);
-                                setDetail(null);
+                                fn_asignarEstado(e.target.value);
+                                fn_asignarPaginaReporte(0);
+                                fn_asignarDetalle(null);
                             }}
                         >
                             <option value="">Todos los estados</option>
-                            {Object.entries(HR_STATES).map(([value, label]) => (
+                            {Object.entries(ESTADOS_RRHH).map(([value, label]) => (
                                 <option value={value} key={value}>
                                     {label}
                                 </option>
@@ -652,80 +670,80 @@ export function HrCampaignsWorkspace() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {report.items.map((r) => (
+                                {v_reporte.items.map((r) => (
                                     <tr key={r.usuarioId}>
                                         <td>{r.nombre || "Usuario " + r.usuarioId}</td>
                                         <td>{r.empleado ?? "Vínculo pendiente"}</td>
-                                        <td>{HR_STATES[r.estado]}</td>
-                                        <td>{hrDate(r.enviadoEn)}</td>
+                                        <td>{ESTADOS_RRHH[r.estado]}</td>
+                                        <td>{fn_obtenerFechaRrhh(r.enviadoEn)}</td>
                                         <td>
-                                            <Button
+                                            <Boton
                                                 variant="text"
-                                                state={busy ? "disabled" : "default"}
-                                                onClick={() => void inspect(r.usuarioId)}
+                                                state={v_estaOcupado ? "disabled" : "default"}
+                                                onClick={() => void fn_inspeccionar(r.usuarioId)}
                                             >
                                                 Ver actualización
-                                            </Button>
+                                            </Boton>
                                         </td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
-                        {!report.items.length && <p>No hay usuarios para el filtro aplicado.</p>}
+                        {!v_reporte.items.length && <p>No hay usuarios para el filtro aplicado.</p>}
                     </div>
                     <div className={styles.actions}>
-                        <Button
+                        <Boton
                             variant="outlined"
-                            state={busy || reportPage === 0 ? "disabled" : "default"}
+                            state={v_estaOcupado || v_paginaReporte === 0 ? "disabled" : "default"}
                             onClick={() => {
-                                setDetail(null);
-                                setReportPage((v) => Math.max(0, v - 50));
+                                fn_asignarDetalle(null);
+                                fn_asignarPaginaReporte((v) => Math.max(0, v - 50));
                             }}
                         >
                             Anterior
-                        </Button>
-                        <Button
+                        </Boton>
+                        <Boton
                             variant="outlined"
-                            state={busy || !report.hayMas ? "disabled" : "default"}
+                            state={v_estaOcupado || !v_reporte.hayMas ? "disabled" : "default"}
                             onClick={() => {
-                                setDetail(null);
-                                setReportPage((v) => v + 50);
+                                fn_asignarDetalle(null);
+                                fn_asignarPaginaReporte((v) => v + 50);
                             }}
                         >
                             Siguiente
-                        </Button>
+                        </Boton>
                     </div>
                 </section>
             )}
-            {detail && (
+            {v_detalle && (
                 <section className={styles.card} aria-label="Revisar actualización">
                     <div className={styles.toolbar}>
-                        <h3>Actualización de {detail.nombre}</h3>
-                        <Button
+                        <h3>Actualización de {v_detalle.nombre}</h3>
+                        <Boton
                             variant="outlined"
-                            state={busy ? "disabled" : "default"}
-                            onClick={() => setDetail(null)}
+                            state={v_estaOcupado ? "disabled" : "default"}
+                            onClick={() => fn_asignarDetalle(null)}
                         >
                             Cerrar revisión
-                        </Button>
+                        </Boton>
                     </div>
                     <p>
-                        Contacto registrado: {detail.contacto?.telefono || "Teléfono no disponible"} ·{" "}
-                        {detail.contacto?.correo || "Correo no disponible"}
+                        Contacto registrado: {v_detalle.contacto?.telefono || "Teléfono no disponible"} ·{" "}
+                        {v_detalle.contacto?.correo || "Correo no disponible"}
                     </p>
-                    <HrSubmission data={detail} />
-                    {detail.entrega && detail.entrega.revision > 1 && (
-                        <HrDeliveryHistory
-                            key={selected + detail.usuarioId}
-                            campaign={detail.campana}
-                            userId={detail.usuarioId}
+                    <EnvioRrhh data={v_detalle} />
+                    {v_detalle.entrega && v_detalle.entrega.revision > 1 && (
+                        <HistorialEntregaRrhh
+                            key={v_seleccionado + v_detalle.usuarioId}
+                            campaign={v_detalle.campana}
+                            userId={v_detalle.usuarioId}
                         />
                     )}
-                    {detail.entrega &&
-                        actions.EDITAR &&
-                        ["ENVIADA", "APLICADA", "CONTACTO"].includes(detail.estado) && (
-                            <form onSubmit={review}>
-                                <fieldset disabled={busy} className={local.fieldset}>
+                    {v_detalle.entrega &&
+                        v_acciones.EDITAR &&
+                        ["ENVIADA", "APLICADA", "CONTACTO"].includes(v_detalle.estado) && (
+                            <form onSubmit={fn_revisar}>
+                                <fieldset disabled={v_estaOcupado} className={local.fieldset}>
                                     <legend>Registrar revisión de RRHH</legend>
                                     <div className={local.formGrid}>
                                         <div className={styles.field}>
@@ -733,25 +751,25 @@ export function HrCampaignsWorkspace() {
                                             <select
                                                 id="hr-decision"
                                                 className={styles.control}
-                                                value={decision}
-                                                onChange={(e) => setDecision(e.target.value)}
+                                                value={v_decision}
+                                                onChange={(e) => fn_asignarDecision(e.target.value)}
                                             >
-                                                {detail.estado === "CONTACTO" ? (
+                                                {v_detalle.estado === "CONTACTO" ? (
                                                     <option value="FINALIZAR_CONTACTO">
                                                         Finalizar atención de los datos observados
                                                     </option>
                                                 ) : (
                                                     <>
                                                         <option value="APROBAR">
-                                                            {detail.estado === "APLICADA"
+                                                            {v_detalle.estado === "APLICADA"
                                                                 ? "Marcar como revisada"
                                                                 : "Aprobar y aplicar campos editables"}
                                                         </option>
                                                         <option value="SOLICITAR_CONTACTO">
                                                             Solicitar atención de RRHH sin aplicar cambios
                                                         </option>
-                                                        {detail.campana.ventana === "ABIERTA" &&
-                                                            detail.estado === "ENVIADA" && (
+                                                        {v_detalle.campana.ventana === "ABIERTA" &&
+                                                            v_detalle.estado === "ENVIADA" && (
                                                                 <option value="DEVOLVER">
                                                                     Devolver para correcciones
                                                                 </option>
@@ -769,21 +787,21 @@ export function HrCampaignsWorkspace() {
                                                 className={styles.control}
                                                 required
                                                 maxLength={2000}
-                                                value={note}
-                                                onChange={(e) => setNote(e.target.value)}
+                                                value={v_nota}
+                                                onChange={(e) => fn_asignarNota(e.target.value)}
                                             />
                                         </div>
                                     </div>
-                                    {detail.estado === "CONTACTO" && (
+                                    {v_detalle.estado === "CONTACTO" && (
                                         <p>
                                             Contacta con el empleado y atiende los datos de solo confirmación
                                             en el sistema oficial de RRHH. Registra aquí cómo se resolvió
                                             antes de finalizar la atención.
                                         </p>
                                     )}
-                                    <Button type="submit" state={busy ? "loading" : "default"}>
+                                    <Boton type="submit" state={v_estaOcupado ? "loading" : "default"}>
                                         Registrar revisión
-                                    </Button>
+                                    </Boton>
                                 </fieldset>
                             </form>
                         )}

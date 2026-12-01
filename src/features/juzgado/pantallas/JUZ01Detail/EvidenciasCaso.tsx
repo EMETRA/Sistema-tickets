@@ -1,57 +1,61 @@
 import { useEffect, useRef, useState } from "react";
-import { descargarArchivoJuzgado, obtenerArchivoJuzgado } from "@/features/juzgado/servicios/graphql/juzgado";
+import {
+    fn_descargarArchivoJuzgado,
+    fn_obtenerArchivoJuzgado,
+} from "@/features/juzgado/servicios/graphql/juzgado";
 import styles from "./JUZ01Detail.module.scss";
-import { ArchivoJuzgadoError } from "@/features/juzgado/servicios/graphql/juzgado-archivo";
+import { ErrorArchivoJuzgado } from "@/features/juzgado/servicios/graphql/juzgado-archivo";
 type Archivo = { id: string; name: string; size: string; mime: string; capturadaEn?: string | null };
 export function EvidenciasCaso({ archivos }: { archivos: Archivo[] }) {
-    const [seleccion, setSeleccion] = useState<{
+    const [v_seleccion, fn_asignarSeleccion] = useState<{
         url: string;
         mime: string;
         nombre: string;
     } | null>(null);
-    const [cargando, setCargando] = useState<string | null>(null),
-        [error, setError] = useState<string | null>(null);
-    const [ampliada, setAmpliada] = useState(false);
-    const dialogo = useRef<HTMLDialogElement>(null),
-        peticion = useRef<AbortController | null>(null);
-    const previewVideo = useRef<HTMLVideoElement>(null);
+    const [v_cargando, fn_asignarCargando] = useState<string | null>(null),
+        [v_error, fn_asignarError] = useState<string | null>(null);
+    const [v_esAmpliada, fn_asignarEsAmpliada] = useState(false);
+    const v_dialogo = useRef<HTMLDialogElement>(null),
+        v_peticion = useRef<AbortController | null>(null);
+    const v_videoVistaPrevia = useRef<HTMLVideoElement>(null);
     useEffect(
         () => () => {
-            peticion.current?.abort();
+            v_peticion.current?.abort();
         },
         [],
     );
     useEffect(() => {
-        if (!seleccion) return;
-        return () => URL.revokeObjectURL(seleccion.url);
-    }, [seleccion]);
+        if (!v_seleccion) return;
+        return () => URL.revokeObjectURL(v_seleccion.url);
+    }, [v_seleccion]);
     useEffect(() => {
-        if (ampliada) dialogo.current?.showModal();
-    }, [ampliada]);
-    async function abrir(a: Archivo) {
-        peticion.current?.abort();
-        const controller = new AbortController();
-        peticion.current = controller;
-        setCargando(a.id);
-        setError(null);
+        if (v_esAmpliada) v_dialogo.current?.showModal();
+    }, [v_esAmpliada]);
+    async function fn_abrir(a: Archivo) {
+        v_peticion.current?.abort();
+        const v_controlador = new AbortController();
+        v_peticion.current = v_controlador;
+        fn_asignarCargando(a.id);
+        fn_asignarError(null);
         try {
-            const blob = await obtenerArchivoJuzgado("evidencias", a.id, controller.signal);
-            if (controller.signal.aborted) return;
-            if (blob.type.split(";")[0] !== a.mime || !blob.size) throw new Error("Formato no disponible");
-            setSeleccion({
-                url: URL.createObjectURL(blob),
+            const v_blob = await fn_obtenerArchivoJuzgado("evidencias", a.id, v_controlador.signal);
+            if (v_controlador.signal.aborted) return;
+            if (v_blob.type.split(";")[0] !== a.mime || !v_blob.size)
+                throw new Error("Formato no disponible");
+            fn_asignarSeleccion({
+                url: URL.createObjectURL(v_blob),
                 mime: a.mime,
                 nombre: `Evidencia ${a.id}`,
             });
         } catch (error) {
-            if (!controller.signal.aborted)
-                setError(
-                    error instanceof ArchivoJuzgadoError
+            if (!v_controlador.signal.aborted)
+                fn_asignarError(
+                    error instanceof ErrorArchivoJuzgado
                         ? error.message
                         : "No se pudo abrir la evidencia. Puedes reintentar o descargarla.",
                 );
         } finally {
-            if (!controller.signal.aborted) setCargando(null);
+            if (!v_controlador.signal.aborted) fn_asignarCargando(null);
         }
     }
     return (
@@ -90,23 +94,23 @@ export function EvidenciasCaso({ archivos }: { archivos: Archivo[] }) {
                                 {/^(image\/(jpeg|png)|video\/(mp4|quicktime))$/.test(a.mime) && (
                                     <button
                                         type="button"
-                                        onClick={() => void abrir(a)}
-                                        disabled={cargando === a.id}
+                                        onClick={() => void fn_abrir(a)}
+                                        disabled={v_cargando === a.id}
                                     >
-                                        {cargando === a.id ? "Abriendo…" : "Ver evidencia"}
+                                        {v_cargando === a.id ? "Abriendo…" : "Ver evidencia"}
                                     </button>
                                 )}
                                 <button
                                     type="button"
                                     onClick={() => {
-                                        setError(null);
-                                        void descargarArchivoJuzgado(
+                                        fn_asignarError(null);
+                                        void fn_descargarArchivoJuzgado(
                                             "evidencias",
                                             a.id,
                                             `evidencia-${a.id}.${a.mime === "video/quicktime" ? "mov" : a.mime.startsWith("video/") ? "mp4" : a.mime === "image/png" ? "png" : a.mime === "application/pdf" ? "pdf" : "jpg"}`,
                                         ).catch((error) =>
-                                            setError(
-                                                error instanceof ArchivoJuzgadoError
+                                            fn_asignarError(
+                                                error instanceof ErrorArchivoJuzgado
                                                     ? error.message
                                                     : "No se pudo descargar la evidencia. Intenta nuevamente.",
                                             ),
@@ -120,57 +124,57 @@ export function EvidenciasCaso({ archivos }: { archivos: Archivo[] }) {
                     ))}
                 </div>
             )}
-            {error && (
+            {v_error && (
                 <p role="alert" className={styles.historyNotice}>
-                    {error}
+                    {v_error}
                 </p>
             )}
-            {seleccion && (
-                <figure className={styles.evidencePreview} aria-label={`Vista de ${seleccion.nombre}`}>
+            {v_seleccion && (
+                <figure className={styles.evidencePreview} aria-label={`Vista de ${v_seleccion.nombre}`}>
                     <figcaption className={styles.dialogHeading}>
-                        <strong>{seleccion.nombre}</strong>
+                        <strong>{v_seleccion.nombre}</strong>
                         <div className={styles.fileActions}>
                             <button
                                 type="button"
                                 onClick={() => {
-                                    previewVideo.current?.pause();
-                                    setAmpliada(true);
+                                    v_videoVistaPrevia.current?.pause();
+                                    fn_asignarEsAmpliada(true);
                                 }}
                             >
                                 Ampliar
                             </button>
-                            <button type="button" onClick={() => setSeleccion(null)}>
+                            <button type="button" onClick={() => fn_asignarSeleccion(null)}>
                                 Ocultar vista
                             </button>
                         </div>
                     </figcaption>
-                    {seleccion.mime.startsWith("video/") ? (
-                        <video ref={previewVideo} controls autoPlay={false} src={seleccion.url} />
+                    {v_seleccion.mime.startsWith("video/") ? (
+                        <video ref={v_videoVistaPrevia} controls autoPlay={false} src={v_seleccion.url} />
                     ) : (
                         // eslint-disable-next-line @next/next/no-img-element -- vista previa de archivos locales (blob:), next/image no aplica
-                        <img src={seleccion.url} alt={seleccion.nombre} />
+                        <img src={v_seleccion.url} alt={v_seleccion.nombre} />
                     )}
                 </figure>
             )}
-            {seleccion && ampliada && (
+            {v_seleccion && v_esAmpliada && (
                 <dialog
-                    ref={dialogo}
+                    ref={v_dialogo}
                     className={styles.evidenceDialog}
-                    onCancel={() => setAmpliada(false)}
-                    onClose={() => setAmpliada(false)}
-                    aria-label={seleccion.nombre}
+                    onCancel={() => fn_asignarEsAmpliada(false)}
+                    onClose={() => fn_asignarEsAmpliada(false)}
+                    aria-label={v_seleccion.nombre}
                 >
                     <div className={styles.dialogHeading}>
-                        <h2>{seleccion.nombre}</h2>
-                        <button type="button" onClick={() => setAmpliada(false)}>
+                        <h2>{v_seleccion.nombre}</h2>
+                        <button type="button" onClick={() => fn_asignarEsAmpliada(false)}>
                             Cerrar
                         </button>
                     </div>
-                    {seleccion.mime.startsWith("video/") ? (
-                        <video controls autoPlay={false} src={seleccion.url} />
+                    {v_seleccion.mime.startsWith("video/") ? (
+                        <video controls autoPlay={false} src={v_seleccion.url} />
                     ) : (
                         // eslint-disable-next-line @next/next/no-img-element -- vista previa de archivos locales (blob:), next/image no aplica
-                        <img src={seleccion.url} alt={seleccion.nombre} />
+                        <img src={v_seleccion.url} alt={v_seleccion.nombre} />
                     )}
                 </dialog>
             )}

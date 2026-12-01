@@ -8,7 +8,7 @@
  * - Obtiene un ticket específico por su ID
  * - Retorna todos los campos del ticket
  */
-export const GET_TICKET_BY_ID_QUERY = `
+export const CONSULTA_OBTENER_TICKET_POR_ID = `
   query GetTicketById($ticketId: ID!) {
     ticket(id: $ticketId) {
       asignado {
@@ -41,4 +41,4 @@ export const GET_TICKET_BY_ID_QUERY = `
   }
 `;
 
-export type { GetTicketByIdResponse } from "./types";
+export type { RespuestaObtenerTicketPorId } from "./types";

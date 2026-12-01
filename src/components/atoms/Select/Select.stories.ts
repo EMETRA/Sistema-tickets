@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { Select } from ".";
+import { Selector } from ".";
 
-const meta = {
+const META = {
     title: "Atoms/Select",
-    component: Select,
+    component: Selector,
     parameters: {
         layout: "centered",
     },
@@ -23,13 +23,13 @@ const meta = {
             description: "Mensaje de error (solo visible cuando state='error')",
         },
     },
-} satisfies Meta<typeof Select>;
+} satisfies Meta<typeof Selector>;
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
 // Select default con placeholder
-export const Default: Story = {
+export const Predeterminado: Historia = {
     args: {
         placeholder: "Selecciona una opción",
         state: "default",
@@ -42,7 +42,7 @@ export const Default: Story = {
 };
 
 // Select sin placeholder (primera opción visible)
-export const WithoutPlaceholder: Story = {
+export const SinMarcador: Historia = {
     args: {
         state: "default",
         options: [
@@ -54,7 +54,7 @@ export const WithoutPlaceholder: Story = {
 };
 
 // Select con valor preseleccionado
-export const WithValue: Story = {
+export const ConValor: Historia = {
     args: {
         placeholder: "Selecciona una opción",
         state: "default",
@@ -68,7 +68,7 @@ export const WithValue: Story = {
 };
 
 // Select con error
-export const WithError: Story = {
+export const ConError: Historia = {
     args: {
         placeholder: "Selecciona una opción",
         state: "error",
@@ -82,7 +82,7 @@ export const WithError: Story = {
 };
 
 // Select deshabilitado
-export const Disabled: Story = {
+export const Deshabilitado: Historia = {
     args: {
         placeholder: "Selecciona una opción",
         state: "disabled",
@@ -95,7 +95,7 @@ export const Disabled: Story = {
 };
 
 // Select deshabilitado con valor
-export const DisabledWithValue: Story = {
+export const DeshabilitadoConValor: Historia = {
     args: {
         placeholder: "Selecciona una opción",
         state: "disabled",
@@ -109,7 +109,7 @@ export const DisabledWithValue: Story = {
 };
 
 // Select con muchas opciones (países)
-export const WithManyOptions: Story = {
+export const ConMuchasOpciones: Historia = {
     args: {
         placeholder: "Selecciona tu país",
         state: "default",
@@ -129,7 +129,7 @@ export const WithManyOptions: Story = {
 };
 
 // Select con grupos de opciones
-export const WithGroups: Story = {
+export const ConGrupos: Historia = {
     args: {
         placeholder: "Selecciona una fruta",
         state: "default",

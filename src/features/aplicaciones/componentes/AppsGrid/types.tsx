@@ -1,9 +1,9 @@
-import { AppCardProps } from "../AppCard/types";
+import { PropsTarjetaApp } from "../AppCard/types";
 
-export interface AppsGridProps {
+export interface PropsCuadriculaApps {
     title: string;
     description?: string;
     showHeading?: boolean;
-    apps: AppCardProps[];
+    apps: PropsTarjetaApp[];
     className?: string;
 }

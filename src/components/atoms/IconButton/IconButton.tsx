@@ -3,8 +3,8 @@
 import React, { forwardRef } from "react";
 import classNames from "classnames";
 import styles from "./IconButton.module.scss";
-import { IconButtonProps } from "./types";
-import { Icon } from "../Icon";
+import { PropsBotonIcono } from "./types";
+import { Icono } from "../Icon";
 
 /**
  * Componente de botón con icono que admite estados default, hover, disabled y loading.
@@ -12,7 +12,7 @@ import { Icon } from "../Icon";
  * @param {IconButtonProps} props - Las propiedades del componente IconButton.
  * @returns {JSX.Element} El componente IconButton renderizado.
  */
-export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
+export const BotonIcono = forwardRef<HTMLButtonElement, PropsBotonIcono>(
     (
         {
             icon,
@@ -29,23 +29,23 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
         ref,
     ) => {
         // El botón está deshabilitado si disabled=true O loading=true
-        const isDisabled = disabled || loading;
+        const v_estaDeshabilitado = disabled || loading;
 
         /**
          * Manejar el clic del botón
          */
-        const handleClick = () => {
-            if (!isDisabled && onClick) {
+        const fn_manejarClic = () => {
+            if (!v_estaDeshabilitado && onClick) {
                 onClick();
             }
         };
 
         // Construir las clases CSS dinámicamente
-        const buttonClasses = classNames(
+        const v_clasesBoton = classNames(
             styles.IconButton,
             {
                 [styles.Loading]: loading,
-                [styles.Disabled]: isDisabled,
+                [styles.Disabled]: v_estaDeshabilitado,
                 [styles.Borderless]: borderless,
                 [styles.SquaredBordered]: squared_borded,
             },
@@ -55,17 +55,17 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
             <button
                 ref={ref}
                 type="button"
-                onClick={handleClick}
-                disabled={isDisabled}
-                className={buttonClasses}
+                onClick={fn_manejarClic}
+                disabled={v_estaDeshabilitado}
+                className={v_clasesBoton}
                 {...props}
             >
-                <Icon name={icon} variant="action" size={size} color={iconColor} />
+                <Icono name={icon} variant="action" size={size} color={iconColor} />
             </button>
         );
     },
 );
 
-IconButton.displayName = "IconButton";
+BotonIcono.displayName = "IconButton";
 
-export default IconButton;
+export default BotonIcono;

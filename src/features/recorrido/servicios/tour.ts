@@ -1,44 +1,44 @@
 "use client";
 import { useSyncExternalStore } from "react";
-import { TOUR_VERSION } from "@/compartido/configuracion/guided-tour";
+import { VERSION_RECORRIDO } from "@/compartido/configuracion/guided-tour";
 
 /** Estado del recorrido guiado: se recuerda por navegador, como el tema. */
-const KEY = "panel-recorrido";
-const listeners = new Set<() => void>();
-let open = false;
+const CLAVE = "panel-recorrido";
+const OYENTES = new Set<() => void>();
+let v_estaAbierto = false;
 
-const emit = () => listeners.forEach((l) => l());
+const fn_emitir = () => OYENTES.forEach((l) => l());
 
-export function tourSeen() {
+export function fn_esRecorridoVisto() {
     try {
-        return (localStorage.getItem(KEY) || "").startsWith(TOUR_VERSION + ":");
+        return (localStorage.getItem(CLAVE) || "").startsWith(VERSION_RECORRIDO + ":");
     } catch {
         return true;
     }
 }
 
-export function startTour() {
-    open = true;
-    emit();
+export function fn_iniciarRecorrido() {
+    v_estaAbierto = true;
+    fn_emitir();
 }
 
-export function closeTour(result: "completado" | "omitido") {
-    open = false;
+export function fn_cerrarRecorrido(result: "completado" | "omitido") {
+    v_estaAbierto = false;
     try {
-        localStorage.setItem(KEY, `${TOUR_VERSION}:${result}`);
+        localStorage.setItem(CLAVE, `${VERSION_RECORRIDO}:${result}`);
     } catch {
         /* sin almacenamiento: se volverá a ofrecer la próxima vez */
     }
-    emit();
+    fn_emitir();
 }
 
-export function useTourOpen() {
+export function useRecorridoAbierto() {
     return useSyncExternalStore(
         (notify) => {
-            listeners.add(notify);
-            return () => listeners.delete(notify);
+            OYENTES.add(notify);
+            return () => OYENTES.delete(notify);
         },
-        () => open,
+        () => v_estaAbierto,
         () => false,
     );
 }

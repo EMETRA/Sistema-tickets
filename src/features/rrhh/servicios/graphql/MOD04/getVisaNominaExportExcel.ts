@@ -11,7 +11,7 @@
  * - totalEmpleados
  * - totalMovimientos
  */
-export const GET_VISA_NOMINA_EXPORT_EXCEL_QUERY = `
+export const CONSULTA_OBTENER_EXPORTACION_VISA_NOMINA_EXCEL = `
   query VisaNominaExportExcel($input: VisaNominaInput!) {
     visaNominaExportExcel(input: $input) {
       contentBase64

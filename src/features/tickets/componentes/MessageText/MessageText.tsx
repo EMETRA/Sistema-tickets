@@ -1,14 +1,14 @@
 import React from "react";
 
 import { Avatar } from "@/components/atoms/Avatar";
-import { Text } from "@/components/atoms/Text";
-import { File } from "@/components/atoms/File";
+import { Texto } from "@/components/atoms/Text";
+import { Archivo } from "@/components/atoms/File";
 
 import classNames from "classnames";
 import styles from "./MessageText.module.scss";
-import { MessageTextProps } from "./types";
+import { PropsTextoMensaje } from "./types";
 
-const MessageText: React.FC<MessageTextProps> = ({
+const TextoMensaje: React.FC<PropsTextoMensaje> = ({
     userName,
     text,
     timestamp,
@@ -16,18 +16,18 @@ const MessageText: React.FC<MessageTextProps> = ({
     files,
     className,
 }) => {
-    const timestampConverter = (timestamp: string) => {
+    const fn_obtenerConvertidorMarcaTiempo = (timestamp: string) => {
         // Si la fecha es de hoy, colocar "Hoy, HH:mm"; ayera, colocar "Ayer, HH:mm"; si es de hace más de un día, colocar "DD/MM/YYYY, HH:mm"
-        const now = new Date();
-        const messageDate = new Date(timestamp);
-        const diffTime = now.getTime() - messageDate.getTime();
-        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-        if (diffDays === 0) {
-            return `Hoy, ${messageDate.getHours()}:${messageDate.getMinutes().toString().padStart(2, "0")}`;
-        } else if (diffDays === 1) {
-            return `Ayer, ${messageDate.getHours()}:${messageDate.getMinutes().toString().padStart(2, "0")}`;
+        const v_ahora = new Date();
+        const v_fechaMensaje = new Date(timestamp);
+        const v_tiempoDiferencia = v_ahora.getTime() - v_fechaMensaje.getTime();
+        const v_diasDiferencia = Math.floor(v_tiempoDiferencia / (1000 * 60 * 60 * 24));
+        if (v_diasDiferencia === 0) {
+            return `Hoy, ${v_fechaMensaje.getHours()}:${v_fechaMensaje.getMinutes().toString().padStart(2, "0")}`;
+        } else if (v_diasDiferencia === 1) {
+            return `Ayer, ${v_fechaMensaje.getHours()}:${v_fechaMensaje.getMinutes().toString().padStart(2, "0")}`;
         } else {
-            return `${messageDate.getDate().toString().padStart(2, "0")}/${(messageDate.getMonth() + 1).toString().padStart(2, "0")}/${messageDate.getFullYear()}, ${messageDate.getHours()}:${messageDate.getMinutes().toString().padStart(2, "0")}`;
+            return `${v_fechaMensaje.getDate().toString().padStart(2, "0")}/${(v_fechaMensaje.getMonth() + 1).toString().padStart(2, "0")}/${v_fechaMensaje.getFullYear()}, ${v_fechaMensaje.getHours()}:${v_fechaMensaje.getMinutes().toString().padStart(2, "0")}`;
         }
     };
 
@@ -38,16 +38,16 @@ const MessageText: React.FC<MessageTextProps> = ({
             </div>
             <div className={styles.content}>
                 <div className={styles.header}>
-                    <Text variant="body">{userName}</Text>
-                    <Text variant="caption" className={styles.Timestamp}>
-                        {timestampConverter(timestamp)}
-                    </Text>
+                    <Texto variant="body">{userName}</Texto>
+                    <Texto variant="caption" className={styles.Timestamp}>
+                        {fn_obtenerConvertidorMarcaTiempo(timestamp)}
+                    </Texto>
                 </div>
                 <p className={styles.text}>{text}</p>
                 {files && (
                     <div className={styles.filesContainer}>
                         {files.map((file, index) => (
-                            <File key={index} {...file} onClick={file.onClick} />
+                            <Archivo key={index} {...file} onClick={file.onClick} />
                         ))}
                     </div>
                 )}
@@ -56,4 +56,4 @@ const MessageText: React.FC<MessageTextProps> = ({
     );
 };
 
-export default MessageText;
+export default TextoMensaje;

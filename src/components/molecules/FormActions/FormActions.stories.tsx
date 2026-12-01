@@ -1,46 +1,46 @@
 import { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { FormActions } from ".";
-import { Button } from "../../atoms/Button";
+import { AccionesFormulario } from ".";
+import { Boton } from "../../atoms/Button";
 
-const meta = {
+const META = {
     title: "Molecules/FormActions",
-    component: FormActions,
+    component: AccionesFormulario,
     tags: ["autodocs"],
-} satisfies Meta<typeof FormActions>;
+} satisfies Meta<typeof AccionesFormulario>;
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const Default: Story = {
+export const Predeterminado: Historia = {
     args: {
         children: (
             <>
-                <Button variant="text">Cancel</Button>
-                <Button color="success">Save</Button>
+                <Boton variant="text">Cancel</Boton>
+                <Boton color="success">Save</Boton>
             </>
         ),
     },
 };
 
-export const Left: Story = {
+export const Izquierdo: Historia = {
     args: {
         align: "left",
         children: (
             <>
-                <Button variant="text">Cancel</Button>
-                <Button color="success">Save</Button>
+                <Boton variant="text">Cancel</Boton>
+                <Boton color="success">Save</Boton>
             </>
         ),
     },
 };
 
-export const Center: Story = {
+export const Centro: Historia = {
     args: {
         align: "center",
         children: (
             <>
-                <Button variant="text">Cancel</Button>
-                <Button color="success">Save</Button>
+                <Boton variant="text">Cancel</Boton>
+                <Boton color="success">Save</Boton>
             </>
         ),
     },

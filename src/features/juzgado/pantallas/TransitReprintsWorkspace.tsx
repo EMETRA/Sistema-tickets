@@ -1,108 +1,114 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Button } from "@/components/atoms/Button";
-import { platformFetch, PlatformError } from "@/compartido/plataforma/client";
+import { Boton } from "@/components/atoms/Button";
+import { fn_consultarPlataforma, ErrorPlataforma } from "@/compartido/plataforma/client";
 import {
-    transitSlipPath,
-    transitSlipNumber,
-    validTransitSlip,
-    type TransitSlip,
+    fn_obtenerRutaBoletaTransito,
+    fn_obtenerNumeroBoletaTransito,
+    fn_esBoletaTransitoValida,
+    type BoletaTransito,
 } from "@/features/juzgado/servicios/transit-reprints";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 import local from "./TransitReprintsWorkspace.module.scss";
-const money = (value: number | null) =>
+const fn_obtenerDinero = (value: number | null) =>
     value == null
         ? "No disponible"
         : new Intl.NumberFormat("es-GT", {
               style: "currency",
               currency: "GTQ",
           }).format(value);
-const failureText = (error: unknown) =>
+const fn_obtenerTextoFallo = (error: unknown) =>
     (error instanceof Error ? error.message : "No fue posible consultar la boleta.") +
-    (error instanceof PlatformError && error.reference ? " Referencia: " + error.reference : "");
-export function TransitReprintsWorkspace() {
-    const [numero, setNumero] = useState(""),
-        [slip, setSlip] = useState<TransitSlip | null>(null);
-    const [busy, setBusy] = useState(false),
-        [pdfBusy, setPdfBusy] = useState(false),
-        [error, setError] = useState(""),
-        [pdfError, setPdfError] = useState("");
-    const [pdf, setPdf] = useState("");
-    const current = useRef<AbortController | null>(null),
-        documentRequest = useRef<AbortController | null>(null),
-        objectUrl = useRef("");
-    function clearPdf() {
-        if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
-        objectUrl.current = "";
-        setPdf("");
-        setPdfError("");
+    (error instanceof ErrorPlataforma && error.reference ? " Referencia: " + error.reference : "");
+export function EspacioReimpresionesTransito() {
+    const [v_numero, fn_asignarNumero] = useState(""),
+        [v_boleta, fn_asignarBoleta] = useState<BoletaTransito | null>(null);
+    const [v_estaOcupado, fn_asignarEstaOcupado] = useState(false),
+        [v_estaPdfOcupado, fn_asignarEstaPdfOcupado] = useState(false),
+        [v_error, fn_asignarError] = useState(""),
+        [v_errorPdf, fn_asignarErrorPdf] = useState("");
+    const [v_pdf, fn_asignarPdf] = useState("");
+    const v_actual = useRef<AbortController | null>(null),
+        v_solicitudDocumento = useRef<AbortController | null>(null),
+        v_urlObjeto = useRef("");
+    function fn_limpiarPdf() {
+        if (v_urlObjeto.current) URL.revokeObjectURL(v_urlObjeto.current);
+        v_urlObjeto.current = "";
+        fn_asignarPdf("");
+        fn_asignarErrorPdf("");
     }
     useEffect(
         () => () => {
-            current.current?.abort();
-            documentRequest.current?.abort();
-            if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
+            v_actual.current?.abort();
+            v_solicitudDocumento.current?.abort();
+            if (v_urlObjeto.current) URL.revokeObjectURL(v_urlObjeto.current);
         },
         [],
     );
-    async function consult(event?: FormEvent) {
+    async function fn_consultar(event?: FormEvent) {
         event?.preventDefault();
-        if (busy || pdfBusy) return;
-        let path: string;
+        if (v_estaOcupado || v_estaPdfOcupado) return;
+        let v_ruta: string;
         try {
-            path = transitSlipPath(numero);
+            v_ruta = fn_obtenerRutaBoletaTransito(v_numero);
         } catch (error) {
-            setError(failureText(error));
+            fn_asignarError(fn_obtenerTextoFallo(error));
             return;
         }
-        current.current?.abort();
-        documentRequest.current?.abort();
-        const controller = new AbortController();
-        current.current = controller;
-        setBusy(true);
-        setError("");
-        setSlip(null);
-        clearPdf();
+        v_actual.current?.abort();
+        v_solicitudDocumento.current?.abort();
+        const v_controlador = new AbortController();
+        v_actual.current = v_controlador;
+        fn_asignarEstaOcupado(true);
+        fn_asignarError("");
+        fn_asignarBoleta(null);
+        fn_limpiarPdf();
         try {
-            const data = await platformFetch<TransitSlip>(path, {
-                signal: AbortSignal.any([controller.signal, AbortSignal.timeout(40000)]),
+            const v_datos = await fn_consultarPlataforma<BoletaTransito>(v_ruta, {
+                signal: AbortSignal.any([v_controlador.signal, AbortSignal.timeout(40000)]),
             });
-            if (controller.signal.aborted) return;
-            if (!validTransitSlip(data) || data.numero !== transitSlipNumber(numero))
+            if (v_controlador.signal.aborted) return;
+            if (
+                !fn_esBoletaTransitoValida(v_datos) ||
+                v_datos.numero !== fn_obtenerNumeroBoletaTransito(v_numero)
+            )
                 throw Error("El servicio devolvió una boleta diferente o incompleta.");
-            setSlip(data);
+            fn_asignarBoleta(v_datos);
         } catch (error) {
-            if (!controller.signal.aborted) setError(failureText(error));
+            if (!v_controlador.signal.aborted) fn_asignarError(fn_obtenerTextoFallo(error));
         } finally {
-            if (current.current === controller) setBusy(false);
+            if (v_actual.current === v_controlador) fn_asignarEstaOcupado(false);
         }
     }
-    async function preview() {
-        if (!slip || busy || pdfBusy) return;
-        documentRequest.current?.abort();
-        const controller = new AbortController();
-        documentRequest.current = controller;
-        setPdfBusy(true);
-        setPdfError("");
+    async function fn_obtenerVistaPrevia() {
+        if (!v_boleta || v_estaOcupado || v_estaPdfOcupado) return;
+        v_solicitudDocumento.current?.abort();
+        const v_controlador = new AbortController();
+        v_solicitudDocumento.current = v_controlador;
+        fn_asignarEstaPdfOcupado(true);
+        fn_asignarErrorPdf("");
         try {
-            const blob = await platformFetch<Blob>(transitSlipPath(slip.numero, true), {
-                signal: AbortSignal.any([controller.signal, AbortSignal.timeout(40000)]),
-            });
-            if (controller.signal.aborted) return;
+            const v_blob = await fn_consultarPlataforma<Blob>(
+                fn_obtenerRutaBoletaTransito(v_boleta.numero, true),
+                {
+                    signal: AbortSignal.any([v_controlador.signal, AbortSignal.timeout(40000)]),
+                },
+            );
+            if (v_controlador.signal.aborted) return;
             if (
-                !(blob instanceof Blob) ||
-                !/^application\/pdf(?:;|$)/i.test(blob.type) ||
-                (await blob.slice(0, 5).text()) !== "%PDF-"
+                !(v_blob instanceof Blob) ||
+                !/^application\/pdf(?:;|$)/i.test(v_blob.type) ||
+                (await v_blob.slice(0, 5).text()) !== "%PDF-"
             )
                 throw Error("El servicio no devolvió un PDF válido.");
-            if (controller.signal.aborted) return;
-            clearPdf();
-            objectUrl.current = URL.createObjectURL(blob);
-            setPdf(objectUrl.current);
+            if (v_controlador.signal.aborted) return;
+            fn_limpiarPdf();
+            v_urlObjeto.current = URL.createObjectURL(v_blob);
+            fn_asignarPdf(v_urlObjeto.current);
         } catch (error) {
-            if (!controller.signal.aborted) setPdfError(failureText(error));
+            if (!v_controlador.signal.aborted) fn_asignarErrorPdf(fn_obtenerTextoFallo(error));
         } finally {
-            if (documentRequest.current === controller) setPdfBusy(false);
+            if (v_solicitudDocumento.current === v_controlador) fn_asignarEstaPdfOcupado(false);
         }
     }
     return (
@@ -113,23 +119,23 @@ export function TransitReprintsWorkspace() {
                     Consulta una boleta existente de la serie N para revisar sus datos y obtener su
                     reimpresión.
                 </p>
-                <form className={local.search} onSubmit={consult}>
+                <form className={local.search} onSubmit={fn_consultar}>
                     <div className={styles.field}>
                         <label htmlFor="reimpresion-numero">Número de boleta</label>
                         <input
                             id="reimpresion-numero"
                             className={styles.control}
-                            value={numero}
+                            value={v_numero}
                             onChange={(event) => {
-                                setNumero(event.target.value);
-                                setSlip(null);
-                                setError("");
-                                clearPdf();
+                                fn_asignarNumero(event.target.value);
+                                fn_asignarBoleta(null);
+                                fn_asignarError("");
+                                fn_limpiarPdf();
                             }}
                             placeholder="N-1234567"
                             autoComplete="off"
                             maxLength={20}
-                            disabled={busy || pdfBusy}
+                            disabled={v_estaOcupado || v_estaPdfOcupado}
                             aria-describedby="reimpresion-ayuda"
                             required
                         />
@@ -137,81 +143,86 @@ export function TransitReprintsWorkspace() {
                             Puedes escribir el número o pegar el código completo N-1234567.
                         </span>
                     </div>
-                    <Button type="submit" state={busy ? "loading" : pdfBusy ? "disabled" : "default"}>
+                    <Boton
+                        type="submit"
+                        state={v_estaOcupado ? "loading" : v_estaPdfOcupado ? "disabled" : "default"}
+                    >
                         Consultar boleta
-                    </Button>
+                    </Boton>
                 </form>
-                {error && (
+                {v_error && (
                     <div role="alert" className={styles.error}>
-                        {error}
+                        {v_error}
                         <div>
-                            <Button
+                            <Boton
                                 variant="outlined"
-                                onClick={() => void consult()}
-                                state={busy ? "disabled" : "default"}
+                                onClick={() => void fn_consultar()}
+                                state={v_estaOcupado ? "disabled" : "default"}
                             >
                                 Reintentar consulta
-                            </Button>
+                            </Boton>
                         </div>
                     </div>
                 )}
             </section>
-            {slip && (
+            {v_boleta && (
                 <section className={styles.card} aria-labelledby="reimpresion-datos">
                     <div className={styles.toolbar}>
                         <div>
                             <p className={styles.muted}>SERIE N · CIUDAD DE GUATEMALA</p>
-                            <h2 id="reimpresion-datos">Boleta N-{slip.numero}</h2>
+                            <h2 id="reimpresion-datos">Boleta N-{v_boleta.numero}</h2>
                             <p className={local.plate}>
-                                {slip.tipoPlaca} - {slip.placa || "Placa no registrada"}
+                                {v_boleta.tipoPlaca} - {v_boleta.placa || "Placa no registrada"}
                             </p>
                         </div>
-                        <Button
-                            onClick={() => void preview()}
-                            state={pdfBusy ? "loading" : busy ? "disabled" : "default"}
+                        <Boton
+                            onClick={() => void fn_obtenerVistaPrevia()}
+                            state={v_estaPdfOcupado ? "loading" : v_estaOcupado ? "disabled" : "default"}
                         >
-                            {pdf ? "Actualizar PDF" : "Ver PDF para reimpresión"}
-                        </Button>
+                            {v_pdf ? "Actualizar PDF" : "Ver PDF para reimpresión"}
+                        </Boton>
                     </div>
                     <div className={local.details}>
                         <dl>
                             <dt>Fecha de imposición</dt>
-                            <dd>{slip.fecha}</dd>
+                            <dd>{v_boleta.fecha}</dd>
                             <dt>Vehículo</dt>
                             <dd>
-                                {[slip.marca, slip.color, slip.modelo].filter(Boolean).join(" · ") ||
-                                    "No registrado"}
+                                {[v_boleta.marca, v_boleta.color, v_boleta.modelo]
+                                    .filter(Boolean)
+                                    .join(" · ") || "No registrado"}
                             </dd>
                             <dt>Lugar</dt>
-                            <dd>{slip.lugar || "No registrado"}</dd>
+                            <dd>{v_boleta.lugar || "No registrado"}</dd>
                         </dl>
                         <dl>
                             <dt>Conductor / infractor</dt>
                             <dd>
-                                {[slip.nombres, slip.apellidos].filter(Boolean).join(" ") || "No registrado"}
+                                {[v_boleta.nombres, v_boleta.apellidos].filter(Boolean).join(" ") ||
+                                    "No registrado"}
                             </dd>
                             <dt>Licencia</dt>
                             <dd>
-                                {[slip.tipoLicencia, slip.licencia].filter(Boolean).join("-") ||
+                                {[v_boleta.tipoLicencia, v_boleta.licencia].filter(Boolean).join("-") ||
                                     "No registrada"}
                             </dd>
                             <dt>Agente</dt>
                             <dd>
-                                {slip.agente || "Nombre no disponible"} · Chapa{" "}
-                                {slip.chapa || "no registrada"}
+                                {v_boleta.agente || "Nombre no disponible"} · Chapa{" "}
+                                {v_boleta.chapa || "no registrada"}
                             </dd>
                         </dl>
                         <dl>
                             <dt>Importe de la infracción</dt>
-                            <dd>{money(slip.montoOriginal)}</dd>
+                            <dd>{fn_obtenerDinero(v_boleta.montoOriginal)}</dd>
                             <dt>Saldo de referencia</dt>
-                            <dd>{money(slip.saldoActual)}</dd>
+                            <dd>{fn_obtenerDinero(v_boleta.saldoActual)}</dd>
                         </dl>
                     </div>
-                    {slip.observaciones && (
+                    {v_boleta.observaciones && (
                         <p>
                             <strong>Observaciones: </strong>
-                            {slip.observaciones}
+                            {v_boleta.observaciones}
                         </p>
                     )}
                     <div className={styles.tableRegion}>
@@ -225,59 +236,59 @@ export function TransitReprintsWorkspace() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {slip.reglas.map((rule, index) => (
+                                {v_boleta.reglas.map((rule, index) => (
                                     <tr key={rule.regla + "-" + index}>
                                         <td>
                                             {rule.articulo || rule.regla}
                                             {rule.numeral ? " - " + rule.numeral : ""}
                                         </td>
                                         <td>{rule.descripcion || "Sin descripción registrada"}</td>
-                                        <td>{money(rule.monto)}</td>
+                                        <td>{fn_obtenerDinero(rule.monto)}</td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
                     </div>
-                    {pdfError && (
+                    {v_errorPdf && (
                         <div className={styles.error} role="alert">
-                            {pdfError}
+                            {v_errorPdf}
                             <div>
-                                <Button
-                                    onClick={() => void preview()}
-                                    state={pdfBusy ? "loading" : "default"}
+                                <Boton
+                                    onClick={() => void fn_obtenerVistaPrevia()}
+                                    state={v_estaPdfOcupado ? "loading" : "default"}
                                     variant="outlined"
                                 >
                                     Reintentar PDF
-                                </Button>
+                                </Boton>
                             </div>
                         </div>
                     )}
                 </section>
             )}
-            {pdf && slip && (
+            {v_pdf && v_boleta && (
                 <section className={styles.card} aria-labelledby="reimpresion-preview">
                     <div className={styles.toolbar}>
                         <h2 id="reimpresion-preview">Vista previa de la reimpresión</h2>
                         <div className={styles.actions}>
-                            <a href={pdf} target="_blank" rel="noopener noreferrer" className={local.link}>
+                            <a href={v_pdf} target="_blank" rel="noopener noreferrer" className={local.link}>
                                 Abrir PDF para imprimir
                             </a>
                             <a
-                                href={pdf}
-                                download={"boleta-N-" + slip.numero + ".pdf"}
+                                href={v_pdf}
+                                download={"boleta-N-" + v_boleta.numero + ".pdf"}
                                 className={local.link}
                             >
                                 Descargar PDF
                             </a>
-                            <Button variant="outlined" onClick={clearPdf}>
+                            <Boton variant="outlined" onClick={fn_limpiarPdf}>
                                 Cerrar vista previa
-                            </Button>
+                            </Boton>
                         </div>
                     </div>
                     <iframe
                         className={local.preview}
-                        title={"Vista previa boleta N-" + slip.numero}
-                        src={pdf}
+                        title={"Vista previa boleta N-" + v_boleta.numero}
+                        src={v_pdf}
                     />
                 </section>
             )}

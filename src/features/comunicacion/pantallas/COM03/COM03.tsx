@@ -2,14 +2,14 @@
 
 import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useGetPermisosNoticias } from "@/features/comunicacion/hooks/useGetPermisosNoticias";
-import { Title } from "@/components/atoms/Title";
-import { NewsResultCard } from "@/features/comunicacion/componentes/NewsResultCard";
-import NewsListView from "./NewsListView/NewsListView";
-import NewsFormView from "./NewsFormView/NewsFormView";
-import { permisosParaUI } from "./utils/permisos";
+import { useObtenerPermisosNoticias } from "@/features/comunicacion/hooks/useGetPermisosNoticias";
+import { Titulo } from "@/components/atoms/Title";
+import { TarjetaResultadoNoticias } from "@/features/comunicacion/componentes/NewsResultCard";
+import VistaListaNoticias from "./NewsListView/NewsListView";
+import VistaFormularioNoticias from "./NewsFormView/NewsFormView";
+import { fn_obtenerPermisosParaUI } from "./utils/permisos";
 import styles from "./COM03.module.scss";
-import { Skeleton } from "@/components/atoms/Skeleton";
+import { Esqueleto } from "@/components/atoms/Skeleton";
 
 /**
  * Pantallas sin permiso. TODO [COM03-FLUJO]: textos y diseño propuestos (no están en el Figma).
@@ -36,66 +36,70 @@ const SIN_PERMISO = {
  * Los botones se muestran según `usuario.permisos` (README "Noticias CMS", sección 2). Ocultarlos no
  * autoriza: el backend verifica cada operación. Si los permisos no se pueden consultar, se permite reintentar la consulta.
  */
-function COM03Content() {
-    const router = useRouter();
-    const pathname = usePathname();
-    const searchParams = useSearchParams();
+function ContenidoCOM03() {
+    const v_enrutador = useRouter();
+    const v_ruta = usePathname();
+    const v_parametrosBusqueda = useSearchParams();
     const {
-        data: permisos,
-        loading: loadingPermisos,
-        error: errorPermisos,
-        refetch: refetchPermisos,
-    } = useGetPermisosNoticias();
+        data: v_permisos,
+        loading: v_estaCargandoPermisos,
+        error: v_errorPermisos,
+        refetch: fn_recargarPermisos,
+    } = useObtenerPermisosNoticias();
 
-    const vista = searchParams.get("vista");
-    const id = searchParams.get("id");
+    const v_vista = v_parametrosBusqueda.get("vista");
+    const v_id = v_parametrosBusqueda.get("id");
 
-    const goToList = () => router.push(pathname);
-    const goToCreate = () => router.push(`${pathname}?vista=crear`);
-    const goToEdit = (noticiaId: string) =>
-        router.push(`${pathname}?vista=editar&id=${encodeURIComponent(noticiaId)}`);
+    const fn_irALista = () => v_enrutador.push(v_ruta);
+    const fn_irACreacion = () => v_enrutador.push(`${v_ruta}?vista=crear`);
+    const fn_irAEdicion = (noticiaId: string) =>
+        v_enrutador.push(`${v_ruta}?vista=editar&id=${encodeURIComponent(noticiaId)}`);
 
-    const isForm = vista === "crear" || (vista === "editar" && Boolean(id));
+    const v_esFormulario = v_vista === "crear" || (v_vista === "editar" && Boolean(v_id));
 
     // Se espera a los permisos para no mostrar botones que luego desaparecen.
-    if (loadingPermisos) {
+    if (v_estaCargandoPermisos) {
         return (
             <div className={styles.content}>
-                <Skeleton variant="table" rows={5} label="Cargando noticias…" />
+                <Esqueleto variant="table" rows={5} label="Cargando noticias…" />
             </div>
         );
     }
 
-    if (errorPermisos)
+    if (v_errorPermisos)
         return (
             <div className={styles.content}>
-                <NewsResultCard
+                <TarjetaResultadoNoticias
                     status="error"
                     title="No se pudieron consultar los permisos"
                     description="Intenta consultar de nuevo para continuar."
-                    primaryAction={{ label: "Reintentar", onClick: () => void refetchPermisos() }}
+                    primaryAction={{ label: "Reintentar", onClick: () => void fn_recargarPermisos() }}
                 />
             </div>
         );
-    const { puedeLeer, puedeEditar, puedePublicar } = permisosParaUI(permisos);
+    const {
+        puedeLeer: v_puedeLeer,
+        puedeEditar: v_puedeEditar,
+        puedePublicar: v_puedePublicar,
+    } = fn_obtenerPermisosParaUI(v_permisos);
 
-    const sinPermiso = !puedeLeer
-        ? { ...SIN_PERMISO.leer, action: { label: "Ir al inicio", onClick: () => router.push("/home") } }
-        : isForm && !puedeEditar
-          ? { ...SIN_PERMISO.editar, action: { label: "Ver listado de noticias", onClick: goToList } }
+    const v_sinPermiso = !v_puedeLeer
+        ? { ...SIN_PERMISO.leer, action: { label: "Ir al inicio", onClick: () => v_enrutador.push("/home") } }
+        : v_esFormulario && !v_puedeEditar
+          ? { ...SIN_PERMISO.editar, action: { label: "Ver listado de noticias", onClick: fn_irALista } }
           : null;
 
-    if (sinPermiso) {
+    if (v_sinPermiso) {
         return (
             <div className={styles.content}>
-                <Title variant="mid" tag="h1" className={styles.heading}>
+                <Titulo variant="mid" tag="h1" className={styles.heading}>
                     Comunicación
-                </Title>
-                <NewsResultCard
+                </Titulo>
+                <TarjetaResultadoNoticias
                     status="error"
-                    title={sinPermiso.title}
-                    description={sinPermiso.description}
-                    primaryAction={sinPermiso.action}
+                    title={v_sinPermiso.title}
+                    description={v_sinPermiso.description}
+                    primaryAction={v_sinPermiso.action}
                 />
             </div>
         );
@@ -103,14 +107,18 @@ function COM03Content() {
 
     return (
         <div className={styles.content}>
-            {isForm ? (
-                <NewsFormView
-                    noticiaId={vista === "editar" ? id : null}
-                    onBack={goToList}
-                    canPublish={puedePublicar}
+            {v_esFormulario ? (
+                <VistaFormularioNoticias
+                    noticiaId={v_vista === "editar" ? v_id : null}
+                    onBack={fn_irALista}
+                    canPublish={v_puedePublicar}
                 />
             ) : (
-                <NewsListView onCreate={goToCreate} onEdit={goToEdit} canEdit={puedeEditar} />
+                <VistaListaNoticias
+                    onCreate={fn_irACreacion}
+                    onEdit={fn_irAEdicion}
+                    canEdit={v_puedeEditar}
+                />
             )}
         </div>
     );
@@ -119,7 +127,7 @@ function COM03Content() {
 export default function COM03() {
     return (
         <Suspense fallback={null}>
-            <COM03Content />
+            <ContenidoCOM03 />
         </Suspense>
     );
 }

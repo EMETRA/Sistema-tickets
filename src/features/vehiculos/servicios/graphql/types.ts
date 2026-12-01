@@ -1,4 +1,4 @@
-export interface SendEmailNotificationInput {
+export interface EntradaEnviarNotificacionCorreo {
     destinatarioEsperado?: string;
     pruebaEsperada?: boolean;
     areaDestino: string;
@@ -10,7 +10,7 @@ export interface SendEmailNotificationInput {
     referencia: string;
 }
 
-export interface SendEmailNotificationResult {
+export interface ResultadoEnviarNotificacionCorreo {
     correoDestino: string;
     success: boolean;
     message: string;
@@ -23,17 +23,17 @@ export interface SendEmailNotificationResult {
     idempotent: boolean;
 }
 
-export interface SendEmailNotificationResponse extends Record<string, unknown> {
-    enviarNotificacionCorreo: SendEmailNotificationResult;
+export interface RespuestaEnviarNotificacionCorreo extends Record<string, unknown> {
+    enviarNotificacionCorreo: ResultadoEnviarNotificacionCorreo;
 }
 
-export interface ExecuteLprRemissionInput {
+export interface EntradaEjecutarRemisionLpr {
     origen: string;
     usuario?: string;
     correlativo?: string;
 }
 
-export interface ExecuteLprRemissionResult {
+export interface ResultadoEjecutarRemisionLpr {
     origen: string;
     totalProcesados: number;
     totalActualizados: number;
@@ -44,15 +44,15 @@ export interface ExecuteLprRemissionResult {
     idempotente: boolean;
 }
 
-export interface ExecuteLprRemissionResponse extends Record<string, unknown> {
-    ejecutarGrabacionRemisionLpr: ExecuteLprRemissionResult;
+export interface RespuestaEjecutarRemisionLpr extends Record<string, unknown> {
+    ejecutarGrabacionRemisionLpr: ResultadoEjecutarRemisionLpr;
 }
 
 // Consulta Vehículos SAT (consultaVeh, ambiente municipalidades)
 export type TipoUsoVehiculo =
     "P0" | "A0" | "C0" | "O0" | "M0" | "U0" | "MI" | "CC" | "CD" | "TC" | "TE" | "00" | "TRC";
 
-export interface ConsultaVehiculoMuniInput {
+export interface EntradaConsultaVehiculoMuni {
     uso: TipoUsoVehiculo;
     placa: string;
 }
@@ -68,6 +68,6 @@ export interface VehiculoMuni {
     telefono?: string;
 }
 
-export interface ConsultaVehiculoMuniResponse extends Record<string, unknown> {
+export interface RespuestaConsultaVehiculoMuni extends Record<string, unknown> {
     consultaVehiculoMuni: VehiculoMuni;
 }

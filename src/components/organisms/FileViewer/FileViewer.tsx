@@ -1,15 +1,23 @@
 "use client";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { platformKey, usePlatformQuery } from "@/compartido/plataforma/query";
-import { Button } from "@/components/atoms/Button";
-import { platformFetch, PlatformError } from "@/compartido/plataforma/client";
+import { fn_obtenerClavePlataforma, useConsultaPlataforma } from "@/compartido/plataforma/query";
+import { Boton } from "@/components/atoms/Button";
+import { fn_consultarPlataforma, ErrorPlataforma } from "@/compartido/plataforma/client";
 import styles from "./FileViewer.module.scss";
-import { OfficePreview, type OfficeDocument } from "./OfficePreview";
-import { Skeleton } from "@/components/atoms/Skeleton";
-export type ViewedFile = { id: string; name: string };
-type Preview = { url: string; mime: string; text?: string };
-function FilePreview({ preview, name, onError }: { preview: Preview; name: string; onError: () => void }) {
+import { VistaPreviaOficina, type DocumentoOficina } from "./OfficePreview";
+import { Esqueleto } from "@/components/atoms/Skeleton";
+export type ArchivoVisto = { id: string; name: string };
+type VistaPrevia = { url: string; mime: string; text?: string };
+function VistaPreviaArchivo({
+    preview,
+    name,
+    onError,
+}: {
+    preview: VistaPrevia;
+    name: string;
+    onError: () => void;
+}) {
     if (["image/png", "image/jpeg", "image/gif", "image/webp"].includes(preview.mime)) {
         // eslint-disable-next-line @next/next/no-img-element
         return <img src={preview.url} alt={name} onError={onError} />;
@@ -23,154 +31,158 @@ function FilePreview({ preview, name, onError }: { preview: Preview; name: strin
         </div>
     );
 }
-export function FileViewer({
+export function VisorArchivo({
     ticketId,
     file,
     onClose,
 }: {
     ticketId: string;
-    file: ViewedFile;
+    file: ArchivoVisto;
     onClose: () => void;
 }) {
-    const dialog = useRef<HTMLDialogElement>(null),
-        titleId = useId();
-    const [mediaError, setMediaError] = useState("");
-    const officeFile = /\.(docx?|xlsx?)$/i.test(file.name);
+    const v_dialogo = useRef<HTMLDialogElement>(null),
+        v_idTitulo = useId();
+    const [v_errorMedios, fn_asignarErrorMedios] = useState("");
+    const v_esArchivoOficina = /\.(docx?|xlsx?)$/i.test(file.name);
     useEffect(() => {
-        const node = dialog.current;
-        node?.showModal();
+        const v_nodo = v_dialogo.current;
+        v_nodo?.showModal();
         return () => {
-            if (node?.open) node.close();
+            if (v_nodo?.open) v_nodo.close();
         };
     }, []);
-    const filePath = `/tickets/${encodeURIComponent(ticketId)}/files/${encodeURIComponent(file.id)}`;
+    const v_rutaArchivo = `/tickets/${encodeURIComponent(ticketId)}/files/${encodeURIComponent(file.id)}`;
     // Archivo original: en caché solo mientras el visor está abierto (gcTime 0); al reabrirlo se
     // consulta de nuevo, así un acceso retirado se respeta de inmediato.
-    const fileQuery = useQuery({
-        queryKey: [...platformKey(filePath), "contenido"],
+    const v_consultaArchivo = useQuery({
+        queryKey: [...fn_obtenerClavePlataforma(v_rutaArchivo), "contenido"],
         staleTime: Infinity,
         gcTime: 0,
         queryFn: async ({ signal }) => {
-            const blob = await platformFetch<Blob>(filePath, { signal });
-            const mime = blob.type.split(";")[0];
-            const text =
-                mime === "text/plain"
-                    ? (await blob.slice(0, 1024 * 1024).text()) +
-                      (blob.size > 1024 * 1024
+            const v_blob = await fn_consultarPlataforma<Blob>(v_rutaArchivo, { signal });
+            const v_mime = v_blob.type.split(";")[0];
+            const v_texto =
+                v_mime === "text/plain"
+                    ? (await v_blob.slice(0, 1024 * 1024).text()) +
+                      (v_blob.size > 1024 * 1024
                           ? "\n… Vista previa limitada a 1 MB. Descarga el archivo para verlo completo."
                           : "")
                     : undefined;
-            return { blob, mime, text };
+            return { blob: v_blob, mime: v_mime, text: v_texto };
         },
     });
-    const url = useMemo(
-        () => (fileQuery.data ? URL.createObjectURL(fileQuery.data.blob) : undefined),
-        [fileQuery.data],
+    const v_url = useMemo(
+        () => (v_consultaArchivo.data ? URL.createObjectURL(v_consultaArchivo.data.blob) : undefined),
+        [v_consultaArchivo.data],
     );
-    useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
-    const preview: Preview | null =
-        fileQuery.data && url ? { url, mime: fileQuery.data.mime, text: fileQuery.data.text } : null;
+    useEffect(() => () => void (v_url && URL.revokeObjectURL(v_url)), [v_url]);
+    const v_vistaPrevia: VistaPrevia | null =
+        v_consultaArchivo.data && v_url
+            ? { url: v_url, mime: v_consultaArchivo.data.mime, text: v_consultaArchivo.data.text }
+            : null;
     // Word y Excel: vista previa convertida en el servidor, después de tener el original.
-    const officeQuery = usePlatformQuery<OfficeDocument>(
-        officeFile && fileQuery.data ? filePath + "/preview" : null,
+    const v_consultaOficina = useConsultaPlataforma<DocumentoOficina>(
+        v_esArchivoOficina && v_consultaArchivo.data ? v_rutaArchivo + "/preview" : null,
         { staleTime: Infinity, gcTime: 0 },
     );
-    const office = officeQuery.data ?? null;
-    const failure = fileQuery.error;
-    const error =
-        mediaError ||
-        (failure
-            ? failure instanceof PlatformError && failure.status === 404
+    const v_oficina = v_consultaOficina.data ?? null;
+    const v_fallo = v_consultaArchivo.error;
+    const v_error =
+        v_errorMedios ||
+        (v_fallo
+            ? v_fallo instanceof ErrorPlataforma && v_fallo.status === 404
                 ? "El archivo no está disponible. Solicita que lo revisen y reintenta."
-                : failure instanceof PlatformError && failure.status === 403
+                : v_fallo instanceof ErrorPlataforma && v_fallo.status === 403
                   ? "No tienes acceso a este archivo del ticket."
                   : "No se pudo abrir el archivo. Revisa tu acceso al ticket o reintenta."
             : "");
-    const officeError = officeQuery.error
-        ? officeQuery.error instanceof PlatformError
-            ? officeQuery.error.message
+    const v_errorOficina = v_consultaOficina.error
+        ? v_consultaOficina.error instanceof ErrorPlataforma
+            ? v_consultaOficina.error.message
             : "No se pudo preparar la vista previa. Puedes descargar el original o reintentar."
         : "";
-    const reference = [failure, officeQuery.error].find((e) => e instanceof PlatformError)?.reference;
-    const loading = fileQuery.isFetching;
-    const officeLoading = officeQuery.isFetching;
-    function retry() {
-        setMediaError("");
-        void fileQuery.refetch();
-        if (officeFile) void officeQuery.refetch();
+    const v_referencia = [v_fallo, v_consultaOficina.error].find(
+        (e) => e instanceof ErrorPlataforma,
+    )?.reference;
+    const v_estaCargando = v_consultaArchivo.isFetching;
+    const v_estaCargandoOficina = v_consultaOficina.isFetching;
+    function fn_reintentar() {
+        fn_asignarErrorMedios("");
+        void v_consultaArchivo.refetch();
+        if (v_esArchivoOficina) void v_consultaOficina.refetch();
     }
-    function close() {
-        dialog.current?.close();
+    function fn_cerrar() {
+        v_dialogo.current?.close();
         onClose();
     }
     return (
         <dialog
-            ref={dialog}
+            ref={v_dialogo}
             className={styles.dialog}
-            aria-labelledby={titleId}
+            aria-labelledby={v_idTitulo}
             onCancel={(event) => {
                 event.preventDefault();
                 event.stopPropagation();
-                close();
+                fn_cerrar();
             }}
         >
             <header className={styles.header}>
                 <div>
                     <p>Archivo del ticket</p>
-                    <h2 id={titleId}>{file.name}</h2>
+                    <h2 id={v_idTitulo}>{file.name}</h2>
                 </div>
                 <div className={styles.actions}>
-                    {preview && (
-                        <a href={preview.url} download={file.name} className={styles.download}>
+                    {v_vistaPrevia && (
+                        <a href={v_vistaPrevia.url} download={file.name} className={styles.download}>
                             Descargar archivo
                         </a>
                     )}
-                    <Button variant="outlined" onClick={close} aria-label="Cerrar visor de archivos">
+                    <Boton variant="outlined" onClick={fn_cerrar} aria-label="Cerrar visor de archivos">
                         Cerrar
-                    </Button>
+                    </Boton>
                 </div>
             </header>
             <section
                 className={styles.content}
                 aria-label="Vista previa del archivo"
-                aria-busy={loading || officeLoading}
+                aria-busy={v_estaCargando || v_estaCargandoOficina}
             >
-                {loading && <Skeleton variant="block" label="Cargando archivo…" />}
-                {!loading && error && (
+                {v_estaCargando && <Esqueleto variant="block" label="Cargando archivo…" />}
+                {!v_estaCargando && v_error && (
                     <div role="alert">
-                        <p>{error}</p>
-                        {reference && <p>Referencia: {reference}</p>}
-                        <Button variant="outlined" onClick={retry}>
+                        <p>{v_error}</p>
+                        {v_referencia && <p>Referencia: {v_referencia}</p>}
+                        <Boton variant="outlined" onClick={fn_reintentar}>
                             Reintentar archivo
-                        </Button>
+                        </Boton>
                     </div>
                 )}
-                {!loading && !error && officeLoading && (
-                    <Skeleton variant="block" label="Preparando vista previa…" />
+                {!v_estaCargando && !v_error && v_estaCargandoOficina && (
+                    <Esqueleto variant="block" label="Preparando vista previa…" />
                 )}
-                {!loading && !error && officeError && (
+                {!v_estaCargando && !v_error && v_errorOficina && (
                     <div role="alert">
-                        <p>{officeError}</p>
-                        {reference && <p>Referencia: {reference}</p>}
+                        <p>{v_errorOficina}</p>
+                        {v_referencia && <p>Referencia: {v_referencia}</p>}
                         <p>El original está disponible en «Descargar archivo».</p>
-                        <Button variant="outlined" onClick={retry}>
+                        <Boton variant="outlined" onClick={fn_reintentar}>
                             Reintentar vista previa
-                        </Button>
+                        </Boton>
                     </div>
                 )}
-                {!loading && !error && office && (
-                    <OfficePreview
-                        key={file.id + ":" + officeQuery.dataUpdatedAt}
-                        document={office}
+                {!v_estaCargando && !v_error && v_oficina && (
+                    <VistaPreviaOficina
+                        key={file.id + ":" + v_consultaOficina.dataUpdatedAt}
+                        document={v_oficina}
                         name={file.name}
                     />
                 )}
-                {!loading && !error && !officeFile && preview && (
-                    <FilePreview
-                        preview={preview}
+                {!v_estaCargando && !v_error && !v_esArchivoOficina && v_vistaPrevia && (
+                    <VistaPreviaArchivo
+                        preview={v_vistaPrevia}
                         name={file.name}
                         onError={() =>
-                            setMediaError("No se pudo mostrar la imagen. Reintenta abrir el archivo.")
+                            fn_asignarErrorMedios("No se pudo mostrar la imagen. Reintenta abrir el archivo.")
                         }
                     />
                 )}

@@ -1,2 +1,2 @@
-export { NetworkOverview } from "./NetworkOverview";
-export { DeviceInspector } from "./DeviceInspector";
+export { ResumenRed } from "./NetworkOverview";
+export { InspectorDispositivo } from "./DeviceInspector";

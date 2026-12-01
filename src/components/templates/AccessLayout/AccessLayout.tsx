@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Icon } from "../../atoms/Icon";
+import { Icono } from "../../atoms/Icon";
 import styles from "./AccessLayout.module.scss";
 
-export function AccessLayout({ children }: { children: React.ReactNode }) {
+export function PlantillaAcceso({ children }: { children: React.ReactNode }) {
     return (
         <main className={styles.layout}>
             <section className={styles.introduction} aria-label="Sistema Tickets EMETRA">
@@ -24,7 +24,7 @@ export function AccessLayout({ children }: { children: React.ReactNode }) {
                             ["calendar-regular", "Actividades"],
                         ].map(([icon, label]) => (
                             <li key={label}>
-                                <Icon name={icon} color="var(--tickets-primary)" size={20} />
+                                <Icono name={icon} color="var(--tickets-primary)" size={20} />
                                 <span>{label}</span>
                             </li>
                         ))}

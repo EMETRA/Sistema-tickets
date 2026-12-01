@@ -1,17 +1,17 @@
 import { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { SearchField } from ".";
+import { CampoBusqueda } from ".";
 import { useState } from "react";
 
-const meta = {
+const META = {
     title: "Molecules/SearchField",
-    component: SearchField,
+    component: CampoBusqueda,
     tags: ["autodocs"],
-} satisfies Meta<typeof SearchField>;
+} satisfies Meta<typeof CampoBusqueda>;
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const Default: Story = {
+export const Predeterminado: Historia = {
     args: {
         value: "",
         placeholder: "Buscar...",
@@ -19,13 +19,13 @@ export const Default: Story = {
         onSearch: () => {},
     },
     render: () => {
-        const [value, setValue] = useState("");
+        const [v_valor, fn_asignarValor] = useState("");
 
         return (
-            <SearchField
-                value={value}
-                onChange={setValue}
-                onSearch={() => alert(value)}
+            <CampoBusqueda
+                value={v_valor}
+                onChange={fn_asignarValor}
+                onSearch={() => alert(v_valor)}
                 placeholder="Buscar..."
             />
         );

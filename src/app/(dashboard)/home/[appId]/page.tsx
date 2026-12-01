@@ -1,23 +1,23 @@
 import { redirect, notFound } from "next/navigation";
-import { getMainApp, getFirstSectionId } from "@/compartido/configuracion/apps-catalog";
-import { requireAppCatalog } from "@/compartido/configuracion/require-app-catalog";
+import { fn_obtenerAppPrincipal, fn_obtenerIdPrimeraSeccion } from "@/compartido/configuracion/apps-catalog";
+import { fn_exigirCatalogoApp } from "@/compartido/configuracion/require-app-catalog";
 
-type PageProps = {
+type PropsPagina = {
     params: Promise<{ appId: string }>;
 };
 
 /**
  * Entrada a una app principal: redirige a la primera sección del catálogo del usuario.
  */
-export default async function MainAppPage({ params }: PageProps) {
-    const { appId } = await params;
-    const catalog = await requireAppCatalog(`/home/${appId}`);
-    const app = getMainApp(appId, catalog);
+export default async function PaginaAppPrincipal({ params }: PropsPagina) {
+    const { appId: v_idApp } = await params;
+    const v_catalogo = await fn_exigirCatalogoApp(`/home/${v_idApp}`);
+    const v_app = fn_obtenerAppPrincipal(v_idApp, v_catalogo);
 
-    if (!app) redirect("/unauthorized");
+    if (!v_app) redirect("/unauthorized");
 
-    const firstSectionId = getFirstSectionId(appId, catalog);
-    if (!firstSectionId) return notFound();
+    const v_idPrimeraSeccion = fn_obtenerIdPrimeraSeccion(v_idApp, v_catalogo);
+    if (!v_idPrimeraSeccion) return notFound();
 
-    redirect(`/home/${appId}/${firstSectionId}`);
+    redirect(`/home/${v_idApp}/${v_idPrimeraSeccion}`);
 }

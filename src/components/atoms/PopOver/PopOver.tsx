@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { PopOverProps } from "./types";
+import { PropsVentanaEmergente } from "./types";
 import styles from "./PopOver.module.scss";
 import classNames from "classnames";
 
-export const PopOver = ({
+export const VentanaEmergente = ({
     isOpen,
     onClose,
     children,
@@ -12,23 +12,23 @@ export const PopOver = ({
     withOverlay = true,
     className,
     ariaLabel = "Ventana de la aplicación",
-}: PopOverProps) => {
-    const ref = useRef<HTMLDialogElement>(null);
+}: PropsVentanaEmergente) => {
+    const v_ref = useRef<HTMLDialogElement>(null);
     useEffect(() => {
-        const node = ref.current;
-        if (!isOpen || !node) return;
-        if (!node.open) {
-            if (withOverlay) node.showModal();
-            else node.show();
+        const v_nodo = v_ref.current;
+        if (!isOpen || !v_nodo) return;
+        if (!v_nodo.open) {
+            if (withOverlay) v_nodo.showModal();
+            else v_nodo.show();
         }
         return () => {
-            if (node.open) node.close();
+            if (v_nodo.open) v_nodo.close();
         };
     }, [isOpen, withOverlay]);
     if (!isOpen) return null;
     return (
         <dialog
-            ref={ref}
+            ref={v_ref}
             aria-label={ariaLabel}
             className={classNames(styles.popoverContent, styles[position], className)}
             onCancel={(event) => {
@@ -36,13 +36,13 @@ export const PopOver = ({
                 onClose();
             }}
             onClick={(event) => {
-                if (!withOverlay || event.target !== ref.current) return;
-                const box = event.currentTarget.getBoundingClientRect();
+                if (!withOverlay || event.target !== v_ref.current) return;
+                const v_caja = event.currentTarget.getBoundingClientRect();
                 if (
-                    event.clientX < box.left ||
-                    event.clientX > box.right ||
-                    event.clientY < box.top ||
-                    event.clientY > box.bottom
+                    event.clientX < v_caja.left ||
+                    event.clientX > v_caja.right ||
+                    event.clientY < v_caja.top ||
+                    event.clientY > v_caja.bottom
                 )
                     onClose();
             }}
@@ -51,4 +51,4 @@ export const PopOver = ({
         </dialog>
     );
 };
-export default PopOver;
+export default VentanaEmergente;

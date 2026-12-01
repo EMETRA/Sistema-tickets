@@ -1,2 +1,2 @@
-export { AreaWorkspace } from "./AreaWorkspace";
-export { AppsDirectory } from "./AppsDirectory";
+export { EspacioArea } from "./AreaWorkspace";
+export { DirectorioApps } from "./AppsDirectory";

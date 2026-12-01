@@ -1,20 +1,20 @@
 "use client";
-import { usePlatformQueries } from "@/compartido/plataforma/query";
-import type { PageResult, PlatformRecord } from "@/compartido/plataforma/types";
-import { daysFromToday, latestByAsset } from "./assetDates";
+import { useConsultasPlataforma } from "@/compartido/plataforma/query";
+import type { ResultadoPagina, RegistroPlataforma } from "@/compartido/plataforma/types";
+import { fn_obtenerDiasDesdeHoy, fn_obtenerUltimoPorActivo } from "./assetDates";
 import styles from "./AssetsPanel.module.scss";
 
-type Counts = { fichas?: number; vencidos?: number; proximos?: number; movimientos?: number };
+type Conteos = { fichas?: number; vencidos?: number; proximos?: number; movimientos?: number };
 
 /** Resumen del espacio de activos: cada indicador lleva a su pestaña. */
-export function AssetsOverview({
+export function ResumenActivos({
     onSelect,
     revision = 0,
 }: {
     onSelect: (tab: string) => void;
     revision?: number;
 }) {
-    const lists = usePlatformQueries<PageResult<PlatformRecord>>(
+    const v_listas = useConsultasPlataforma<ResultadoPagina<RegistroPlataforma>>(
         [
             "/records/activos?limit=1",
             "/records/intervenciones?limit=100",
@@ -22,53 +22,53 @@ export function AssetsOverview({
         ],
         { revision },
     );
-    const [a, i, m] = lists.data;
-    const due = i
-        ? latestByAsset(i.items)
-              .map((r) => daysFromToday(r.datos.proximaRevision))
+    const [v_a, v_i, v_m] = v_listas.data;
+    const v_vencido = v_i
+        ? fn_obtenerUltimoPorActivo(v_i.items)
+              .map((r) => fn_obtenerDiasDesdeHoy(r.datos.proximaRevision))
               .filter((d): d is number => d !== null)
         : [];
-    const counts: Counts = {
-        fichas: a?.total,
-        vencidos: i ? due.filter((d) => d < 0).length : undefined,
-        proximos: i ? due.filter((d) => d >= 0 && d <= 30).length : undefined,
-        movimientos: m
-            ? m.items.filter((r) => (daysFromToday(r.datos.fecha) ?? -99) >= -30).length
+    const v_conteos: Conteos = {
+        fichas: v_a?.total,
+        vencidos: v_i ? v_vencido.filter((d) => d < 0).length : undefined,
+        proximos: v_i ? v_vencido.filter((d) => d >= 0 && d <= 30).length : undefined,
+        movimientos: v_m
+            ? v_m.items.filter((r) => (fn_obtenerDiasDesdeHoy(r.datos.fecha) ?? -99) >= -30).length
             : undefined,
     };
-    const tiles = [
+    const v_mosaicos = [
         {
             id: "fichas",
             label: "Fichas técnicas",
-            value: counts.fichas,
+            value: v_conteos.fichas,
             hint: "Bienes registrados en el panel",
             tone: "info",
         },
         {
             id: "mantenimientos",
             label: "Revisiones vencidas",
-            value: counts.vencidos,
+            value: v_conteos.vencidos,
             hint: "Pasaron su próxima revisión",
-            tone: counts.vencidos ? "danger" : "neutral",
+            tone: v_conteos.vencidos ? "danger" : "neutral",
         },
         {
             id: "mantenimientos",
             label: "Próximos 30 días",
-            value: counts.proximos,
+            value: v_conteos.proximos,
             hint: "Revisiones por programar",
             tone: "warning",
         },
         {
             id: "movimientos",
             label: "Movimientos · 30 días",
-            value: counts.movimientos,
+            value: v_conteos.movimientos,
             hint: "Traslados, salidas y bajas",
             tone: "neutral",
         },
     ];
     return (
         <div className={styles.overview} role="group" aria-label="Resumen de activos">
-            {tiles.map((t) => (
+            {v_mosaicos.map((t) => (
                 <button
                     key={t.label}
                     type="button"
@@ -84,4 +84,4 @@ export function AssetsOverview({
         </div>
     );
 }
-export default AssetsOverview;
+export default ResumenActivos;

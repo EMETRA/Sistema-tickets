@@ -1,47 +1,52 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
-import { useGetAppsCatalog } from "@/compartido/api/hooks/useGetAppsCatalog";
-import type { AppsCatalog } from "@/compartido/configuracion/apps-catalog";
+import { useObtenerCatalogoApps } from "@/compartido/api/hooks/useGetAppsCatalog";
+import type { CatalogoApps } from "@/compartido/configuracion/apps-catalog";
 
-type AppsCatalogContextValue = {
-    catalog: AppsCatalog | null;
+type ValorContextoCatalogoApps = {
+    catalog: CatalogoApps | null;
     loading: boolean;
     error: Error | null;
     refetch: () => Promise<void>;
 };
 
-const AppsCatalogContext = createContext<AppsCatalogContextValue | null>(null);
+const ContextoCatalogoApps = createContext<ValorContextoCatalogoApps | null>(null);
 
-export function AppsCatalogProvider({ children }: { children: ReactNode }) {
-    const { data, loading, error, refetch } = useGetAppsCatalog();
-    const hasFetched = useRef(false);
+export function ProveedorCatalogoApps({ children }: { children: ReactNode }) {
+    const {
+        data: v_datos,
+        loading: v_estaCargando,
+        error: v_error,
+        refetch: fn_recargar,
+    } = useObtenerCatalogoApps();
+    const v_tieneObtenido = useRef(false);
 
     useEffect(() => {
-        if (!hasFetched.current) {
-            hasFetched.current = true;
-            void refetch();
+        if (!v_tieneObtenido.current) {
+            v_tieneObtenido.current = true;
+            void fn_recargar();
         }
-    }, [refetch]);
+    }, [fn_recargar]);
 
     return (
-        <AppsCatalogContext.Provider
+        <ContextoCatalogoApps.Provider
             value={{
-                catalog: data,
-                loading,
-                error,
-                refetch,
+                catalog: v_datos,
+                loading: v_estaCargando,
+                error: v_error,
+                refetch: fn_recargar,
             }}
         >
             {children}
-        </AppsCatalogContext.Provider>
+        </ContextoCatalogoApps.Provider>
     );
 }
 
-export function useAppsCatalogContext(): AppsCatalogContextValue {
-    const ctx = useContext(AppsCatalogContext);
-    if (!ctx) {
+export function useContextoCatalogoApps(): ValorContextoCatalogoApps {
+    const v_contexto = useContext(ContextoCatalogoApps);
+    if (!v_contexto) {
         throw new Error("useAppsCatalogContext debe usarse dentro de AppsCatalogProvider");
     }
-    return ctx;
+    return v_contexto;
 }

@@ -1,36 +1,36 @@
 "use client";
 
-import { usePlatform } from "@/compartido/plataforma/context";
-import { useWorkspaceView } from "@/compartido/plataforma/presentation-context";
-import { LaunchpadHome } from "@/features/inicio/pantallas/LaunchpadHome";
-import { Skeleton } from "@/components/atoms/Skeleton";
-import { StateNotice } from "@/components/molecules/StateNotice";
+import { usePlataforma } from "@/compartido/plataforma/context";
+import { useVistaEspacio } from "@/compartido/plataforma/presentation-context";
+import { InicioLanzador } from "@/features/inicio/pantallas/LaunchpadHome";
+import { Esqueleto } from "@/components/atoms/Skeleton";
+import { AvisoEstado } from "@/components/molecules/StateNotice";
 import launchpad from "@/features/inicio/pantallas/LaunchpadHome.module.scss";
 
-export default function HomePage() {
-    const platform = usePlatform();
-    const view = useWorkspaceView();
+export default function PaginaInicio() {
+    const v_plataforma = usePlataforma();
+    const v_vista = useVistaEspacio();
 
-    if (platform.data) return <LaunchpadHome key={view.mode + platform.data.actor.id} />;
-    if (platform.loading)
+    if (v_plataforma.data) return <InicioLanzador key={v_vista.mode + v_plataforma.data.actor.id} />;
+    if (v_plataforma.loading)
         return (
             <div className={launchpad.page}>
-                <Skeleton variant="cards" rows={6} label="Cargando tu espacio de trabajo…" />
+                <Esqueleto variant="cards" rows={6} label="Cargando tu espacio de trabajo…" />
             </div>
         );
     return (
         <div className={launchpad.page}>
-            <StateNotice
-                tone={platform.disabled ? "info" : "error"}
+            <AvisoEstado
+                tone={v_plataforma.disabled ? "info" : "error"}
                 title={
-                    platform.disabled
+                    v_plataforma.disabled
                         ? "El Panel institucional no está activo en este servidor"
                         : "No se pudo cargar tu espacio de trabajo"
                 }
                 description={
-                    platform.disabled
+                    v_plataforma.disabled
                         ? "Informática debe activar TICKETS_PLATFORM_ENABLED en el Panel y en api-tickets."
-                        : platform.error
+                        : v_plataforma.error
                 }
                 helpTopic="inicio"
             />

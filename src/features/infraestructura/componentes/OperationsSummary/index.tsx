@@ -1,1 +1,1 @@
-export { OperationsSummary } from "./OperationsSummary";
+export { ResumenOperaciones } from "./OperationsSummary";

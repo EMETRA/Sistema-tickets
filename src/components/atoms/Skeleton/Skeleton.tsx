@@ -1,5 +1,5 @@
 import classNames from "classnames";
-import type { SkeletonProps } from "./types";
+import type { PropsEsqueleto } from "./types";
 import styles from "./Skeleton.module.scss";
 
 /**
@@ -8,13 +8,13 @@ import styles from "./Skeleton.module.scss";
  * Para lectores de pantalla anuncia `label` una sola vez (role="status").
  * Para acciones en curso (guardar, enviar) usa el estado `loading` del botón.
  */
-export default function Skeleton({
+export default function Esqueleto({
     variant = "lines",
     rows = 3,
     label = "Cargando…",
     className,
-}: SkeletonProps) {
-    const filas = Array.from({ length: Math.max(1, rows) });
+}: PropsEsqueleto) {
+    const v_filas = Array.from({ length: Math.max(1, rows) });
     return (
         <div
             className={classNames(styles.skeleton, className)}
@@ -24,12 +24,12 @@ export default function Skeleton({
         >
             <span className={styles.srOnly}>{label}</span>
             <div aria-hidden="true" className={styles.shape}>
-                {variant === "lines" && filas.map((_, i) => <span key={i} className={styles.line} />)}
+                {variant === "lines" && v_filas.map((_, i) => <span key={i} className={styles.line} />)}
                 {variant === "block" && <span className={styles.block} />}
                 {variant === "table" && (
                     <>
                         <span className={styles.tableHead} />
-                        {filas.map((_, i) => (
+                        {v_filas.map((_, i) => (
                             <span key={i} className={styles.tableRow}>
                                 <span />
                                 <span />
@@ -40,7 +40,7 @@ export default function Skeleton({
                     </>
                 )}
                 {variant === "cards" &&
-                    filas.map((_, i) => (
+                    v_filas.map((_, i) => (
                         <span key={i} className={styles.card}>
                             <span className={styles.line} />
                             <span className={styles.line} />
@@ -48,7 +48,7 @@ export default function Skeleton({
                         </span>
                     ))}
                 {variant === "list" &&
-                    filas.map((_, i) => (
+                    v_filas.map((_, i) => (
                         <span key={i} className={styles.item}>
                             <span className={styles.avatar} />
                             <span className={styles.text}>

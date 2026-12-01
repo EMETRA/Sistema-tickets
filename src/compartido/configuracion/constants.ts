@@ -5,7 +5,7 @@
 /**
  * Mensajes de error generales
  */
-export const ERROR_MESSAGES = {
+export const MENSAJES_ERROR = {
     UNAUTHORIZED: "No autorizado. Por favor inicia sesión nuevamente.",
     FORBIDDEN: "No tienes permiso para realizar esta acción.",
     NOT_FOUND: "Recurso no encontrado.",
@@ -18,7 +18,7 @@ export const ERROR_MESSAGES = {
 /**
  * Roles de usuario
  */
-export const USER_ROLES = {
+export const ROLES_USUARIO = {
     USUARIO: "USUARIO",
     TECNICO: "TECNICO",
     ADMINISTRADOR: "ADMINISTRADOR",

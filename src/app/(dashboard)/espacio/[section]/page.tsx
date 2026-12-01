@@ -1,8 +1,8 @@
-import { PlatformRoute } from "@/features/espacio/pantallas/PlatformRoute";
-import { PLATFORM_SECTIONS } from "@/compartido/plataforma/navigation";
+import { RutaPlataforma } from "@/features/espacio/pantallas/PlatformRoute";
+import { SECCIONES_PLATAFORMA } from "@/compartido/plataforma/navigation";
 import { notFound } from "next/navigation";
-export default async function WorkspacePage({ params }: { params: Promise<{ section: string }> }) {
-    const { section } = await params;
-    if (!PLATFORM_SECTIONS.some((s) => s.id === section)) notFound();
-    return <PlatformRoute section={section} />;
+export default async function PaginaEspacio({ params }: { params: Promise<{ section: string }> }) {
+    const { section: v_seccion } = await params;
+    if (!SECCIONES_PLATAFORMA.some((s) => s.id === v_seccion)) notFound();
+    return <RutaPlataforma section={v_seccion} />;
 }

@@ -5,7 +5,7 @@
  * @param filename - Nombre del archivo que se descargará
  * @param mimeType - Tipo MIME del archivo
  */
-export function downloadBase64File(base64: string, filename: string, mimeType: string): void {
+export function fn_descargarArchivoBase64(base64: string, filename: string, mimeType: string): void {
     if (!base64) {
         throw new Error("El contenido base64 es requerido para descargar el archivo.");
     }
@@ -14,22 +14,22 @@ export function downloadBase64File(base64: string, filename: string, mimeType: s
         throw new Error("El nombre de archivo es requerido para descargar el archivo.");
     }
 
-    const binaryString = atob(base64);
-    const buffer = new Uint8Array(binaryString.length);
+    const v_textoBinario = atob(base64);
+    const v_bufer = new Uint8Array(v_textoBinario.length);
 
-    for (let i = 0; i < binaryString.length; i += 1) {
-        buffer[i] = binaryString.charCodeAt(i);
+    for (let i = 0; i < v_textoBinario.length; i += 1) {
+        v_bufer[i] = v_textoBinario.charCodeAt(i);
     }
 
-    const blob = new Blob([buffer], { type: mimeType });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
+    const v_blob = new Blob([v_bufer], { type: mimeType });
+    const v_url = URL.createObjectURL(v_blob);
+    const v_enlace = document.createElement("a");
 
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    v_enlace.href = v_url;
+    v_enlace.download = filename;
+    document.body.appendChild(v_enlace);
+    v_enlace.click();
+    document.body.removeChild(v_enlace);
 
-    URL.revokeObjectURL(url);
+    URL.revokeObjectURL(v_url);
 }

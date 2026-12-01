@@ -1,12 +1,12 @@
-import { IconName } from "../../atoms/Icon/types";
+import { NombreIcono } from "../../atoms/Icon/types";
 
 /**
  * - default: ícono grande, Confirmar y Cancelar (contorno) centrados
  * - compact: sin ícono, Cancelar (rojo) y Confirmar (verde) alineados a la derecha
  */
-export type ModalContentVariant = "default" | "compact";
+export type VarianteContenidoModal = "default" | "compact";
 
-export interface ModalContentProps {
+export interface PropsContenidoModal {
     isOpen: boolean;
     onClose: () => void;
     /** Sin onConfirm el diálogo solo informa y muestra «Cerrar». */
@@ -19,7 +19,7 @@ export interface ModalContentProps {
      * @default "danger"
      */
     tone?: "danger" | "success";
-    iconName?: IconName;
+    iconName?: NombreIcono;
     confirmLabel?: string;
     cancelLabel?: string;
     loading?: boolean;
@@ -27,7 +27,7 @@ export interface ModalContentProps {
      * Variante visual
      * @default "default"
      */
-    variant?: ModalContentVariant;
+    variant?: VarianteContenidoModal;
     /**
      * Alineación del título y la descripción
      * @default "center"

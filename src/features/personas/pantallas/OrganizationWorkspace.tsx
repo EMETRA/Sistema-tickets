@@ -1,35 +1,35 @@
 "use client";
-import { queryErrorMessage, usePlatformQuery } from "@/compartido/plataforma/query";
+import { fn_obtenerMensajeErrorConsulta, useConsultaPlataforma } from "@/compartido/plataforma/query";
 import { useState } from "react";
-import { usePlatform } from "@/compartido/plataforma/context";
-import { ResourceWorkspace } from "@/features/registros/componentes/ResourceWorkspace/ResourceWorkspace";
-import type { OrganizationPerson } from "@/features/personas/componentes/PeoplePanel/types";
-import { OrganizationSync } from "./OrganizationSync";
+import { usePlataforma } from "@/compartido/plataforma/context";
+import { EspacioRecurso } from "@/features/registros/componentes/ResourceWorkspace/ResourceWorkspace";
+import type { PersonaOrganizacion } from "@/features/personas/componentes/PeoplePanel/types";
+import { SincronizacionOrganizacion } from "./OrganizationSync";
 import {
-    WorkspaceNavigation,
-    useWorkspaceTab,
-    type WorkspaceTab,
+    NavegacionEspacio,
+    usePestanaEspacio,
+    type PestanaEspacio,
 } from "../../espacio/pantallas/WorkspaceNavigation";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
-import { PeopleDirectoryView, TeamsBoard } from "@/features/personas/componentes/PeoplePanel";
-import { Skeleton } from "@/components/atoms/Skeleton";
-function PeopleDirectory() {
-    const query = usePlatformQuery<{ personal: OrganizationPerson[] }>("/organization/people");
-    const people = query.data?.personal ?? null;
-    const error = query.error ? queryErrorMessage(query.error) : "";
-    return error ? (
+import { VistaDirectorioPersonas, TableroEquipos } from "@/features/personas/componentes/PeoplePanel";
+import { Esqueleto } from "@/components/atoms/Skeleton";
+function DirectorioPersonas() {
+    const v_consulta = useConsultaPlataforma<{ personal: PersonaOrganizacion[] }>("/organization/people");
+    const v_personas = v_consulta.data?.personal ?? null;
+    const v_error = v_consulta.error ? fn_obtenerMensajeErrorConsulta(v_consulta.error) : "";
+    return v_error ? (
         <p role="alert" className={styles.error}>
-            {error}
+            {v_error}
         </p>
-    ) : people ? (
-        <PeopleDirectoryView people={people} onRefresh={() => void query.refetch()} />
+    ) : v_personas ? (
+        <VistaDirectorioPersonas people={v_personas} onRefresh={() => void v_consulta.refetch()} />
     ) : (
-        <Skeleton variant="cards" rows={6} label="Consultando el personal de RRHH…" />
+        <Esqueleto variant="cards" rows={6} label="Consultando el personal de RRHH…" />
     );
 }
-function Responsibilities() {
-    const { data } = usePlatform();
-    const [team, setTeam] = useState("");
+function Responsabilidades() {
+    const { data: v_datos } = usePlataforma();
+    const [v_equipo, fn_asignarEquipo] = useState("");
     return (
         <>
             <label className={styles.search}>
@@ -37,77 +37,85 @@ function Responsibilities() {
                 <select
                     className={styles.control}
                     aria-label="Equipo de trabajo"
-                    value={team}
-                    onChange={(e) => setTeam(e.target.value)}
+                    value={v_equipo}
+                    onChange={(e) => fn_asignarEquipo(e.target.value)}
                 >
                     <option value="">Todos mis equipos disponibles</option>
-                    {data!.teams.map((t) => (
+                    {v_datos!.teams.map((t) => (
                         <option key={t.id} value={t.id}>
                             {t.nombre}
                         </option>
                     ))}
                 </select>
             </label>
-            <ResourceWorkspace
-                key={team}
+            <EspacioRecurso
+                key={v_equipo}
                 group="organizacion"
                 types={["miembros"]}
                 initialType="miembros"
                 hideTabs
                 hideDescription
-                scopeEquipoId={team || undefined}
+                scopeEquipoId={v_equipo || undefined}
             />
         </>
     );
 }
-export function OrganizationWorkspace() {
-    const { data } = usePlatform();
-    const [revision, setRevision] = useState(0);
-    const [teamsTable, setTeamsTable] = useState(false);
-    const tabs: WorkspaceTab[] = [];
-    if (data?.actor.admin)
-        tabs.push({
+export function EspacioOrganizacion() {
+    const { data: v_datos } = usePlataforma();
+    const [v_revision, fn_asignarRevision] = useState(0);
+    const [v_esTablaEquipos, fn_asignarEsTablaEquipos] = useState(false);
+    const v_pestanas: PestanaEspacio[] = [];
+    if (v_datos?.actor.admin)
+        v_pestanas.push({
             id: "personas",
             label: "Personal de RRHH",
             description:
                 "Consulta personas, puesto y unidad, y revisa sus bienes aunque todavía no tengan cuenta.",
         });
-    if (data?.definitions.equipos?.actions.LEER)
-        tabs.push({
+    if (v_datos?.definitions.equipos?.actions.LEER)
+        v_pestanas.push({
             id: "equipos",
             label: "Equipos de trabajo",
             description:
                 "Agrupa personas por unidad o grupo de atención. Los equipos informáticos físicos se consultan en Activos y mantenimiento.",
         });
-    if (data?.definitions.miembros?.actions.LEER)
-        tabs.push({
+    if (v_datos?.definitions.miembros?.actions.LEER)
+        v_pestanas.push({
             id: "responsabilidades",
             label: "Responsabilidades",
             description:
                 "Define qué función cumple cada miembro con cuenta dentro de su equipo. Los permisos del sistema se administran en Personas y accesos.",
         });
-    const { current, select } = useWorkspaceTab(tabs);
-    if (!current) return <p className={styles.card}>No tienes acceso a estos registros.</p>;
+    const { current: v_actual, select: fn_seleccionar } = usePestanaEspacio(v_pestanas);
+    if (!v_actual) return <p className={styles.card}>No tienes acceso a estos registros.</p>;
     return (
         <section className={`${styles.page} ${styles.workspace}`}>
-            <WorkspaceNavigation tabs={tabs} current={current} onSelect={select} label="Personal y equipos" />
-            {current.id === "personas" ? (
-                <PeopleDirectory />
-            ) : current.id === "responsabilidades" ? (
-                <Responsibilities />
+            <NavegacionEspacio
+                tabs={v_pestanas}
+                current={v_actual}
+                onSelect={fn_seleccionar}
+                label="Personal y equipos"
+            />
+            {v_actual.id === "personas" ? (
+                <DirectorioPersonas />
+            ) : v_actual.id === "responsabilidades" ? (
+                <Responsabilidades />
             ) : (
                 <>
-                    {data?.actor.admin && (
+                    {v_datos?.actor.admin && (
                         <details className={styles.card}>
                             <summary>Sincronizar equipos desde RRHH</summary>
-                            <OrganizationSync onApplied={() => setRevision((v) => v + 1)} />
+                            <SincronizacionOrganizacion onApplied={() => fn_asignarRevision((v) => v + 1)} />
                         </details>
                     )}
-                    {!teamsTable ? (
-                        <TeamsBoard revision={revision} onShowTable={() => setTeamsTable(true)} />
+                    {!v_esTablaEquipos ? (
+                        <TableroEquipos
+                            revision={v_revision}
+                            onShowTable={() => fn_asignarEsTablaEquipos(true)}
+                        />
                     ) : (
-                        <ResourceWorkspace
-                            key={revision}
+                        <EspacioRecurso
+                            key={v_revision}
                             group="organizacion"
                             types={["equipos"]}
                             initialType="equipos"

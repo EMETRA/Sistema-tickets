@@ -1,17 +1,17 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Text } from "@/components/atoms/Text";
-import { Icon } from "@/components/atoms/Icon";
+import { Texto } from "@/components/atoms/Text";
+import { Icono } from "@/components/atoms/Icon";
 import styles from "./MOD07.module.scss";
-import { SearchField } from "@/components/molecules/SearchField";
+import { CampoBusqueda } from "@/components/molecules/SearchField";
 
-import { useGetManualesCategorias } from "@/features/manuales/hooks/useGetManualesCategorias";
-import { useGetManualesAgrupados } from "@/features/manuales/hooks/useGetManualesAgrupados";
-import type { ManualInfo } from "@/features/manuales/servicios/graphql/MOD07/types";
-import { Skeleton } from "@/components/atoms/Skeleton";
+import { useObtenerManualesCategorias } from "@/features/manuales/hooks/useGetManualesCategorias";
+import { useObtenerManualesAgrupados } from "@/features/manuales/hooks/useGetManualesAgrupados";
+import type { InfoManual } from "@/features/manuales/servicios/graphql/MOD07/types";
+import { Esqueleto } from "@/components/atoms/Skeleton";
 
-const CATEGORIES_ICONS = {
+const ICONOS_CATEGORIAS = {
     todos: "people-group-solid",
     SIAF: "layer-group-solid",
     EMETRA: "emetra-solid",
@@ -24,103 +24,108 @@ const CATEGORIES_ICONS = {
 
 const MOD07: React.FC = () => {
     const {
-        data: manualesCategorias,
-        loading: loadingCategorias,
-        error: errorCategorias,
-    } = useGetManualesCategorias();
+        data: v_manualesCategorias,
+        loading: v_estaCargandoCategorias,
+        error: v_errorCategorias,
+    } = useObtenerManualesCategorias();
     const {
-        data: manualesAgrupados,
-        loading: loadingAgrupados,
-        error: errorAgrupados,
-    } = useGetManualesAgrupados();
+        data: v_manualesAgrupados,
+        loading: v_estaCargandoAgrupados,
+        error: v_errorAgrupados,
+    } = useObtenerManualesAgrupados();
 
-    const [selectedCategory, setSelectedCategory] = useState<string>("todos");
-    const [selectedManual, setSelectedManual] = useState<ManualInfo | null>(null);
-    const [search, setSearch] = useState<string>("");
+    const [v_categoriaSeleccionada, fn_asignarCategoriaSeleccionada] = useState<string>("todos");
+    const [v_manualSeleccionado, fn_asignarManualSeleccionado] = useState<InfoManual | null>(null);
+    const [v_busqueda, fn_asignarBusqueda] = useState<string>("");
 
-    const allManuales: ManualInfo[] = useMemo(() => {
-        if (!manualesAgrupados) return [];
-        return manualesAgrupados.flatMap((group) => group.manuales || []);
-    }, [manualesAgrupados]);
+    const v_todosManuales: InfoManual[] = useMemo(() => {
+        if (!v_manualesAgrupados) return [];
+        return v_manualesAgrupados.flatMap((group) => group.manuales || []);
+    }, [v_manualesAgrupados]);
 
-    const filteredManuals = useMemo(() => {
-        const searchLower = search.trim().toLowerCase();
-        return allManuales.filter((m) => {
-            const matchesCategory = selectedCategory === "todos" || String(m.categoria) === selectedCategory;
-            const hay = (m.titulo || m.nombreArchivo || "").toLowerCase();
-            const matchesSearch = !searchLower || hay.includes(searchLower);
-            return matchesCategory && matchesSearch;
+    const v_manualesFiltrados = useMemo(() => {
+        const v_busquedaMinusculas = v_busqueda.trim().toLowerCase();
+        return v_todosManuales.filter((m) => {
+            const v_coincideCategoria =
+                v_categoriaSeleccionada === "todos" || String(m.categoria) === v_categoriaSeleccionada;
+            const v_hay = (m.titulo || m.nombreArchivo || "").toLowerCase();
+            const v_coincideBusqueda = !v_busquedaMinusculas || v_hay.includes(v_busquedaMinusculas);
+            return v_coincideCategoria && v_coincideBusqueda;
         });
-    }, [allManuales, selectedCategory, search]);
+    }, [v_todosManuales, v_categoriaSeleccionada, v_busqueda]);
 
     return (
         <div className={styles.mainContainer}>
             <div className={styles.panelLayout}>
                 {/* Left panel */}
                 <div className={styles.leftPanel}>
-                    <Text className={styles.panelTitle}>Manuales disponibles</Text>
+                    <Texto className={styles.panelTitle}>Manuales disponibles</Texto>
 
                     {/* Search */}
-                    <SearchField
-                        value={search}
+                    <CampoBusqueda
+                        value={v_busqueda}
                         placeholder="Buscar manual..."
-                        onChange={setSearch}
+                        onChange={fn_asignarBusqueda}
                         onSearch={() => {}}
                     />
 
                     {/* Categories */}
                     <div className={styles.categories}>
-                        {loadingCategorias && (
-                            <Skeleton variant="lines" rows={3} label="Cargando categorías…" />
+                        {v_estaCargandoCategorias && (
+                            <Esqueleto variant="lines" rows={3} label="Cargando categorías…" />
                         )}
-                        {errorCategorias && (
-                            <Text variant="caption" className={styles.errorText}>
-                                {errorCategorias.message}
-                            </Text>
+                        {v_errorCategorias && (
+                            <Texto variant="caption" className={styles.errorText}>
+                                {v_errorCategorias.message}
+                            </Texto>
                         )}
-                        {manualesCategorias.map((cat) => (
+                        {v_manualesCategorias.map((cat) => (
                             <button
                                 key={cat.codigo}
-                                className={`${styles.categoryItem} ${selectedCategory === cat.codigo ? styles.categoryActive : ""} ${selectedCategory && selectedCategory !== cat.codigo ? styles.categoryHidden : ""}`}
+                                className={`${styles.categoryItem} ${v_categoriaSeleccionada === cat.codigo ? styles.categoryActive : ""} ${v_categoriaSeleccionada && v_categoriaSeleccionada !== cat.codigo ? styles.categoryHidden : ""}`}
                                 onClick={() =>
-                                    setSelectedCategory((prev) => (prev === cat.codigo ? "" : cat.codigo))
+                                    fn_asignarCategoriaSeleccionada((prev) =>
+                                        prev === cat.codigo ? "" : cat.codigo,
+                                    )
                                 }
                             >
-                                <Icon
-                                    name={CATEGORIES_ICONS[cat.codigo] || "folder-solid"}
+                                <Icono
+                                    name={ICONOS_CATEGORIAS[cat.codigo] || "folder-solid"}
                                     size={18}
                                     color="currentColor"
                                 />
-                                <Text className={styles.categoryLabel}>{cat.etiqueta}</Text>
+                                <Texto className={styles.categoryLabel}>{cat.etiqueta}</Texto>
                             </button>
                         ))}
                     </div>
 
                     {/* Manuals list */}
                     <div className={styles.manualsList}>
-                        {loadingAgrupados && <Skeleton variant="list" rows={4} label="Cargando manuales…" />}
-                        {errorAgrupados && (
-                            <Text variant="caption" className={styles.errorText}>
-                                {errorAgrupados.message}
-                            </Text>
+                        {v_estaCargandoAgrupados && (
+                            <Esqueleto variant="list" rows={4} label="Cargando manuales…" />
                         )}
-                        {!loadingAgrupados &&
-                            !errorAgrupados &&
-                            filteredManuals.length === 0 &&
-                            selectedCategory !== "" && (
-                                <Text variant="caption">No se encontraron manuales.</Text>
+                        {v_errorAgrupados && (
+                            <Texto variant="caption" className={styles.errorText}>
+                                {v_errorAgrupados.message}
+                            </Texto>
+                        )}
+                        {!v_estaCargandoAgrupados &&
+                            !v_errorAgrupados &&
+                            v_manualesFiltrados.length === 0 &&
+                            v_categoriaSeleccionada !== "" && (
+                                <Texto variant="caption">No se encontraron manuales.</Texto>
                             )}
 
-                        {filteredManuals.map((manual) => (
+                        {v_manualesFiltrados.map((manual) => (
                             <button
                                 key={String(manual.id)}
-                                className={`${styles.manualItem} ${selectedManual?.id === manual.id ? styles.manualActive : ""}`}
-                                onClick={() => setSelectedManual(manual)}
+                                className={`${styles.manualItem} ${v_manualSeleccionado?.id === manual.id ? styles.manualActive : ""}`}
+                                onClick={() => fn_asignarManualSeleccionado(manual)}
                             >
-                                <Icon name="file" size={14} color="currentColor" />
-                                <Text className={styles.manualName}>
+                                <Icono name="file" size={14} color="currentColor" />
+                                <Texto className={styles.manualName}>
                                     {manual.titulo || manual.nombreArchivo}
-                                </Text>
+                                </Texto>
                             </button>
                         ))}
                     </div>
@@ -128,20 +133,23 @@ const MOD07: React.FC = () => {
 
                 {/* Right panel - PDF viewer */}
                 <div className={styles.rightPanel}>
-                    {selectedManual ? (
+                    {v_manualSeleccionado ? (
                         <iframe
-                            src={selectedManual.urlVisualizacionAbsoluta || selectedManual.urlVisualizacion}
+                            src={
+                                v_manualSeleccionado.urlVisualizacionAbsoluta ||
+                                v_manualSeleccionado.urlVisualizacion
+                            }
                             className={styles.pdfViewer}
-                            title={selectedManual.titulo || selectedManual.nombreArchivo}
+                            title={v_manualSeleccionado.titulo || v_manualSeleccionado.nombreArchivo}
                         />
                     ) : (
                         <div className={styles.emptyState}>
-                            <Text className={styles.emptyTitle}>
+                            <Texto className={styles.emptyTitle}>
                                 Seleccione un manual del panel izquierdo
-                            </Text>
-                            <Text className={styles.emptySubtitle}>
+                            </Texto>
+                            <Texto className={styles.emptySubtitle}>
                                 Los manuales se mostrarán directamente en la pantalla
-                            </Text>
+                            </Texto>
                         </div>
                     )}
                 </div>

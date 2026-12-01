@@ -1,2 +1,2 @@
-export { default as InlineAlert } from "./InlineAlert";
+export { default as AlertaEnLinea } from "./InlineAlert";
 export * from "./types";

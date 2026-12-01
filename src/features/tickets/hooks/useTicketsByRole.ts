@@ -17,9 +17,9 @@
  * 4. Retorna datos, loading, error, refetch
  */
 
-import { useGetTickets } from "./useGetTickets";
-import { useAuthStore } from "@/compartido/estado/useAuthStore";
-import { type TicketFilterInput } from "@/features/tickets/servicios/graphql/types";
+import { useObtenerTickets } from "./useGetTickets";
+import { useAlmacenAutenticacion } from "@/compartido/estado/useAuthStore";
+import { type EntradaFiltroTicket } from "@/features/tickets/servicios/graphql/types";
 import { useMemo } from "react";
 
 /**
@@ -37,21 +37,21 @@ import { useMemo } from "react";
  * const { data } = useTicketsByRole({ estadoId: 1 });
  * ```
  */
-export function useTicketsByRole(
-    additionalFilters?: TicketFilterInput,
+export function useTicketsPorRol(
+    additionalFilters?: EntradaFiltroTicket,
     scope: "role" | "created" = "role",
 ) {
-    const role = useAuthStore((state) => state.getRole());
-    const userIdStored = useAuthStore((state) => state.getUserId());
+    const v_rol = useAlmacenAutenticacion((state) => state.getRole());
+    const v_idUsuarioAlmacenado = useAlmacenAutenticacion((state) => state.getUserId());
 
     // Convertir userId a number si es posible, o dejar como undefined
-    const userId = userIdStored
-        ? isNaN(Number(userIdStored))
+    const v_idUsuario = v_idUsuarioAlmacenado
+        ? isNaN(Number(v_idUsuarioAlmacenado))
             ? undefined
-            : Number(userIdStored)
+            : Number(v_idUsuarioAlmacenado)
         : undefined;
 
-    if (role === null) {
+    if (v_rol === null) {
         throw new Error(
             "useTicketsByRole debe ser usado dentro de un AuthProvider",
         );
@@ -59,45 +59,45 @@ export function useTicketsByRole(
 
     // Memoizar los filtros para evitar ciclos infinitos
     // Solo se recalcula si role, userId o additionalFilters cambian
-    const filters = useMemo(() => {
-        let calculatedFilters: TicketFilterInput | undefined;
+    const v_filtros = useMemo(() => {
+        let v_filtrosCalculados: EntradaFiltroTicket | undefined;
 
         if (scope === "created")
-            return { ...additionalFilters, usuarioCreadorId: userId };
+            return { ...additionalFilters, usuarioCreadorId: v_idUsuario };
 
-        switch (role) {
+        switch (v_rol) {
         case "ADMINISTRADOR":
         // Ver todos los tickets (sin filtro especial por rol)
         // Solo aplica filtros adicionales si los hay
-            calculatedFilters = additionalFilters;
+            v_filtrosCalculados = additionalFilters;
             break;
 
         case "TECNICO":
         case "DESARROLLADOR":
         // Ver tickets asignados a este usuario
-            calculatedFilters = {
+            v_filtrosCalculados = {
                 ...additionalFilters,
-                usuarioAsignadoId: userId || undefined,
+                usuarioAsignadoId: v_idUsuario || undefined,
             };
             break;
 
         case "USUARIO":
         default:
         // Ver tickets creados por este usuario
-            calculatedFilters = {
+            v_filtrosCalculados = {
                 ...additionalFilters,
-                usuarioCreadorId: userId || undefined,
+                usuarioCreadorId: v_idUsuario || undefined,
             };
             break;
         }
 
-        return calculatedFilters;
-    }, [role, userId, additionalFilters, scope]);
+        return v_filtrosCalculados;
+    }, [v_rol, v_idUsuario, additionalFilters, scope]);
 
     // Delegar a useGetTickets con los filtros calculados
-    return useGetTickets(
-        filters,
-        (role === "ADMINISTRADOR" && scope === "role") ||
-      (Number.isSafeInteger(userId) && Number(userId) > 0),
+    return useObtenerTickets(
+        v_filtros,
+        (v_rol === "ADMINISTRADOR" && scope === "role") ||
+      (Number.isSafeInteger(v_idUsuario) && Number(v_idUsuario) > 0),
     );
 }

@@ -1,14 +1,14 @@
 import Link from "next/link";
 import React, { useState, useRef, useEffect } from "react";
-import { UserMenuProps } from "./types";
+import { PropsMenuUsuario } from "./types";
 import { Avatar } from "../../atoms/Avatar";
-import { Text } from "../../atoms/Text";
-import { IconButton } from "../../atoms/IconButton";
-import { useAuthStore } from "@/compartido/estado/useAuthStore";
+import { Texto } from "../../atoms/Text";
+import { BotonIcono } from "../../atoms/IconButton";
+import { useAlmacenAutenticacion } from "@/compartido/estado/useAuthStore";
 import styles from "./UserMenu.module.scss";
 import classNames from "classnames";
 
-export const UserMenu = ({
+export const MenuUsuario = ({
     name,
     role,
     avatarUrl,
@@ -17,24 +17,24 @@ export const UserMenu = ({
     profilePath,
     settingsPath,
     onChangeView,
-}: UserMenuProps) => {
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const logout = useAuthStore((state) => state.logout);
-    const menuRef = useRef<HTMLDivElement>(null);
+}: PropsMenuUsuario) => {
+    const [v_estaMenuAbierto, fn_asignarEstaMenuAbierto] = useState(false);
+    const fn_cerrarSesion = useAlmacenAutenticacion((state) => state.logout);
+    const v_refMenu = useRef<HTMLDivElement>(null);
 
     // Close on click outside
     useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-                setIsMenuOpen(false);
+        const fn_manejarClicExterior = (e: MouseEvent) => {
+            if (v_refMenu.current && !v_refMenu.current.contains(e.target as Node)) {
+                fn_asignarEstaMenuAbierto(false);
             }
         };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
+        document.addEventListener("mousedown", fn_manejarClicExterior);
+        return () => document.removeEventListener("mousedown", fn_manejarClicExterior);
     }, []);
 
     return (
-        <div className={classNames(styles.userMenu, className)} ref={menuRef}>
+        <div className={classNames(styles.userMenu, className)} ref={v_refMenu}>
             <Avatar
                 src={avatarUrl}
                 initials={name.charAt(0)}
@@ -44,30 +44,30 @@ export const UserMenu = ({
             />
 
             <div className={styles.info}>
-                <Text variant="body" className={styles.name}>
+                <Texto variant="body" className={styles.name}>
                     {name}
-                </Text>
-                <Text variant="caption" className={styles.role}>
+                </Texto>
+                <Texto variant="caption" className={styles.role}>
                     {role}
-                </Text>
+                </Texto>
             </div>
 
             <div className={styles.menuWrapper}>
-                <IconButton
+                <BotonIcono
                     icon="angle-down-solid"
                     borderless
                     onClick={() => {
-                        setIsMenuOpen((prev) => !prev);
+                        fn_asignarEstaMenuAbierto((prev) => !prev);
                     }}
                     aria-label="Menú de usuario"
-                    aria-expanded={isMenuOpen}
+                    aria-expanded={v_estaMenuAbierto}
                     size={20}
                     iconColor="var(--tickets-text)"
                     className={classNames(styles.chevron, {
-                        [styles.chevronOpen]: isMenuOpen,
+                        [styles.chevronOpen]: v_estaMenuAbierto,
                     })}
                 />
-                {isMenuOpen && (
+                {v_estaMenuAbierto && (
                     <ul className={styles.menu}>
                         {onChangeView && (
                             <li>
@@ -75,7 +75,7 @@ export const UserMenu = ({
                                     type="button"
                                     className={styles.menuItem}
                                     onClick={() => {
-                                        setIsMenuOpen(false);
+                                        fn_asignarEstaMenuAbierto(false);
                                         onChangeView();
                                     }}
                                 >
@@ -88,7 +88,7 @@ export const UserMenu = ({
                                 <Link
                                     href={profilePath}
                                     className={styles.menuItem}
-                                    onClick={() => setIsMenuOpen(false)}
+                                    onClick={() => fn_asignarEstaMenuAbierto(false)}
                                 >
                                     Mi perfil
                                 </Link>
@@ -99,7 +99,7 @@ export const UserMenu = ({
                                 <Link
                                     href={settingsPath}
                                     className={styles.menuItem}
-                                    onClick={() => setIsMenuOpen(false)}
+                                    onClick={() => fn_asignarEstaMenuAbierto(false)}
                                 >
                                     Ajustes y apariencia
                                 </Link>
@@ -111,10 +111,10 @@ export const UserMenu = ({
                                 className={styles.menuItem}
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    logout();
+                                    fn_cerrarSesion();
                                 }}
                             >
-                                <Text>Cerrar sesión</Text>
+                                <Texto>Cerrar sesión</Texto>
                             </button>
                         </li>
                     </ul>

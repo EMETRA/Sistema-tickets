@@ -1,17 +1,17 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { AssetsOverview, MaintenanceBoard } from "@/features/infraestructura/componentes/AssetsPanel";
-import { usePlatform } from "@/compartido/plataforma/context";
-import { InventoryWorkspace } from "@/features/registros/componentes/ResourceWorkspace/InventoryWorkspace";
-import { ResourceWorkspace } from "@/features/registros/componentes/ResourceWorkspace/ResourceWorkspace";
+import { ResumenActivos, TableroMantenimiento } from "@/features/infraestructura/componentes/AssetsPanel";
+import { usePlataforma } from "@/compartido/plataforma/context";
+import { EspacioInventario } from "@/features/registros/componentes/ResourceWorkspace/InventoryWorkspace";
+import { EspacioRecurso } from "@/features/registros/componentes/ResourceWorkspace/ResourceWorkspace";
 import {
-    WorkspaceNavigation,
-    useWorkspaceTab,
-    type WorkspaceTab,
+    NavegacionEspacio,
+    usePestanaEspacio,
+    type PestanaEspacio,
 } from "../../espacio/pantallas/WorkspaceNavigation";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
-const sections: (WorkspaceTab & { type: string })[] = [
+const SECCIONES: (PestanaEspacio & { type: string })[] = [
     {
         id: "inventario",
         type: "activos",
@@ -46,48 +46,48 @@ const sections: (WorkspaceTab & { type: string })[] = [
             "Documenta un traslado, salida o baja autorizada. La actualización oficial de la tarjeta se realiza en Activos Fijos.",
     },
 ];
-export function AssetsWorkspace() {
-    const { data } = usePlatform();
-    const [tableMode, setTableMode] = useState(false);
-    const [revision, setRevision] = useState(0);
-    const tabs = sections.filter(
+export function EspacioActivos() {
+    const { data: v_datos } = usePlataforma();
+    const [v_esModoTabla, fn_asignarEsModoTabla] = useState(false);
+    const [v_revision, fn_asignarRevision] = useState(0);
+    const v_pestanas = SECCIONES.filter(
         (t) =>
-            data?.definitions[t.type]?.actions.LEER ||
-            (t.id !== "inventario" && data?.definitions[t.type]?.actions.INSERTAR),
+            v_datos?.definitions[t.type]?.actions.LEER ||
+            (t.id !== "inventario" && v_datos?.definitions[t.type]?.actions.INSERTAR),
     );
-    const { current, select, query } = useWorkspaceTab(tabs);
-    const employeeText = query.get("empleado")?.trim() || "";
-    const empleado = employeeText ? Number(employeeText) : undefined;
-    const usuarioId = query.get("usuarioId")?.trim() || undefined;
-    const equipoId = query.get("equipoId")?.trim() || undefined;
-    const scoped = !!(employeeText || usuarioId || equipoId);
-    if (!current) return <p className={styles.card}>No tienes acceso a estos registros.</p>;
-    const type = sections.find((t) => t.id === current.id)!.type;
+    const { current: v_actual, select: fn_seleccionar, query: v_consulta } = usePestanaEspacio(v_pestanas);
+    const v_textoEmpleado = v_consulta.get("empleado")?.trim() || "";
+    const v_empleado = v_textoEmpleado ? Number(v_textoEmpleado) : undefined;
+    const v_usuarioId = v_consulta.get("usuarioId")?.trim() || undefined;
+    const v_equipoId = v_consulta.get("equipoId")?.trim() || undefined;
+    const v_esAcotado = !!(v_textoEmpleado || v_usuarioId || v_equipoId);
+    if (!v_actual) return <p className={styles.card}>No tienes acceso a estos registros.</p>;
+    const v_tipo = SECCIONES.find((t) => t.id === v_actual.id)!.type;
     return (
         <section className={`${styles.page} ${styles.workspace}`}>
             {
-                <AssetsOverview
-                    revision={revision}
+                <ResumenActivos
+                    revision={v_revision}
                     onSelect={(id) => {
-                        if (tabs.some((t) => t.id === id)) select(id);
-                        setTableMode(false);
+                        if (v_pestanas.some((t) => t.id === id)) fn_seleccionar(id);
+                        fn_asignarEsModoTabla(false);
                     }}
                 />
             }
-            <WorkspaceNavigation
-                tabs={tabs}
-                current={current}
-                onSelect={select}
+            <NavegacionEspacio
+                tabs={v_pestanas}
+                current={v_actual}
+                onSelect={fn_seleccionar}
                 label="Activos y mantenimiento"
             />
-            {current.id === "inventario" ? (
+            {v_actual.id === "inventario" ? (
                 <>
-                    {scoped && (
+                    {v_esAcotado && (
                         <div className={styles.toolbar}>
                             <p role="status">
-                                {employeeText
-                                    ? "Bienes del empleado " + employeeText
-                                    : equipoId
+                                {v_textoEmpleado
+                                    ? "Bienes del empleado " + v_textoEmpleado
+                                    : v_equipoId
                                       ? "Bienes del equipo seleccionado"
                                       : "Bienes del colaborador seleccionado"}
                             </p>
@@ -96,32 +96,32 @@ export function AssetsWorkspace() {
                             </Link>
                         </div>
                     )}
-                    {employeeText && (!Number.isSafeInteger(empleado) || Number(empleado) <= 0) ? (
+                    {v_textoEmpleado && (!Number.isSafeInteger(v_empleado) || Number(v_empleado) <= 0) ? (
                         <p role="alert" className={styles.error}>
                             Revisa el código de empleado del enlace.
                         </p>
                     ) : (
-                        <InventoryWorkspace
-                            onSaved={() => setRevision((v) => v + 1)}
-                            key={[empleado, usuarioId, equipoId].join(":")}
+                        <EspacioInventario
+                            onSaved={() => fn_asignarRevision((v) => v + 1)}
+                            key={[v_empleado, v_usuarioId, v_equipoId].join(":")}
                             type="activos"
-                            empleado={empleado}
-                            usuarioId={usuarioId}
-                            equipoId={equipoId}
+                            empleado={v_empleado}
+                            usuarioId={v_usuarioId}
+                            equipoId={v_equipoId}
                         />
                     )}
                 </>
-            ) : current.id === "mantenimientos" && !tableMode ? (
-                <MaintenanceBoard
-                    onShowTable={() => setTableMode(true)}
-                    onChanged={() => setRevision((v) => v + 1)}
+            ) : v_actual.id === "mantenimientos" && !v_esModoTabla ? (
+                <TableroMantenimiento
+                    onShowTable={() => fn_asignarEsModoTabla(true)}
+                    onChanged={() => fn_asignarRevision((v) => v + 1)}
                 />
             ) : (
-                <ResourceWorkspace
-                    key={type}
+                <EspacioRecurso
+                    key={v_tipo}
                     group="inventario"
-                    initialType={type}
-                    types={[type]}
+                    initialType={v_tipo}
+                    types={[v_tipo]}
                     hideTabs
                     hideDescription
                 />

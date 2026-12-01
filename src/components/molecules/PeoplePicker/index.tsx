@@ -1,2 +1,2 @@
-export { PeoplePicker, PersonChip, usePeopleNames } from "./PeoplePicker";
-export type { Person, PeopleSearch } from "./PeoplePicker";
+export { SelectorPersonas, ChipPersona, useNombresPersonas } from "./PeoplePicker";
+export type { Persona, BusquedaPersonas } from "./PeoplePicker";

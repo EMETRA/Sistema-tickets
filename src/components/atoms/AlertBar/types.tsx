@@ -1,4 +1,4 @@
-export interface AlertBarProps {
+export interface PropsBarraAlerta {
     /**
      * La duración de la carga en SEGUNDOS (ej. 3, 0.5, 10).
      * Es requerida para que la animación funcione.

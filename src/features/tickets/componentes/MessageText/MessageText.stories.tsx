@@ -1,16 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { MessageText } from "./index";
+import { TextoMensaje } from "./index";
 
-const meta: Meta<typeof MessageText> = {
+const META: Meta<typeof TextoMensaje> = {
     title: "Molecules/MessageText",
-    component: MessageText,
+    component: TextoMensaje,
     tags: ["autodocs"],
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const Default: Story = {
+export const Predeterminado: Historia = {
     args: {
         userName: "John Doe",
         text: "Hello, this is a message!",
@@ -33,7 +33,7 @@ export const Default: Story = {
     },
 };
 
-export const NoFiles: Story = {
+export const SinArchivos: Historia = {
     args: {
         userName: "Jane Smith",
         text: "This message has no files attached.",
@@ -44,7 +44,7 @@ export const NoFiles: Story = {
     },
 };
 
-export const LongText: Story = {
+export const TextoLargo: Historia = {
     args: {
         userName: "Alice Johnson",
         text: "This is a very long message to test how the component handles overflow and text wrapping. It should properly display all the content without breaking the layout or causing any issues with the design.",

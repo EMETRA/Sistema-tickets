@@ -1,10 +1,10 @@
 import React from "react";
 import classNames from "classnames";
-import { LabelChipProps } from "./types";
+import { PropsChipEtiqueta } from "./types";
 import styles from "./LabelChip.module.scss";
 
-export const LabelChip = ({ label, onRemove, className, color, backgroundColor }: LabelChipProps) => {
-    const handleRemove = (e: React.MouseEvent<HTMLButtonElement>) => {
+export const ChipEtiqueta = ({ label, onRemove, className, color, backgroundColor }: PropsChipEtiqueta) => {
+    const fn_manejarEliminacion = (e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
         onRemove?.(label);
     };
@@ -16,7 +16,7 @@ export const LabelChip = ({ label, onRemove, className, color, backgroundColor }
                 <button
                     type="button"
                     className={styles.removeButton}
-                    onClick={handleRemove}
+                    onClick={fn_manejarEliminacion}
                     aria-label={`Remove label ${label}`}
                 >
                     x
@@ -26,4 +26,4 @@ export const LabelChip = ({ label, onRemove, className, color, backgroundColor }
     );
 };
 
-export default LabelChip;
+export default ChipEtiqueta;

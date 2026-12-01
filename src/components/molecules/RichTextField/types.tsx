@@ -1,4 +1,4 @@
-export interface RichTextFieldProps {
+export interface PropsCampoTextoEnriquecido {
     id?: string;
     readOnly?: boolean;
     value: string;

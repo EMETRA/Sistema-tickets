@@ -1,10 +1,10 @@
 import React from "react";
 import classNames from "classnames";
-import { ModalContentProps } from "./types";
-import { PopOver } from "../../atoms/PopOver";
-import { Icon } from "../../atoms/Icon";
-import { Text } from "../../atoms/Text";
-import { Button } from "../../atoms/Button";
+import { PropsContenidoModal } from "./types";
+import { VentanaEmergente } from "../../atoms/PopOver";
+import { Icono } from "../../atoms/Icon";
+import { Texto } from "../../atoms/Text";
+import { Boton } from "../../atoms/Button";
 import styles from "./ModalContent.module.scss";
 
 /**
@@ -12,7 +12,7 @@ import styles from "./ModalContent.module.scss";
  * - Con `onConfirm`: Confirmar + Cancelar.
  * - Sin `onConfirm`: solo informa, con un botón «Cerrar».
  */
-export const ModalContent = ({
+export const ContenidoModal = ({
     isOpen,
     onClose,
     onConfirm,
@@ -25,76 +25,76 @@ export const ModalContent = ({
     loading = false,
     variant = "default",
     align = "center",
-}: ModalContentProps) => {
+}: PropsContenidoModal) => {
     // Mientras se procesa no se permite cerrar desde el overlay.
-    const handleClose = () => {
+    const fn_manejarCierre = () => {
         if (!loading) onClose();
     };
-    const compact = variant === "compact";
-    const cancel = (
-        <Button
-            variant={compact ? "contained" : "outlined"}
-            color={compact && onConfirm ? "danger" : "cancel"}
-            onClick={handleClose}
+    const v_esCompacto = variant === "compact";
+    const v_cancelacion = (
+        <Boton
+            variant={v_esCompacto ? "contained" : "outlined"}
+            color={v_esCompacto && onConfirm ? "danger" : "cancel"}
+            onClick={fn_manejarCierre}
             state={loading ? "disabled" : "default"}
-            className={compact ? styles.compactButton : undefined}
+            className={v_esCompacto ? styles.compactButton : undefined}
         >
             {cancelLabel}
-        </Button>
+        </Boton>
     );
-    const confirm = onConfirm && (
-        <Button
+    const v_confirmacion = onConfirm && (
+        <Boton
             variant="contained"
-            color={compact || tone === "success" ? "success" : "danger"}
+            color={v_esCompacto || tone === "success" ? "success" : "danger"}
             onClick={onConfirm}
             state={loading ? "loading" : "default"}
-            className={compact ? styles.compactButton : undefined}
+            className={v_esCompacto ? styles.compactButton : undefined}
         >
             {confirmLabel}
-        </Button>
+        </Boton>
     );
 
     return (
-        <PopOver isOpen={isOpen} onClose={handleClose} position="center">
+        <VentanaEmergente isOpen={isOpen} onClose={fn_manejarCierre} position="center">
             <div
-                className={classNames(compact ? styles.compactCard : styles.modalCard, {
+                className={classNames(v_esCompacto ? styles.compactCard : styles.modalCard, {
                     [styles.alignLeft]: align === "left",
                 })}
                 data-tone={tone}
             >
-                {!compact && (
+                {!v_esCompacto && (
                     <div className={styles.iconWrapper}>
-                        <Icon name={iconName} size={64} className={styles.mainIcon} />
+                        <Icono name={iconName} size={64} className={styles.mainIcon} />
                     </div>
                 )}
-                <div className={compact ? styles.compactText : styles.textWrapper}>
-                    <Text variant="body" className={compact ? styles.compactTitle : styles.title}>
+                <div className={v_esCompacto ? styles.compactText : styles.textWrapper}>
+                    <Texto variant="body" className={v_esCompacto ? styles.compactTitle : styles.title}>
                         {title}
-                    </Text>
-                    <Text
+                    </Texto>
+                    <Texto
                         variant="muted"
-                        className={compact ? styles.compactDescription : styles.description}
+                        className={v_esCompacto ? styles.compactDescription : styles.description}
                     >
                         {description}
-                    </Text>
+                    </Texto>
                 </div>
                 {/* compact: Cancelar · Confirmar a la derecha; default: Confirmar · Cancelar centrados. */}
-                <div className={compact ? styles.compactActions : styles.actions}>
-                    {compact ? (
+                <div className={v_esCompacto ? styles.compactActions : styles.actions}>
+                    {v_esCompacto ? (
                         <>
-                            {cancel}
-                            {confirm}
+                            {v_cancelacion}
+                            {v_confirmacion}
                         </>
                     ) : (
                         <>
-                            {confirm}
-                            {cancel}
+                            {v_confirmacion}
+                            {v_cancelacion}
                         </>
                     )}
                 </div>
             </div>
-        </PopOver>
+        </VentanaEmergente>
     );
 };
 
-export default ModalContent;
+export default ContenidoModal;

@@ -1,19 +1,19 @@
-import { UserRole } from "@/compartido/tipos/roles";
-import { USER_ROLES } from "@/compartido/configuracion/constants";
+import { RolUsuario } from "@/compartido/tipos/roles";
+import { ROLES_USUARIO } from "@/compartido/configuracion/constants";
 
-const VALID_ROLES = Object.values(USER_ROLES) as UserRole[];
+const ROLES_VALIDOS = Object.values(ROLES_USUARIO) as RolUsuario[];
 
 /**
  * Normaliza un string de rol a UserRole válido.
  * Si no es válido o está vacío, retorna USUARIO.
  */
-export function normalizeRole(role?: string | null): UserRole {
-    if (!role) return USER_ROLES.USUARIO;
+export function fn_normalizarRol(role?: string | null): RolUsuario {
+    if (!role) return ROLES_USUARIO.USUARIO;
 
-    const roleUpper = role.toUpperCase();
-    if (VALID_ROLES.includes(roleUpper as UserRole)) {
-        return roleUpper as UserRole;
+    const v_rolMayusculas = role.toUpperCase();
+    if (ROLES_VALIDOS.includes(v_rolMayusculas as RolUsuario)) {
+        return v_rolMayusculas as RolUsuario;
     }
 
-    return USER_ROLES.USUARIO;
+    return ROLES_USUARIO.USUARIO;
 }

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { Title } from "./index";
+import { Titulo } from "./index";
 
-const meta: Meta<typeof Title> = {
+const META: Meta<typeof Titulo> = {
     title: "Atoms/Title",
-    component: Title,
+    component: Titulo,
     parameters: { layout: "centered" },
     tags: ["autodocs"],
     argTypes: {
@@ -14,11 +14,11 @@ const meta: Meta<typeof Title> = {
     },
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const XLarge: Story = {
+export const GrandeX: Historia = {
     args: { variant: "xlarge", children: "Sistema de tickets EMETRA", tag: "h1" },
 };
-export const Large: Story = { args: { variant: "large", children: "Iniciar Sesión", tag: "h2" } };
-export const Mid: Story = { args: { variant: "mid", children: "Reporte de rendimiento", tag: "h3" } };
+export const Grande: Historia = { args: { variant: "large", children: "Iniciar Sesión", tag: "h2" } };
+export const Medio: Historia = { args: { variant: "mid", children: "Reporte de rendimiento", tag: "h3" } };

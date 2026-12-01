@@ -1,4 +1,4 @@
-export const ACCESS_TABS = [
+export const PESTANAS_ACCESO = [
     {
         id: "corporate",
         label: "Funciones corporativas",
@@ -32,14 +32,14 @@ export const ACCESS_TABS = [
             "Crea y consulta los permisos que luego se asignan a los roles o como excepciones individuales.",
     },
 ] as const;
-export type AccessTab = (typeof ACCESS_TABS)[number]["id"];
-export function accessTab(value: string | null): AccessTab {
-    return ACCESS_TABS.find((tab) => tab.id === value)?.id || "users";
+export type PestanaAcceso = (typeof PESTANAS_ACCESO)[number]["id"];
+export function fn_obtenerPestanaAcceso(value: string | null): PestanaAcceso {
+    return PESTANAS_ACCESO.find((tab) => tab.id === value)?.id || "users";
 }
-export function accessNavigation(admin: boolean) {
+export function fn_obtenerNavegacionAcceso(admin: boolean) {
     return [
         ...(admin
-            ? ACCESS_TABS.map((tab) => ({
+            ? PESTANAS_ACCESO.map((tab) => ({
                   id: tab.id,
                   label: tab.label,
                   href: "/espacio/accesos?tab=" + tab.id,

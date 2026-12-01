@@ -1,50 +1,59 @@
 "use client";
 import { useEffect, useState } from "react";
-import { PopOver } from "@/components/atoms/PopOver";
-import { TicketCreationPanel } from "@/features/tickets/componentes/TicketCreationPanel";
-import { TicketDetail } from "@/features/tickets/componentes/TicketDetail";
-import type { TicketFormData } from "@/features/tickets/componentes/TicketCreationPanel/types";
-import { ErrorHandler } from "@/compartido/api/graphql/errors";
-import { useCreateTicketDialog } from "@/compartido/estado/useCreateTicketDialog";
+import { VentanaEmergente } from "@/components/atoms/PopOver";
+import { PanelCreacionTicket } from "@/features/tickets/componentes/TicketCreationPanel";
+import { DetalleTicket } from "@/features/tickets/componentes/TicketDetail";
+import type { DatosFormularioTicket } from "@/features/tickets/componentes/TicketCreationPanel/types";
+import { ManejadorError } from "@/compartido/api/graphql/errors";
+import { useDialogoCrearTicket } from "@/compartido/estado/useCreateTicketDialog";
 import {
-    TICKET_DEPARTMENTS,
-    useSubmitTicket,
+    DEPARTAMENTOS_TICKET,
+    useEnviarTicket,
 } from "@/features/tickets/pantallas/TicketsCreation/useSubmitTicket";
 import styles from "./CreateTicketDialog.module.scss";
 
-type Created = { id: string; label: string };
+type Creado = { id: string; label: string };
 
 /** Ventana global de "Crear ticket"; se monta una vez en el layout. */
-export function CreateTicketDialog() {
-    const { open, hide, notifyCreated } = useCreateTicketDialog();
-    const { submit, loading, error, uploadProgress } = useSubmitTicket();
-    const [formKey, setFormKey] = useState(0);
-    const [created, setCreated] = useState<Created | null>(null);
-    const [viewing, setViewing] = useState<string | null>(null);
+export function DialogoCrearTicket() {
+    const {
+        open: v_estaAbierto,
+        hide: fn_ocultar,
+        notifyCreated: fn_notificarCreado,
+    } = useDialogoCrearTicket();
+    const {
+        submit: fn_enviar,
+        loading: v_estaCargando,
+        error: v_error,
+        uploadProgress: v_progresoSubida,
+    } = useEnviarTicket();
+    const [v_claveFormulario, fn_asignarClaveFormulario] = useState(0);
+    const [v_creado, fn_asignarCreado] = useState<Creado | null>(null);
+    const [v_viendo, fn_asignarViendo] = useState<string | null>(null);
 
     useEffect(() => {
-        if (!created) return;
-        const timer = setTimeout(() => setCreated(null), 8000);
-        return () => clearTimeout(timer);
-    }, [created]);
+        if (!v_creado) return;
+        const v_temporizador = setTimeout(() => fn_asignarCreado(null), 8000);
+        return () => clearTimeout(v_temporizador);
+    }, [v_creado]);
 
-    const close = () => {
-        if (loading) return;
-        hide();
-        setFormKey((k) => k + 1);
+    const fn_cerrar = () => {
+        if (v_estaCargando) return;
+        fn_ocultar();
+        fn_asignarClaveFormulario((k) => k + 1);
     };
 
-    const handleSubmit = async (data: TicketFormData) => {
+    const fn_manejarEnvio = async (data: DatosFormularioTicket) => {
         try {
-            const ticket = await submit(data);
-            if (!ticket) return;
-            setCreated({
-                id: String(ticket.id),
-                label: ticket.codigo || "#" + ticket.id,
+            const v_ticket = await fn_enviar(data);
+            if (!v_ticket) return;
+            fn_asignarCreado({
+                id: String(v_ticket.id),
+                label: v_ticket.codigo || "#" + v_ticket.id,
             });
-            notifyCreated();
-            hide();
-            setFormKey((k) => k + 1);
+            fn_notificarCreado();
+            fn_ocultar();
+            fn_asignarClaveFormulario((k) => k + 1);
         } catch (err) {
             console.error("Error al crear el ticket:", err);
         }
@@ -52,9 +61,9 @@ export function CreateTicketDialog() {
 
     return (
         <>
-            <PopOver
-                isOpen={open}
-                onClose={close}
+            <VentanaEmergente
+                isOpen={v_estaAbierto}
+                onClose={fn_cerrar}
                 position="center"
                 ariaLabel="Nuevo ticket"
                 className={styles.dialog}
@@ -67,30 +76,30 @@ export function CreateTicketDialog() {
                     <button
                         type="button"
                         className={styles.close}
-                        onClick={close}
+                        onClick={fn_cerrar}
                         aria-label="Cerrar ventana de nuevo ticket"
                     >
                         <span aria-hidden="true">×</span>
                     </button>
                 </header>
-                {error && (
+                {v_error && (
                     <p role="alert" className={styles.error}>
-                        {ErrorHandler.getUserMessage(error)}
+                        {ManejadorError.getUserMessage(v_error)}
                     </p>
                 )}
-                <TicketCreationPanel
-                    key={formKey}
+                <PanelCreacionTicket
+                    key={v_claveFormulario}
                     variant="dialog"
-                    departments={TICKET_DEPARTMENTS}
-                    onSubmit={handleSubmit}
-                    onCancel={close}
-                    loading={loading}
-                    uploadProgress={uploadProgress}
+                    departments={DEPARTAMENTOS_TICKET}
+                    onSubmit={fn_manejarEnvio}
+                    onCancel={fn_cerrar}
+                    loading={v_estaCargando}
+                    uploadProgress={v_progresoSubida}
                 />
-            </PopOver>
-            <PopOver
-                isOpen={!!created}
-                onClose={() => setCreated(null)}
+            </VentanaEmergente>
+            <VentanaEmergente
+                isOpen={!!v_creado}
+                onClose={() => fn_asignarCreado(null)}
                 withOverlay={false}
                 position="bottom-right"
                 ariaLabel="Ticket creado"
@@ -101,15 +110,15 @@ export function CreateTicketDialog() {
                         ✓
                     </span>
                     <div>
-                        <strong>Ticket {created?.label} creado</strong>
+                        <strong>Ticket {v_creado?.label} creado</strong>
                         <p>Puedes seguirlo desde Mis tickets.</p>
                     </div>
                     <button
                         type="button"
                         className={styles.toastAction}
                         onClick={() => {
-                            setViewing(created?.id || null);
-                            setCreated(null);
+                            fn_asignarViendo(v_creado?.id || null);
+                            fn_asignarCreado(null);
                         }}
                     >
                         Ver ticket
@@ -117,15 +126,19 @@ export function CreateTicketDialog() {
                     <button
                         type="button"
                         className={styles.close}
-                        onClick={() => setCreated(null)}
+                        onClick={() => fn_asignarCreado(null)}
                         aria-label="Cerrar aviso"
                     >
                         <span aria-hidden="true">×</span>
                     </button>
                 </div>
-            </PopOver>
-            <TicketDetail isOpen={!!viewing} ticketId={viewing || ""} onClose={() => setViewing(null)} />
+            </VentanaEmergente>
+            <DetalleTicket
+                isOpen={!!v_viendo}
+                ticketId={v_viendo || ""}
+                onClose={() => fn_asignarViendo(null)}
+            />
         </>
     );
 }
-export default CreateTicketDialog;
+export default DialogoCrearTicket;

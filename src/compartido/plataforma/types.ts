@@ -1,4 +1,4 @@
-export type Field = {
+export type Campo = {
     key: string;
     label: string;
     type:
@@ -20,22 +20,22 @@ export type Field = {
     min?: number;
     max?: number;
 };
-export type Definition = {
+export type Definicion = {
     title: string;
     states?: string[];
     singular: string;
     permission: string;
     group: string;
-    fields: Field[];
+    fields: Campo[];
     immutable?: boolean;
     actions: Record<string, boolean>;
 };
-export type PlatformContextData = {
+export type DatosContextoPlataforma = {
     enabled: boolean;
     inventoryConnected?: boolean;
     defaultTicketTeamId?: string;
     actor: { id: number; nombre: string; admin: boolean; mode: string };
-    definitions: Record<string, Definition>;
+    definitions: Record<string, Definicion>;
     teams: { id: string; nombre: string }[];
     memberships: { equipoId: string; funcion: string }[];
     capabilities: {
@@ -48,7 +48,7 @@ export type PlatformContextData = {
     };
     timezone: string;
 };
-export type PlatformRecord = {
+export type RegistroPlataforma = {
     labels?: Record<string, string>;
     id: string;
     nombre: string;
@@ -61,7 +61,7 @@ export type PlatformRecord = {
     actualizadoEn: string;
     datos: Record<string, unknown>;
 };
-export type PageResult<T> = {
+export type ResultadoPagina<T> = {
     items: T[];
     total: number;
     offset: number;

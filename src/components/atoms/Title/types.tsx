@@ -1,9 +1,9 @@
 import { ReactNode } from "react";
-export type TitleVariant = "xlarge" | "large" | "mid";
-export interface TitleProps {
+export type VarianteTitulo = "xlarge" | "large" | "mid";
+export interface PropsTitulo {
     id?: string;
     children: ReactNode;
-    variant?: TitleVariant;
+    variant?: VarianteTitulo;
     tag?: "h1" | "h2" | "h3" | "h4";
     className?: string;
 }

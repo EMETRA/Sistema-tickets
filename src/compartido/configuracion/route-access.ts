@@ -1,14 +1,16 @@
-import { UserRole } from "@/compartido/tipos/roles";
-import { PAGES_CONFIG, ROLE_LAYOUTS } from "@/compartido/configuracion/navigation";
+import { RolUsuario } from "@/compartido/tipos/roles";
+import { CONFIGURACION_PAGINAS, PLANTILLAS_ROL } from "@/compartido/configuracion/navigation";
 
 /**
  * Paths base permitidos por rol, derivados de ROLE_LAYOUTS + PAGES_CONFIG.
  * Las rutas del espacio requieren sesión; su alcance se verifica con permisos del API.
  */
-function getAllowedPathsForRole(role: UserRole): string[] {
-    const layout = ROLE_LAYOUTS[role] ?? ROLE_LAYOUTS.USUARIO;
+function fn_obtenerRutasPermitidasParaRol(role: RolUsuario): string[] {
+    const v_plantilla = PLANTILLAS_ROL[role] ?? PLANTILLAS_ROL.USUARIO;
 
-    return layout.map((pageId) => PAGES_CONFIG[pageId]?.path).filter((path): path is string => Boolean(path));
+    return v_plantilla
+        .map((pageId) => CONFIGURACION_PAGINAS[pageId]?.path)
+        .filter((path): path is string => Boolean(path));
 }
 
 /**
@@ -16,7 +18,7 @@ function getAllowedPathsForRole(role: UserRole): string[] {
  * Match por igualdad o prefijo (p.ej. /home → /home/informatica/..., /equipo → /equipo/123).
  * Rutas no listadas en ROLE_LAYOUTS se deniegan.
  */
-export function canAccessPath(role: UserRole | null | undefined, pathname: string): boolean {
+export function fn_puedeAccederRuta(role: RolUsuario | null | undefined, pathname: string): boolean {
     if (!role) return false;
     if (
         pathname.startsWith("/espacio/") ||
@@ -27,9 +29,9 @@ export function canAccessPath(role: UserRole | null | undefined, pathname: strin
     )
         return true;
 
-    const allowedPaths = getAllowedPathsForRole(role);
+    const v_rutasPermitidas = fn_obtenerRutasPermitidasParaRol(role);
 
-    return allowedPaths.some((basePath) => {
+    return v_rutasPermitidas.some((basePath) => {
         if (pathname === basePath) return true;
         if (pathname.startsWith(`${basePath}/`)) return true;
         return false;

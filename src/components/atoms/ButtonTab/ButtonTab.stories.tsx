@@ -1,16 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { ButtonTab } from "./index";
+import { PestanaBoton } from "./index";
 
-const meta: Meta<typeof ButtonTab> = {
+const META: Meta<typeof PestanaBoton> = {
     title: "Atoms/ButtonTab",
-    component: ButtonTab,
+    component: PestanaBoton,
     tags: ["autodocs"],
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const Default: Story = {
+export const Predeterminado: Historia = {
     args: {
         value: "all",
         onChange: () => undefined,

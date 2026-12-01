@@ -1,2 +1,2 @@
-export { default as HistoryMessage } from "./HistoryMessage";
+export { default as MensajeHistorial } from "./HistoryMessage";
 export * from "./types";

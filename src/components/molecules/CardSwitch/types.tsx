@@ -1,10 +1,10 @@
-export interface CardSwitchOption {
+export interface OpcionTarjetaInterruptor {
     label: string;
     value: string;
 }
 
-export interface CardSwitchProps {
-    options: CardSwitchOption[];
+export interface PropsTarjetaInterruptor {
+    options: OpcionTarjetaInterruptor[];
     value: string;
     onChange: (value: string) => void;
     className?: string;

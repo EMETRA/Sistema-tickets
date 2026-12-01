@@ -1,2 +1,2 @@
-export { SystemLayout } from "./SystemLayout";
-export type { SystemLayoutProps } from "./types";
+export { PlantillaSistema } from "./SystemLayout";
+export type { PropsPlantillaSistema } from "./types";

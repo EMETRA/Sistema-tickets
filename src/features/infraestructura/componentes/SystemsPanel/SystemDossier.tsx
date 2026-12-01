@@ -1,69 +1,70 @@
 "use client";
-import { usePlatformQuery } from "@/compartido/plataforma/query";
+import { useConsultaPlataforma } from "@/compartido/plataforma/query";
 import { useState } from "react";
-import { Button } from "@/components/atoms/Button";
-import { PopOver } from "@/components/atoms/PopOver";
-import { usePlatform } from "@/compartido/plataforma/context";
-import type { PlatformRecord } from "@/compartido/plataforma/types";
-import { daysFromToday, relativeDays } from "../AssetsPanel/assetDates";
-import { RecordDetail } from "@/features/registros/componentes/ResourceWorkspace/RecordDetail";
-import { RecordEditor } from "@/features/registros/componentes/ResourceWorkspace/RecordEditor";
+import { Boton } from "@/components/atoms/Button";
+import { VentanaEmergente } from "@/components/atoms/PopOver";
+import { usePlataforma } from "@/compartido/plataforma/context";
+import type { RegistroPlataforma } from "@/compartido/plataforma/types";
+import { fn_obtenerDiasDesdeHoy, fn_obtenerDiasRelativos } from "../AssetsPanel/assetDates";
+import { DetalleRegistro } from "@/features/registros/componentes/ResourceWorkspace/RecordDetail";
+import { EditorRegistro } from "@/features/registros/componentes/ResourceWorkspace/RecordEditor";
 import {
-    ENVIRONMENTS,
-    ENV_LABEL,
-    RESULT,
-    SEVERITY,
-    isOpenIncident,
-    lastDeploy,
-    type Portfolio,
+    ENTORNOS,
+    ETIQUETA_ENTORNO,
+    RESULTADO,
+    GRAVEDAD,
+    fn_esIncidenteAbierto,
+    fn_obtenerUltimoDespliegue,
+    type Portafolio,
 } from "./systemsData";
 import common from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 import styles from "./SystemsPanel.module.scss";
 
-type Sub = { type: string; record: PlatformRecord };
+type Sub = { type: string; record: RegistroPlataforma };
 
 /** Expediente de un sistema: enlaces, servidor, entornos, repositorios, despliegues, incidentes y esquemas. */
-export function SystemDossier({
+export function ExpedienteSistema({
     app,
     portfolio,
     onClose,
     onChanged,
 }: {
-    app: PlatformRecord;
-    portfolio: Portfolio;
+    app: RegistroPlataforma;
+    portfolio: Portafolio;
     onClose: () => void;
     onChanged: () => void;
 }) {
-    const { data } = usePlatform();
-    const [sub, setSub] = useState<Sub | null>(null);
-    const [create, setCreate] = useState<string | null>(null);
-    const [editing, setEditing] = useState<Sub | null>(null);
+    const { data: v_datos } = usePlataforma();
+    const [v_sub, fn_asignarSub] = useState<Sub | null>(null);
+    const [v_creacion, fn_asignarCreacion] = useState<string | null>(null);
+    const [v_editando, fn_asignarEditando] = useState<Sub | null>(null);
     // El detalle trae los nombres de las referencias (responsable, servidor).
-    const detailQuery = usePlatformQuery<PlatformRecord>(`/records/aplicaciones/${app.id}`, {
+    const v_consultaDetalle = useConsultaPlataforma<RegistroPlataforma>(`/records/aplicaciones/${app.id}`, {
         placeholderData: app,
     });
-    const detail = detailQuery.data ?? app;
-    const can = (type: string, action: "INSERTAR" | "EDITAR") => !!data?.definitions[type]?.actions[action];
-    const repos = portfolio.repos.filter((r) => r.datos.aplicacionId === app.id);
-    const deploys = portfolio.deploys
+    const v_detalle = v_consultaDetalle.data ?? app;
+    const fn_puede = (type: string, action: "INSERTAR" | "EDITAR") =>
+        !!v_datos?.definitions[type]?.actions[action];
+    const v_repositorios = portfolio.repos.filter((r) => r.datos.aplicacionId === app.id);
+    const v_despliegues = portfolio.deploys
         .filter((d) => d.datos.aplicacionId === app.id)
         .sort((a, b) => String(b.datos.fecha).localeCompare(String(a.datos.fecha)));
-    const incidents = portfolio.incidents
+    const v_incidentes = portfolio.incidents
         .filter((i) => i.datos.aplicacionId === app.id)
         .sort(
             (a, b) =>
-                Number(isOpenIncident(b)) - Number(isOpenIncident(a)) ||
-                (SEVERITY[String(b.datos.severidad)]?.[2] || 0) -
-                    (SEVERITY[String(a.datos.severidad)]?.[2] || 0),
+                Number(fn_esIncidenteAbierto(b)) - Number(fn_esIncidenteAbierto(a)) ||
+                (GRAVEDAD[String(b.datos.severidad)]?.[2] || 0) -
+                    (GRAVEDAD[String(a.datos.severidad)]?.[2] || 0),
         );
-    const schemas = portfolio.schemas.filter((s) => s.datos.aplicacionId === app.id);
-    const server = portfolio.servers[String(app.datos.servidorId || "")];
-    const busy = !!(sub || create || editing);
+    const v_esquemas = portfolio.schemas.filter((s) => s.datos.aplicacionId === app.id);
+    const v_servidor = portfolio.servers[String(app.datos.servidorId || "")];
+    const v_estaOcupado = !!(v_sub || v_creacion || v_editando);
 
     return (
         <>
-            <PopOver
-                isOpen={!busy}
+            <VentanaEmergente
+                isOpen={!v_estaOcupado}
                 onClose={onClose}
                 ariaLabel={"Expediente de " + app.nombre}
                 className={styles.dossier}
@@ -97,17 +98,17 @@ export function SystemDossier({
                     <dl className={styles.facts}>
                         <div>
                             <dt>Responsable</dt>
-                            <dd>{detail.labels?.responsableId || "Sin asignar"}</dd>
+                            <dd>{v_detalle.labels?.responsableId || "Sin asignar"}</dd>
                         </div>
                         <div>
                             <dt>Servidor</dt>
                             <dd>
-                                {server ? (
-                                    <span className={styles.health} data-health={server.health}>
-                                        {server.name}
+                                {v_servidor ? (
+                                    <span className={styles.health} data-health={v_servidor.health}>
+                                        {v_servidor.name}
                                     </span>
                                 ) : (
-                                    detail.labels?.servidorId || "Sin servidor"
+                                    v_detalle.labels?.servidorId || "Sin servidor"
                                 )}
                             </dd>
                         </div>
@@ -132,19 +133,19 @@ export function SystemDossier({
                     <section className={styles.block}>
                         <h3>Entornos</h3>
                         <div className={styles.envs}>
-                            {ENVIRONMENTS.map((env) => {
-                                const d = lastDeploy(portfolio.deploys, app.id, env);
-                                const [label, tone] = d
-                                    ? RESULT[String(d.datos.resultado)] || ["Registrado", "neutral"]
+                            {ENTORNOS.map((env) => {
+                                const v_d = fn_obtenerUltimoDespliegue(portfolio.deploys, app.id, env);
+                                const [v_etiqueta, v_tono] = v_d
+                                    ? RESULTADO[String(v_d.datos.resultado)] || ["Registrado", "neutral"]
                                     : ["Sin despliegue", "none"];
                                 return (
-                                    <span key={env} className={styles.env} data-tone={tone}>
-                                        <small>{ENV_LABEL[env]}</small>
-                                        <code>{d ? String(d.datos.revision) : "—"}</code>
+                                    <span key={env} className={styles.env} data-tone={v_tono}>
+                                        <small>{ETIQUETA_ENTORNO[env]}</small>
+                                        <code>{v_d ? String(v_d.datos.revision) : "—"}</code>
                                         <em>
-                                            {d
-                                                ? `${label} · ${relativeDays(daysFromToday(d.datos.fecha)).toLowerCase()}`
-                                                : label}
+                                            {v_d
+                                                ? `${v_etiqueta} · ${fn_obtenerDiasRelativos(fn_obtenerDiasDesdeHoy(v_d.datos.fecha)).toLowerCase()}`
+                                                : v_etiqueta}
                                         </em>
                                     </span>
                                 );
@@ -155,40 +156,46 @@ export function SystemDossier({
                     <div className={styles.columns}>
                         <section className={styles.block}>
                             <div className={styles.blockHead}>
-                                <h3>Incidentes ({incidents.filter(isOpenIncident).length} abiertos)</h3>
-                                {can("incidencias", "INSERTAR") && (
+                                <h3>
+                                    Incidentes ({v_incidentes.filter(fn_esIncidenteAbierto).length} abiertos)
+                                </h3>
+                                {fn_puede("incidencias", "INSERTAR") && (
                                     <button
                                         type="button"
                                         className={common.link}
-                                        onClick={() => setCreate("incidencias")}
+                                        onClick={() => fn_asignarCreacion("incidencias")}
                                     >
                                         + Registrar incidente
                                     </button>
                                 )}
                             </div>
                             <ul className={styles.rows}>
-                                {incidents.map((i) => {
-                                    const [label, tone] = SEVERITY[String(i.datos.severidad)] || [
+                                {v_incidentes.map((i) => {
+                                    const [v_etiqueta, v_tono] = GRAVEDAD[String(i.datos.severidad)] || [
                                         "Sin severidad",
                                         "neutral",
                                     ];
-                                    const open = isOpenIncident(i);
+                                    const v_estaAbierto = fn_esIncidenteAbierto(i);
                                     return (
-                                        <li key={i.id} data-closed={!open || undefined}>
+                                        <li key={i.id} data-closed={!v_estaAbierto || undefined}>
                                             <button
                                                 type="button"
-                                                onClick={() => setSub({ type: "incidencias", record: i })}
+                                                onClick={() =>
+                                                    fn_asignarSub({ type: "incidencias", record: i })
+                                                }
                                             >
                                                 <span
                                                     className={common.chip}
-                                                    data-tone={open ? tone : "neutral"}
+                                                    data-tone={v_estaAbierto ? v_tono : "neutral"}
                                                 >
-                                                    {open ? label : "Cerrado"}
+                                                    {v_estaAbierto ? v_etiqueta : "Cerrado"}
                                                 </span>
                                                 <span className={styles.rowText}>
                                                     {i.nombre}
                                                     <small>
-                                                        {relativeDays(daysFromToday(i.creadoEn))}
+                                                        {fn_obtenerDiasRelativos(
+                                                            fn_obtenerDiasDesdeHoy(i.creadoEn),
+                                                        )}
                                                         {i.datos.ticketId
                                                             ? ` · Ticket #${String(i.datos.ticketId)}`
                                                             : ""}
@@ -198,7 +205,7 @@ export function SystemDossier({
                                         </li>
                                     );
                                 })}
-                                {!incidents.length && (
+                                {!v_incidentes.length && (
                                     <li className={styles.none}>Sin incidentes registrados.</li>
                                 )}
                             </ul>
@@ -206,42 +213,46 @@ export function SystemDossier({
                         <section className={styles.block}>
                             <div className={styles.blockHead}>
                                 <h3>Despliegues</h3>
-                                {can("despliegues", "INSERTAR") && (
+                                {fn_puede("despliegues", "INSERTAR") && (
                                     <button
                                         type="button"
                                         className={common.link}
-                                        onClick={() => setCreate("despliegues")}
+                                        onClick={() => fn_asignarCreacion("despliegues")}
                                     >
                                         + Registrar despliegue
                                     </button>
                                 )}
                             </div>
                             <ol className={styles.timeline}>
-                                {deploys.slice(0, 6).map((d) => {
-                                    const [label, tone] = RESULT[String(d.datos.resultado)] || [
+                                {v_despliegues.slice(0, 6).map((d) => {
+                                    const [v_etiqueta, v_tono] = RESULTADO[String(d.datos.resultado)] || [
                                         "Registrado",
                                         "neutral",
                                     ];
                                     return (
-                                        <li key={d.id} data-tone={tone}>
+                                        <li key={d.id} data-tone={v_tono}>
                                             <button
                                                 type="button"
-                                                onClick={() => setSub({ type: "despliegues", record: d })}
+                                                onClick={() =>
+                                                    fn_asignarSub({ type: "despliegues", record: d })
+                                                }
                                             >
                                                 <code>{String(d.datos.revision)}</code>
                                                 <span className={styles.rowText}>
-                                                    {ENV_LABEL[String(d.datos.entorno)] ||
+                                                    {ETIQUETA_ENTORNO[String(d.datos.entorno)] ||
                                                         String(d.datos.entorno)}{" "}
-                                                    · {label}
+                                                    · {v_etiqueta}
                                                     <small>
-                                                        {relativeDays(daysFromToday(d.datos.fecha))}
+                                                        {fn_obtenerDiasRelativos(
+                                                            fn_obtenerDiasDesdeHoy(d.datos.fecha),
+                                                        )}
                                                     </small>
                                                 </span>
                                             </button>
                                         </li>
                                     );
                                 })}
-                                {!deploys.length && (
+                                {!v_despliegues.length && (
                                     <li className={styles.none}>Sin despliegues registrados.</li>
                                 )}
                             </ol>
@@ -252,11 +263,11 @@ export function SystemDossier({
                         <section className={styles.block}>
                             <h3>Repositorios</h3>
                             <ul className={styles.rows}>
-                                {repos.map((r) => (
+                                {v_repositorios.map((r) => (
                                     <li key={r.id}>
                                         <button
                                             type="button"
-                                            onClick={() => setSub({ type: "repositorios", record: r })}
+                                            onClick={() => fn_asignarSub({ type: "repositorios", record: r })}
                                         >
                                             <span className={common.chip}>
                                                 {String(r.datos.componente || "OTRO")}
@@ -268,7 +279,7 @@ export function SystemDossier({
                                         </button>
                                     </li>
                                 ))}
-                                {!repos.length && (
+                                {!v_repositorios.length && (
                                     <li className={styles.none}>Sin repositorios vinculados.</li>
                                 )}
                             </ul>
@@ -276,11 +287,11 @@ export function SystemDossier({
                         <section className={styles.block}>
                             <h3>Esquemas Oracle</h3>
                             <ul className={styles.rows}>
-                                {schemas.map((s) => (
+                                {v_esquemas.map((s) => (
                                     <li key={s.id}>
                                         <button
                                             type="button"
-                                            onClick={() => setSub({ type: "esquemas", record: s })}
+                                            onClick={() => fn_asignarSub({ type: "esquemas", record: s })}
                                         >
                                             <code>{String(s.datos.owner || "—")}</code>
                                             <span className={styles.rowText}>
@@ -292,7 +303,7 @@ export function SystemDossier({
                                         </button>
                                     </li>
                                 ))}
-                                {!schemas.length && (
+                                {!v_esquemas.length && (
                                     <li className={styles.none}>Sin esquemas registrados.</li>
                                 )}
                             </ul>
@@ -300,41 +311,43 @@ export function SystemDossier({
                     </div>
                 </div>
                 <footer className={styles.dossierFoot}>
-                    <Button
+                    <Boton
                         variant="outlined"
-                        onClick={() => setSub({ type: "aplicaciones", record: detail })}
+                        onClick={() => fn_asignarSub({ type: "aplicaciones", record: v_detalle })}
                     >
                         Ver ficha completa
-                    </Button>
-                    {can("aplicaciones", "EDITAR") && (
-                        <Button onClick={() => setEditing({ type: "aplicaciones", record: detail })}>
+                    </Boton>
+                    {fn_puede("aplicaciones", "EDITAR") && (
+                        <Boton
+                            onClick={() => fn_asignarEditando({ type: "aplicaciones", record: v_detalle })}
+                        >
                             Editar sistema
-                        </Button>
+                        </Boton>
                     )}
                 </footer>
-            </PopOver>
-            {sub && !editing && (
-                <RecordDetail
-                    type={sub.type}
-                    record={sub.record}
-                    onClose={() => setSub(null)}
-                    onEdit={(r) => setEditing({ type: sub.type, record: r })}
+            </VentanaEmergente>
+            {v_sub && !v_editando && (
+                <DetalleRegistro
+                    type={v_sub.type}
+                    record={v_sub.record}
+                    onClose={() => fn_asignarSub(null)}
+                    onEdit={(r) => fn_asignarEditando({ type: v_sub.type, record: r })}
                     onChanged={onChanged}
                 />
             )}
-            {(create || editing) && (
-                <RecordEditor
-                    type={editing?.type || create!}
-                    record={editing?.record}
-                    initial={create ? { aplicacionId: app.id } : undefined}
+            {(v_creacion || v_editando) && (
+                <EditorRegistro
+                    type={v_editando?.type || v_creacion!}
+                    record={v_editando?.record}
+                    initial={v_creacion ? { aplicacionId: app.id } : undefined}
                     onClose={() => {
-                        setCreate(null);
-                        setEditing(null);
+                        fn_asignarCreacion(null);
+                        fn_asignarEditando(null);
                     }}
                     onSaved={() => {
-                        setCreate(null);
-                        setEditing(null);
-                        setSub(null);
+                        fn_asignarCreacion(null);
+                        fn_asignarEditando(null);
+                        fn_asignarSub(null);
                         onChanged();
                     }}
                 />
@@ -342,4 +355,4 @@ export function SystemDossier({
         </>
     );
 }
-export default SystemDossier;
+export default ExpedienteSistema;

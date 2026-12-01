@@ -3,9 +3,9 @@
 import React from "react";
 import classNames from "classnames";
 import { Avatar } from "../../../../components/atoms/Avatar";
-import { Text } from "../../../../components/atoms/Text";
-import UserChip from "@/components/atoms/UserChip/UserChip";
-import { AssignedChipProps } from "./types";
+import { Texto } from "../../../../components/atoms/Text";
+import ChipUsuario from "@/components/atoms/UserChip/UserChip";
+import { PropsChipAsignado } from "./types";
 import styles from "./AssignedChip.module.scss";
 
 /**
@@ -14,7 +14,7 @@ import styles from "./AssignedChip.module.scss";
  * @param {AssignedChipProps} props - Las propiedades del componente
  * @returns {JSX.Element} El componente AssignedChip renderizado
  */
-export const AssignedChip: React.FC<AssignedChipProps> = ({
+export const ChipAsignado: React.FC<PropsChipAsignado> = ({
     assigned,
     userName,
     avatarSrc,
@@ -27,9 +27,9 @@ export const AssignedChip: React.FC<AssignedChipProps> = ({
         return (
             <div className={classNames(styles.AssignedChip, className)} onClick={onClick}>
                 <Avatar src="/images/no-user.png" size="sm" className={styles.avatar} />
-                <Text variant="body" className={styles.userName}>
+                <Texto variant="body" className={styles.userName}>
                     Sin asignar
-                </Text>
+                </Texto>
             </div>
         );
     }
@@ -37,7 +37,7 @@ export const AssignedChip: React.FC<AssignedChipProps> = ({
     // Si está asignado, mostrar usuario
     return (
         <div className={classNames(styles.AssignedChip, className)} onClick={onClick}>
-            <UserChip
+            <ChipUsuario
                 userName={userName!}
                 avatarProps={{
                     src: avatarSrc,
@@ -48,4 +48,4 @@ export const AssignedChip: React.FC<AssignedChipProps> = ({
     );
 };
 
-export default AssignedChip;
+export default ChipAsignado;

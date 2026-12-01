@@ -1,4 +1,4 @@
-import type { GuardarNoticiaCmsInput } from "@/features/comunicacion/servicios/graphql/COM03/types";
+import type { EntradaGuardarNoticiaCms } from "@/features/comunicacion/servicios/graphql/COM03/types";
 
 /**
  * Último intento de guardado: la clave que se usó y el contenido que se envió con ella.
@@ -14,7 +14,7 @@ export interface IntentoGuardado {
  * El input se arma siempre en el mismo orden (buildGuardarNoticiaPayload), así que dos inputs
  * iguales dan el mismo texto.
  */
-export function contenidoDelIntento(input: GuardarNoticiaCmsInput): string {
+export function fn_obtenerContenidoDelIntento(input: EntradaGuardarNoticiaCms): string {
     return JSON.stringify({ ...input, claveIdempotente: undefined });
 }
 
@@ -26,7 +26,7 @@ export function contenidoDelIntento(input: GuardarNoticiaCmsInput): string {
  *   IDEMPOTENCY_CONFLICT.
  * `nuevaClave` debe devolver de 1 a 64 caracteres (createIdempotencyKey: UUID de 36).
  */
-export function claveParaIntento(
+export function fn_obtenerClaveParaIntento(
     anterior: IntentoGuardado | null,
     contenido: string,
     nuevaClave: () => string,

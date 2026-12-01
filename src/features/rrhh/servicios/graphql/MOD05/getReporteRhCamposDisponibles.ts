@@ -5,7 +5,7 @@
  * - codigo
  * - etiqueta
  */
-export const GET_REPORTE_RH_CAMPOS_DISPONIBLES_QUERY = `
+export const CONSULTA_OBTENER_REPORTE_RH_CAMPOS_DISPONIBLES = `
   query ReporteRhCamposDisponibles {
     reporteRhCamposDisponibles {
       codigo

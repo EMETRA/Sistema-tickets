@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { accessNavigation } from "@/compartido/plataforma/access-navigation";
+import { fn_obtenerNavegacionAcceso } from "@/compartido/plataforma/access-navigation";
 import styles from "./AccessNavigation.module.scss";
-export function AccessNavigation({
+export function NavegacionAcceso({
     active,
     admin,
     corporate = false,
@@ -12,7 +12,7 @@ export function AccessNavigation({
 }) {
     return (
         <nav className={styles.navigation} aria-label="Personas y accesos">
-            {accessNavigation(admin).map((item) => (
+            {fn_obtenerNavegacionAcceso(admin).map((item) => (
                 <Link key={item.id} href={item.href} aria-current={active === item.id ? "page" : undefined}>
                     {item.label}
                 </Link>

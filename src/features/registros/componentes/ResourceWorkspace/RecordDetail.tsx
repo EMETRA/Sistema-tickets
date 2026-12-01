@@ -1,34 +1,41 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
-import { platformKey, queryErrorMessage, usePlatformQuery } from "@/compartido/plataforma/query";
-import { displayDate } from "@/compartido/utilidades/displayDate";
-import { statusLabel, statusTone } from "@/compartido/utilidades/statusTone";
+import {
+    fn_obtenerClavePlataforma,
+    fn_obtenerMensajeErrorConsulta,
+    useConsultaPlataforma,
+} from "@/compartido/plataforma/query";
+import { fn_obtenerFechaVisualizacion } from "@/compartido/utilidades/displayDate";
+import { fn_obtenerEtiquetaEstado, fn_obtenerTonoEstado } from "@/compartido/utilidades/statusTone";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/atoms/Button";
-import { resourceDefinition } from "@/compartido/plataforma/resources";
-import { usePlatform } from "@/compartido/plataforma/context";
-import { platformCommand, platformFetch } from "@/compartido/plataforma/client";
-import type { PlatformRecord } from "@/compartido/plataforma/types";
+import { Boton } from "@/components/atoms/Button";
+import { fn_obtenerDefinicionRecurso } from "@/compartido/plataforma/resources";
+import { usePlataforma } from "@/compartido/plataforma/context";
+import { fn_obtenerComandoPlataforma, fn_consultarPlataforma } from "@/compartido/plataforma/client";
+import type { RegistroPlataforma } from "@/compartido/plataforma/types";
 import Link from "next/link";
-import { RecordFiles } from "./RecordFiles";
+import { ArchivosRegistro } from "./RecordFiles";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 import sheet from "./RecordSheet.module.scss";
-import { WorkspaceIcon } from "@/components/atoms/WorkspaceIcon/WorkspaceIcon";
-import { PLATFORM_SECTIONS } from "@/compartido/plataforma/navigation";
-import { MeetingCard, ParticipantChips } from "@/features/calendario/componentes/MeetingFields/MeetingCard";
-import { meetingLink, meetingPlace } from "@/features/calendario/servicios/meeting";
-function display(value: unknown) {
+import { IconoEspacio } from "@/components/atoms/WorkspaceIcon/WorkspaceIcon";
+import { SECCIONES_PLATAFORMA } from "@/compartido/plataforma/navigation";
+import {
+    TarjetaReunion,
+    ChipsParticipante,
+} from "@/features/calendario/componentes/MeetingFields/MeetingCard";
+import { fn_obtenerEnlaceReunion, fn_obtenerLugarReunion } from "@/features/calendario/servicios/meeting";
+function fn_obtenerVisualizacion(value: unknown) {
     if (value === null || value === undefined || value === "") return "No disponible";
     if (typeof value === "boolean") return value ? "Sí" : "No";
     return Array.isArray(value) ? value.join(", ") : String(value).replaceAll("_", " ");
 }
-type RequestPreview = {
+type VistaPreviaSolicitud = {
     accessVersion: number;
     agregar: { id: number; nombre: string }[];
     retirar: { id: number; nombre: string }[];
     copiaIndependiente: boolean;
 };
-type Change = {
+type Cambio = {
     id: string;
     actor: string;
     accion: string;
@@ -37,7 +44,7 @@ type Change = {
     antes: unknown;
     despues: unknown;
 };
-type DetailRecord = PlatformRecord & {
+type RegistroDetalle = RegistroPlataforma & {
     labels?: Record<string, string>;
     invitacion?: {
         estado: string;
@@ -46,7 +53,7 @@ type DetailRecord = PlatformRecord & {
     };
 };
 
-export function RecordDetail({
+export function DetalleRegistro({
     type,
     record,
     onClose,
@@ -54,162 +61,171 @@ export function RecordDetail({
     onChanged,
 }: {
     type: string;
-    record: PlatformRecord;
+    record: RegistroPlataforma;
     onClose: () => void;
-    onEdit: (record: PlatformRecord) => void;
+    onEdit: (record: RegistroPlataforma) => void;
     onChanged: () => void;
 }) {
-    const { data } = usePlatform(),
-        def = resourceDefinition(type, data!.definitions[type]),
-        dialog = useRef<HTMLDialogElement>(null),
-        [tab, setTab] = useState("info"),
-        [error, setError] = useState(""),
-        [busy, setBusy] = useState(false),
-        [decision, setDecision] = useState("APROBAR"),
-        [observacion, setObservacion] = useState("");
-    const queryClient = useQueryClient();
-    const detailPath = "/records/" + type + "/" + record.id;
+    const { data: v_datos } = usePlataforma(),
+        v_definicion = fn_obtenerDefinicionRecurso(type, v_datos!.definitions[type]),
+        v_dialogo = useRef<HTMLDialogElement>(null),
+        [v_pestana, fn_asignarPestana] = useState("info"),
+        [v_error, fn_asignarError] = useState(""),
+        [v_estaOcupado, fn_asignarEstaOcupado] = useState(false),
+        [v_decision, fn_asignarDecision] = useState("APROBAR"),
+        [v_observacion, fn_asignarObservacion] = useState("");
+    const v_clienteConsulta = useQueryClient();
+    const v_rutaDetalle = "/records/" + type + "/" + record.id;
     // Ficha completa (con etiquetas e invitación); mientras llega se muestra la fila de la lista.
-    const detail = usePlatformQuery<DetailRecord>(detailPath, { placeholderData: record });
-    const current: DetailRecord = detail.data ?? record;
-    const setCurrent = (next: DetailRecord) => queryClient.setQueryData(platformKey(detailPath), next);
-    const historyQuery = usePlatformQuery<Change[]>(tab === "history" ? detailPath + "/history" : null);
-    const history = historyQuery.data ?? [];
-    const loadError = queryErrorMessage(detail.error || historyQuery.error);
-    const readOnly = type === "actividades" && current.visibilidad === "EMPRESA" && !data!.actor.admin;
-    const employment = current.datos._rrhh as { unidad?: string; puesto?: string } | undefined;
-    const automatic = current.datos._automatico as
+    const v_detalle = useConsultaPlataforma<RegistroDetalle>(v_rutaDetalle, { placeholderData: record });
+    const v_actual: RegistroDetalle = v_detalle.data ?? record;
+    const fn_asignarActual = (next: RegistroDetalle) =>
+        v_clienteConsulta.setQueryData(fn_obtenerClavePlataforma(v_rutaDetalle), next);
+    const v_consultaHistorial = useConsultaPlataforma<Cambio[]>(
+        v_pestana === "history" ? v_rutaDetalle + "/history" : null,
+    );
+    const v_historial = v_consultaHistorial.data ?? [];
+    const v_errorCarga = fn_obtenerMensajeErrorConsulta(v_detalle.error || v_consultaHistorial.error);
+    const v_esSoloLectura =
+        type === "actividades" && v_actual.visibilidad === "EMPRESA" && !v_datos!.actor.admin;
+    const v_empleo = v_actual.datos._rrhh as { unidad?: string; puesto?: string } | undefined;
+    const v_automatico = v_actual.datos._automatico as
         { cantidad?: number; primeraVez?: string; ultimaVez?: string } | undefined;
     useEffect(() => {
-        dialog.current?.showModal();
+        v_dialogo.current?.showModal();
     }, []);
-    const previewQuery = usePlatformQuery<RequestPreview>(
-        type === "solicitudes" && data!.actor.admin && current.estado === "PENDIENTE"
-            ? "/requests/" + current.id + "/preview"
+    const v_consultaVistaPrevia = useConsultaPlataforma<VistaPreviaSolicitud>(
+        type === "solicitudes" && v_datos!.actor.admin && v_actual.estado === "PENDIENTE"
+            ? "/requests/" + v_actual.id + "/preview"
             : null,
     );
-    const preview = previewQuery.data ?? null;
-    async function remove() {
-        setBusy(true);
-        setError("");
+    const v_vistaPrevia = v_consultaVistaPrevia.data ?? null;
+    async function fn_quitar() {
+        fn_asignarEstaOcupado(true);
+        fn_asignarError("");
         try {
-            await platformCommand(
-                "/records/" + type + "/" + current.id,
+            await fn_obtenerComandoPlataforma(
+                "/records/" + type + "/" + v_actual.id,
                 "DELETE",
-                { version: current.version },
-                data!.actor.admin,
-                "Retirar " + current.nombre + " conservando la trazabilidad",
+                { version: v_actual.version },
+                v_datos!.actor.admin,
+                "Retirar " + v_actual.nombre + " conservando la trazabilidad",
             );
             onChanged();
             onClose();
         } catch (e) {
-            setError(e instanceof Error ? e.message : "No se pudo retirar el registro.");
+            fn_asignarError(e instanceof Error ? e.message : "No se pudo retirar el registro.");
         } finally {
-            setBusy(false);
+            fn_asignarEstaOcupado(false);
         }
     }
-    async function decide() {
-        setBusy(true);
-        setError("");
+    async function fn_decidir() {
+        fn_asignarEstaOcupado(true);
+        fn_asignarError("");
         try {
-            const accessVersion = preview?.accessVersion;
-            const updated = await platformCommand<PlatformRecord>(
-                "/requests/" + current.id + "/decision",
+            const v_versionAcceso = v_vistaPrevia?.accessVersion;
+            const v_actualizado = await fn_obtenerComandoPlataforma<RegistroPlataforma>(
+                "/requests/" + v_actual.id + "/decision",
                 "POST",
                 {
-                    version: current.version,
-                    decision,
-                    observacion,
-                    ...(accessVersion ? { accessVersion } : {}),
+                    version: v_actual.version,
+                    decision: v_decision,
+                    observacion: v_observacion,
+                    ...(v_versionAcceso ? { accessVersion: v_versionAcceso } : {}),
                 },
                 true,
-                "Resolver solicitud: " + current.nombre,
+                "Resolver solicitud: " + v_actual.nombre,
             );
-            setCurrent(updated);
+            fn_asignarActual(v_actualizado);
             onChanged();
         } catch (e) {
-            setError(e instanceof Error ? e.message : "No se pudo resolver la solicitud.");
+            fn_asignarError(e instanceof Error ? e.message : "No se pudo resolver la solicitud.");
         } finally {
-            setBusy(false);
+            fn_asignarEstaOcupado(false);
         }
     }
-    async function provision() {
-        setBusy(true);
-        setError("");
+    async function fn_aprovisionar() {
+        fn_asignarEstaOcupado(true);
+        fn_asignarError("");
         try {
-            await platformCommand(
-                "/requests/" + current.id + "/provision",
+            await fn_obtenerComandoPlataforma(
+                "/requests/" + v_actual.id + "/provision",
                 "POST",
-                { version: current.version },
+                { version: v_actual.version },
                 true,
-                "Crear la cuenta aprobada de " + current.nombre,
+                "Crear la cuenta aprobada de " + v_actual.nombre,
             );
-            setCurrent(await platformFetch<PlatformRecord>("/records/" + type + "/" + current.id));
+            fn_asignarActual(
+                await fn_consultarPlataforma<RegistroPlataforma>("/records/" + type + "/" + v_actual.id),
+            );
             onChanged();
         } catch (e) {
-            setError(
+            fn_asignarError(
                 e instanceof Error ? e.message : "No se pudo crear la cuenta; la aprobación se conserva.",
             );
         } finally {
-            setBusy(false);
+            fn_asignarEstaOcupado(false);
         }
     }
     // Valor legible por tipo de campo; vacío se muestra como «—».
-    const sectionIcon =
-        PLATFORM_SECTIONS.find((s) => s.id === def.group)?.iconName || "table-cells-large-solid";
-    const teamName =
-        data!.teams.find((t) => t.id === current.equipoId)?.nombre || "Administración institucional";
-    const factValue = (field: { key: string; type: string }) => {
-        const label = current.labels?.[field.key];
-        const raw = current.datos[field.key];
-        if (label) return label;
-        if (raw === null || raw === undefined || raw === "") return null;
-        if (type === "actividades" && field.key === "lugar" && meetingLink(raw))
-            return meetingPlace(raw) ? `${meetingPlace(raw)} y en línea` : "En línea (ver enlace arriba)";
-        if (type === "actividades" && field.key === "participantes" && Array.isArray(raw))
-            return raw.length ? <ParticipantChips ids={raw.map(Number)} /> : null;
-        if (["date", "datetime"].includes(field.type)) return displayDate(raw);
-        if (field.type === "select") return statusLabel(String(raw));
+    const v_iconoSeccion =
+        SECCIONES_PLATAFORMA.find((s) => s.id === v_definicion.group)?.iconName || "table-cells-large-solid";
+    const v_nombreEquipo =
+        v_datos!.teams.find((t) => t.id === v_actual.equipoId)?.nombre || "Administración institucional";
+    const fn_obtenerValorDato = (field: { key: string; type: string }) => {
+        const v_etiqueta = v_actual.labels?.[field.key];
+        const v_crudo = v_actual.datos[field.key];
+        if (v_etiqueta) return v_etiqueta;
+        if (v_crudo === null || v_crudo === undefined || v_crudo === "") return null;
+        if (type === "actividades" && field.key === "lugar" && fn_obtenerEnlaceReunion(v_crudo))
+            return fn_obtenerLugarReunion(v_crudo)
+                ? `${fn_obtenerLugarReunion(v_crudo)} y en línea`
+                : "En línea (ver enlace arriba)";
+        if (type === "actividades" && field.key === "participantes" && Array.isArray(v_crudo))
+            return v_crudo.length ? <ChipsParticipante ids={v_crudo.map(Number)} /> : null;
+        if (["date", "datetime"].includes(field.type)) return fn_obtenerFechaVisualizacion(v_crudo);
+        if (field.type === "select") return fn_obtenerEtiquetaEstado(String(v_crudo));
         if (field.type === "url")
             return (
-                <a href={String(raw)} target="_blank" rel="noreferrer">
-                    {String(raw)} ↗
+                <a href={String(v_crudo)} target="_blank" rel="noreferrer">
+                    {String(v_crudo)} ↗
                 </a>
             );
-        return display(raw);
+        return fn_obtenerVisualizacion(v_crudo);
     };
     return (
         <dialog
-            ref={dialog}
+            ref={v_dialogo}
             className={`${styles.dialog} ${sheet.sheet}`}
             aria-labelledby="record-detail-title"
             onCancel={(e) => {
                 e.preventDefault();
-                if (!busy) onClose();
+                if (!v_estaOcupado) onClose();
             }}
         >
             {
                 <header className={sheet.head}>
                     <span className={sheet.icon} aria-hidden="true">
-                        <WorkspaceIcon name={sectionIcon} size={20} />
+                        <IconoEspacio name={v_iconoSeccion} size={20} />
                     </span>
                     <div className={sheet.titles}>
                         <p className={sheet.kind}>
-                            {def.singular}
-                            <span className={styles.chip} data-tone={statusTone(current.estado)}>
-                                {statusLabel(current.estado)}
+                            {v_definicion.singular}
+                            <span className={styles.chip} data-tone={fn_obtenerTonoEstado(v_actual.estado)}>
+                                {fn_obtenerEtiquetaEstado(v_actual.estado)}
                             </span>
                         </p>
-                        <h2 id="record-detail-title">{current.nombre}</h2>
+                        <h2 id="record-detail-title">{v_actual.nombre}</h2>
                         <p className={sheet.sub}>
-                            {teamName} · Actualizado {displayDate(current.actualizadoEn)}
+                            {v_nombreEquipo} · Actualizado{" "}
+                            {fn_obtenerFechaVisualizacion(v_actual.actualizadoEn)}
                         </p>
                     </div>
                     <button
                         type="button"
                         className={sheet.close}
                         onClick={onClose}
-                        disabled={busy}
+                        disabled={v_estaOcupado}
                         aria-label="Cerrar ficha"
                     >
                         ×
@@ -218,38 +234,40 @@ export function RecordDetail({
             }
             <div className={sheet.body}>
                 <div className={styles.toolbar} hidden>
-                    <span className={styles.chip} data-tone={statusTone(current.estado)}>
-                        {statusLabel(current.estado)}
+                    <span className={styles.chip} data-tone={fn_obtenerTonoEstado(v_actual.estado)}>
+                        {fn_obtenerEtiquetaEstado(v_actual.estado)}
                     </span>
                     <div className={styles.actions}>
-                        {!readOnly && def.actions.EDITAR && (
-                            <Button variant="outlined" onClick={() => onEdit(current)}>
+                        {!v_esSoloLectura && v_definicion.actions.EDITAR && (
+                            <Boton variant="outlined" onClick={() => onEdit(v_actual)}>
                                 Editar
-                            </Button>
+                            </Boton>
                         )}
-                        {!readOnly && def.actions.ELIMINAR && !current.datos._rrhh && (
-                            <Button
+                        {!v_esSoloLectura && v_definicion.actions.ELIMINAR && !v_actual.datos._rrhh && (
+                            <Boton
                                 variant="outlined"
-                                onClick={() => void remove()}
-                                state={busy ? "loading" : "default"}
+                                onClick={() => void fn_quitar()}
+                                state={v_estaOcupado ? "loading" : "default"}
                             >
                                 Retirar
-                            </Button>
+                            </Boton>
                         )}
                     </div>
                 </div>
-                {["equipos", "miembros"].includes(type) && data?.definitions.activos?.actions.LEER && (
+                {["equipos", "miembros"].includes(type) && v_datos?.definitions.activos?.actions.LEER && (
                     <Link
                         className={styles.link}
                         href={
                             "/espacio/inventario?view=inventario&" +
-                            (type === "equipos" ? "equipoId=" + current.id : "usuarioId=" + current.usuarioId)
+                            (type === "equipos"
+                                ? "equipoId=" + v_actual.id
+                                : "usuarioId=" + v_actual.usuarioId)
                         }
                     >
                         Ver bienes asignados en el inventario
                     </Link>
                 )}
-                {readOnly && (
+                {v_esSoloLectura && (
                     <p className={styles.muted}>Este registro está disponible solo para consulta.</p>
                 )}
                 <nav className={styles.tabs} aria-label="Detalle del registro">
@@ -260,31 +278,33 @@ export function RecordDetail({
                     ].map(([id, label]) => (
                         <button
                             key={id}
-                            aria-current={tab === id ? "page" : undefined}
-                            onClick={() => setTab(id)}
+                            aria-current={v_pestana === id ? "page" : undefined}
+                            onClick={() => fn_asignarPestana(id)}
                         >
                             {label}
                         </button>
                     ))}
                 </nav>
-                {(error || loadError || previewQuery.error) && (
+                {(v_error || v_errorCarga || v_consultaVistaPrevia.error) && (
                     <p role="alert" className={styles.error}>
-                        {error || loadError || queryErrorMessage(previewQuery.error)}
+                        {v_error ||
+                            v_errorCarga ||
+                            fn_obtenerMensajeErrorConsulta(v_consultaVistaPrevia.error)}
                     </p>
                 )}
-                {tab === "files" ? (
-                    <RecordFiles type={type} record={current} readOnly={readOnly} />
-                ) : tab === "history" ? (
+                {v_pestana === "files" ? (
+                    <ArchivosRegistro type={type} record={v_actual} readOnly={v_esSoloLectura} />
+                ) : v_pestana === "history" ? (
                     <section className={styles.card}>
                         <h3>Historial de cambios</h3>
                         <ul className={styles.timeline}>
-                            {history.map((item) => (
+                            {v_historial.map((item) => (
                                 <li key={item.id}>
                                     <strong>
                                         {item.accion.replaceAll("_", " ")} · {item.resultado}
                                     </strong>
                                     <p className={styles.muted}>
-                                        {item.actor} · {displayDate(item.fecha)}
+                                        {item.actor} · {fn_obtenerFechaVisualizacion(item.fecha)}
                                     </p>
                                     <details>
                                         <summary>Ver cambios registrados</summary>
@@ -305,60 +325,61 @@ export function RecordDetail({
                                 </li>
                             ))}
                         </ul>
-                        {!history.length && (
+                        {!v_historial.length && (
                             <p className={styles.muted}>No hay movimientos adicionales registrados.</p>
                         )}
                     </section>
                 ) : (
                     <>
                         <section>
-                            {type === "incidencias" && automatic && (
+                            {type === "incidencias" && v_automatico && (
                                 <div>
                                     <h3>Detectada automáticamente</h3>
                                     <p>
-                                        Ocurrencias: {automatic.cantidad} · Primera detección:{" "}
-                                        {displayDate(automatic.primeraVez)} · Última detección:{" "}
-                                        {displayDate(automatic.ultimaVez)}
+                                        Ocurrencias: {v_automatico.cantidad} · Primera detección:{" "}
+                                        {fn_obtenerFechaVisualizacion(v_automatico.primeraVez)} · Última
+                                        detección: {fn_obtenerFechaVisualizacion(v_automatico.ultimaVez)}
                                     </p>
                                 </div>
                             )}
-                            {employment && (
+                            {v_empleo && (
                                 <div className={styles.card}>
                                     <h3>Datos de RRHH</h3>
                                     <p className={styles.muted}>
                                         Unidad institucional:{" "}
                                         {type === "equipos"
-                                            ? current.nombre
-                                            : data!.teams.find((t) => t.id === current.equipoId)?.nombre ||
-                                              "Consulta la ficha del equipo"}
+                                            ? v_actual.nombre
+                                            : v_datos!.teams.find((t) => t.id === v_actual.equipoId)
+                                                  ?.nombre || "Consulta la ficha del equipo"}
                                         . El puesto se actualiza al generar equipos desde RRHH.
                                     </p>
-                                    {employment.puesto && (
+                                    {v_empleo.puesto && (
                                         <p>
                                             <strong>Puesto: </strong>
-                                            {employment.puesto}
+                                            {v_empleo.puesto}
                                         </p>
                                     )}
                                 </div>
                             )}
-                            {["activos", "dispositivos"].includes(type) && !!current.datos._inventario && (
+                            {["activos", "dispositivos"].includes(type) && !!v_actual.datos._inventario && (
                                 <section className={styles.card}>
                                     <h3>Asignación institucional</h3>
                                     <p>
                                         Tarjeta:{" "}
                                         {String(
-                                            (current.datos._inventario as { tarjeta?: string }).tarjeta || "",
+                                            (v_actual.datos._inventario as { tarjeta?: string }).tarjeta ||
+                                                "",
                                         )}
                                     </p>
                                     <p>
                                         Empleado:{" "}
                                         {String(
-                                            (current.datos._inventario as { nombreEmpleado?: string })
+                                            (v_actual.datos._inventario as { nombreEmpleado?: string })
                                                 .nombreEmpleado || "",
                                         )}{" "}
                                         ·{" "}
                                         {String(
-                                            (current.datos._inventario as { empleado?: number }).empleado ||
+                                            (v_actual.datos._inventario as { empleado?: number }).empleado ||
                                                 "",
                                         )}
                                     </p>
@@ -369,19 +390,19 @@ export function RecordDetail({
                                 </section>
                             )}
                             {["activos", "dispositivos"].includes(type) &&
-                                !current.datos.inventarioReferencia && (
+                                !v_actual.datos.inventarioReferencia && (
                                     <p className={sheet.callout} data-tone="warning">
                                         Este registro aún no está vinculado a una tarjeta de responsabilidad
                                         institucional.
                                     </p>
                                 )}
-                            {type === "actividades" && <MeetingCard activity={current} />}
+                            {type === "actividades" && <TarjetaReunion activity={v_actual} />}
                             {
                                 <dl className={sheet.facts}>
-                                    {def.fields
+                                    {v_definicion.fields
                                         .filter((f) => !["x", "y", "planoX", "planoY"].includes(f.key))
                                         .map((field) => {
-                                            const value = factValue(field);
+                                            const v_valor = fn_obtenerValorDato(field);
                                             return (
                                                 <div
                                                     key={field.key}
@@ -392,8 +413,10 @@ export function RecordDetail({
                                                     }
                                                 >
                                                     <dt>{field.label}</dt>
-                                                    <dd className={value === null ? sheet.empty : undefined}>
-                                                        {value ?? "—"}
+                                                    <dd
+                                                        className={v_valor === null ? sheet.empty : undefined}
+                                                    >
+                                                        {v_valor ?? "—"}
                                                     </dd>
                                                 </div>
                                             );
@@ -404,51 +427,51 @@ export function RecordDetail({
                         {type === "solicitudes" && (
                             <section className={styles.card}>
                                 <h3>Seguimiento de la solicitud</h3>
-                                {preview && (
+                                {v_vistaPrevia && (
                                     <section>
                                         <h4>Impacto de aprobar los accesos solicitados</h4>
                                         <p className={styles.muted}>
-                                            {preview.agregar.length} permisos se agregan ·{" "}
-                                            {preview.retirar.length} se retiran.
-                                            {preview.copiaIndependiente
+                                            {v_vistaPrevia.agregar.length} permisos se agregan ·{" "}
+                                            {v_vistaPrevia.retirar.length} se retiran.
+                                            {v_vistaPrevia.copiaIndependiente
                                                 ? " La copia quedará independiente de cambios futuros del origen."
                                                 : ""}
                                         </p>
                                         <details>
                                             <summary>Ver permisos afectados</summary>
-                                            {preview.agregar.map((p) => (
+                                            {v_vistaPrevia.agregar.map((p) => (
                                                 <p key={"a" + p.id}>Agregar: {p.nombre}</p>
                                             ))}
-                                            {preview.retirar.map((p) => (
+                                            {v_vistaPrevia.retirar.map((p) => (
                                                 <p key={"r" + p.id}>Retirar: {p.nombre}</p>
                                             ))}
                                         </details>
                                     </section>
                                 )}
-                                {current.invitacion && (
+                                {v_actual.invitacion && (
                                     <p className={styles.muted}>
-                                        Invitación por correo: {current.invitacion.estado}.{" "}
-                                        {current.invitacion.estado === "ENVIADA"
+                                        Invitación por correo: {v_actual.invitacion.estado}.{" "}
+                                        {v_actual.invitacion.estado === "ENVIADA"
                                             ? "El servidor de correo aceptó el envío; esto no confirma lectura del destinatario."
-                                            : current.invitacion.estado === "INCIERTO"
+                                            : v_actual.invitacion.estado === "INCIERTO"
                                               ? "El resultado requiere comprobación antes de reenviar."
                                               : "La cuenta ya existe; el envío de invitación se procesa por separado."}
                                     </p>
                                 )}
-                                {Boolean(current.datos.observacion) && (
-                                    <p>{String(current.datos.observacion)}</p>
+                                {Boolean(v_actual.datos.observacion) && (
+                                    <p>{String(v_actual.datos.observacion)}</p>
                                 )}
-                                {Boolean(current.datos.usuarioCreadoId) && (
-                                    <p>Cuenta creada · Usuario {String(current.datos.usuarioCreadoId)}</p>
+                                {Boolean(v_actual.datos.usuarioCreadoId) && (
+                                    <p>Cuenta creada · Usuario {String(v_actual.datos.usuarioCreadoId)}</p>
                                 )}
-                                {data!.actor.admin && current.estado === "PENDIENTE" && (
+                                {v_datos!.actor.admin && v_actual.estado === "PENDIENTE" && (
                                     <div className={styles.page}>
                                         <label className={styles.field}>
                                             Decisión
                                             <select
                                                 className={styles.control}
-                                                value={decision}
-                                                onChange={(e) => setDecision(e.target.value)}
+                                                value={v_decision}
+                                                onChange={(e) => fn_asignarDecision(e.target.value)}
                                             >
                                                 <option value="APROBAR">
                                                     Aprobar y aplicar los accesos solicitados
@@ -460,38 +483,38 @@ export function RecordDetail({
                                             Fundamento
                                             <textarea
                                                 className={styles.control}
-                                                value={observacion}
-                                                onChange={(e) => setObservacion(e.target.value)}
+                                                value={v_observacion}
+                                                onChange={(e) => fn_asignarObservacion(e.target.value)}
                                                 minLength={5}
                                                 maxLength={2000}
                                             />
                                         </label>
-                                        <Button
-                                            onClick={() => void decide()}
+                                        <Boton
+                                            onClick={() => void fn_decidir()}
                                             state={
-                                                busy
+                                                v_estaOcupado
                                                     ? "loading"
-                                                    : observacion.trim().length < 5
+                                                    : v_observacion.trim().length < 5
                                                       ? "disabled"
                                                       : "default"
                                             }
                                         >
                                             Confirmar decisión
-                                        </Button>
+                                        </Boton>
                                     </div>
                                 )}
-                                {data!.actor.admin && current.estado === "APROBADA_PENDIENTE_CUENTA" && (
+                                {v_datos!.actor.admin && v_actual.estado === "APROBADA_PENDIENTE_CUENTA" && (
                                     <>
                                         <p className={styles.muted}>
                                             La aprobación está registrada. La creación de cuenta verificará
                                             los datos del empleado en RRHH.
                                         </p>
-                                        <Button
-                                            onClick={() => void provision()}
-                                            state={busy ? "loading" : "default"}
+                                        <Boton
+                                            onClick={() => void fn_aprovisionar()}
+                                            state={v_estaOcupado ? "loading" : "default"}
                                         >
                                             Crear cuenta aprobada
-                                        </Button>
+                                        </Boton>
                                     </>
                                 )}
                             </section>
@@ -501,27 +524,31 @@ export function RecordDetail({
             </div>
             {
                 <footer className={sheet.foot}>
-                    {!readOnly && def.actions.ELIMINAR && !current.datos._rrhh && (
+                    {!v_esSoloLectura && v_definicion.actions.ELIMINAR && !v_actual.datos._rrhh && (
                         <button
                             type="button"
                             className={sheet.danger}
-                            onClick={() => void remove()}
-                            disabled={busy}
+                            onClick={() => void fn_quitar()}
+                            disabled={v_estaOcupado}
                         >
                             Retirar registro
                         </button>
                     )}
                     <p>
-                        {readOnly
+                        {v_esSoloLectura
                             ? "Disponible solo para consulta."
                             : "Los cambios quedan en el historial con fecha y responsable."}
                     </p>
                     <div className={sheet.footActions}>
-                        <Button variant="outlined" onClick={onClose} state={busy ? "disabled" : "default"}>
+                        <Boton
+                            variant="outlined"
+                            onClick={onClose}
+                            state={v_estaOcupado ? "disabled" : "default"}
+                        >
                             Cerrar
-                        </Button>
-                        {!readOnly && def.actions.EDITAR && (
-                            <Button onClick={() => onEdit(current)}>Editar</Button>
+                        </Boton>
+                        {!v_esSoloLectura && v_definicion.actions.EDITAR && (
+                            <Boton onClick={() => onEdit(v_actual)}>Editar</Boton>
                         )}
                     </div>
                 </footer>

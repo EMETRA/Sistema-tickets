@@ -1,19 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { MetricCard } from "./MetricCard";
-const meta = {
+import { TarjetaMetrica } from "./MetricCard";
+const META = {
     title: "Molecules/MetricCard",
-    component: MetricCard,
+    component: TarjetaMetrica,
     parameters: { layout: "padded" },
     args: {
         label: "Tickets creados",
         value: 12,
         caption: "Datos de ejemplo de Storybook",
     },
-} satisfies Meta<typeof MetricCard>;
-export default meta;
-type Story = StoryObj<typeof meta>;
-export const ConDato: Story = {};
-export const DatoNoDisponible: Story = {
+} satisfies Meta<typeof TarjetaMetrica>;
+export default META;
+type Historia = StoryObj<typeof META>;
+export const ConDato: Historia = {};
+export const SinDatoDisponible: Historia = {
     args: { value: undefined, caption: "Sin un valor confirmado" },
 };
-export const CeroConfirmado: Story = { args: { value: 0 } };
+export const CeroConfirmado: Historia = { args: { value: 0 } };

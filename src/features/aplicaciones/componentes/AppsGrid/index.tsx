@@ -1,2 +1,2 @@
-export { AppsGrid } from "./AppsGrid";
-export type { AppsGridProps } from "./types";
+export { CuadriculaApps } from "./AppsGrid";
+export type { PropsCuadriculaApps } from "./types";

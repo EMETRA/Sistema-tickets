@@ -23,7 +23,7 @@
  *
  * Nota: En el frontend se debe decodificar el base64 y descargar el archivo
  */
-export const GET_REPORTE_ANULADOS_EXCEL_QUERY = `
+export const CONSULTA_OBTENER_REPORTE_ANULADOS_EXCEL = `
   query ReporteAnuladosExportExcel($input: ReporteAnuladosInput!) {
     reporteAnuladosExportExcel(input: $input) {
       filename

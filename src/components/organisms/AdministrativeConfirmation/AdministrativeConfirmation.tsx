@@ -1,144 +1,148 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import {
-    registerAdministrativeConfirmation,
-    type AdministrativeChange,
+    fn_registrarConfirmacionAdministrativa,
+    type CambioAdministrativo,
 } from "@/compartido/api/administrative-confirmation";
-import { useAuthStore } from "@/compartido/estado/useAuthStore";
-import { Button } from "../../atoms/Button";
+import { useAlmacenAutenticacion } from "@/compartido/estado/useAuthStore";
+import { Boton } from "../../atoms/Button";
 import styles from "./AdministrativeConfirmation.module.scss";
 
-type Pending = {
-    change: AdministrativeChange;
+type Pendiente = {
+    change: CambioAdministrativo;
     resolve: (confirmed: boolean) => void;
 };
-export function AdministrativeConfirmation() {
-    const dialog = useRef<HTMLDialogElement>(null);
-    const queue = useRef<Pending[]>([]);
-    const active = useRef<Pending | null>(null);
-    const [pending, setPending] = useState<Pending | null>(null);
-    const [step, setStep] = useState(1);
-    const [checked, setChecked] = useState(false);
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState("");
-    const userName = useAuthStore((state) => state.user?.nombre || "Administrador");
+export function ConfirmacionAdministrativa() {
+    const v_dialogo = useRef<HTMLDialogElement>(null);
+    const v_cola = useRef<Pendiente[]>([]);
+    const v_activo = useRef<Pendiente | null>(null);
+    const [v_pendiente, fn_asignarPendiente] = useState<Pendiente | null>(null);
+    const [v_paso, fn_asignarPaso] = useState(1);
+    const [v_estaMarcado, fn_asignarEstaMarcado] = useState(false);
+    const [v_estaOcupado, fn_asignarEstaOcupado] = useState(false);
+    const [v_error, fn_asignarError] = useState("");
+    const v_nombreUsuario = useAlmacenAutenticacion((state) => state.user?.nombre || "Administrador");
 
     useEffect(() => {
-        const pendingQueue = queue.current;
-        const unregister = registerAdministrativeConfirmation(
+        const v_colaPendiente = v_cola.current;
+        const fn_desregistrar = fn_registrarConfirmacionAdministrativa(
             (change) =>
                 new Promise<boolean>((resolve) => {
-                    const item = { change, resolve };
-                    if (active.current) pendingQueue.push(item);
+                    const v_elemento = { change, resolve };
+                    if (v_activo.current) v_colaPendiente.push(v_elemento);
                     else {
-                        active.current = item;
-                        setPending(item);
-                        setStep(1);
-                        setChecked(false);
+                        v_activo.current = v_elemento;
+                        fn_asignarPendiente(v_elemento);
+                        fn_asignarPaso(1);
+                        fn_asignarEstaMarcado(false);
                     }
                 }),
         );
         return () => {
-            unregister();
-            active.current?.resolve(false);
-            active.current = null;
-            pendingQueue.splice(0).forEach((item) => item.resolve(false));
+            fn_desregistrar();
+            v_activo.current?.resolve(false);
+            v_activo.current = null;
+            v_colaPendiente.splice(0).forEach((item) => item.resolve(false));
         };
     }, []);
 
     useEffect(() => {
-        if (pending && !dialog.current?.open) dialog.current?.showModal();
-        else if (!pending && dialog.current?.open) dialog.current.close();
-    }, [pending]);
+        if (v_pendiente && !v_dialogo.current?.open) v_dialogo.current?.showModal();
+        else if (!v_pendiente && v_dialogo.current?.open) v_dialogo.current.close();
+    }, [v_pendiente]);
 
-    const finish = (confirmed: boolean) => {
-        const current = active.current;
-        if (!current) return;
-        active.current = null;
-        current.resolve(confirmed);
-        const next = queue.current.shift() || null;
-        active.current = next;
-        setPending(next);
-        setStep(1);
-        setChecked(false);
-        setError("");
+    const fn_terminar = (confirmed: boolean) => {
+        const v_actual = v_activo.current;
+        if (!v_actual) return;
+        v_activo.current = null;
+        v_actual.resolve(confirmed);
+        const v_siguiente = v_cola.current.shift() || null;
+        v_activo.current = v_siguiente;
+        fn_asignarPendiente(v_siguiente);
+        fn_asignarPaso(1);
+        fn_asignarEstaMarcado(false);
+        fn_asignarError("");
     };
-    const advance = async () => {
-        if (busy || !pending || (step === 2 && !checked)) return;
-        setBusy(true);
-        setError("");
+    const fn_avanzar = async () => {
+        if (v_estaOcupado || !v_pendiente || (v_paso === 2 && !v_estaMarcado)) return;
+        fn_asignarEstaOcupado(true);
+        fn_asignarError("");
         try {
-            if (step === 1) {
-                await pending.change.onReview?.();
-                setStep(2);
+            if (v_paso === 1) {
+                await v_pendiente.change.onReview?.();
+                fn_asignarPaso(2);
             } else {
-                await pending.change.onConfirm?.();
-                finish(true);
+                await v_pendiente.change.onConfirm?.();
+                fn_terminar(true);
             }
         } catch (e) {
-            setError(e instanceof Error ? e.message : "No se pudo confirmar. Intenta nuevamente.");
+            fn_asignarError(e instanceof Error ? e.message : "No se pudo confirmar. Intenta nuevamente.");
         } finally {
-            setBusy(false);
+            fn_asignarEstaOcupado(false);
         }
     };
     return (
         <dialog
-            ref={dialog}
+            ref={v_dialogo}
             className={styles.dialog}
             aria-labelledby="admin-confirm-title"
             aria-describedby="admin-confirm-description"
             onCancel={(event) => {
                 event.preventDefault();
-                if (!busy) finish(false);
+                if (!v_estaOcupado) fn_terminar(false);
             }}
         >
-            <div className={styles.progress} aria-label={`Confirmación ${step} de 2`}>
+            <div className={styles.progress} aria-label={`Confirmación ${v_paso} de 2`}>
                 <span className={styles.current}>1 · Revisar</span>
-                <span className={step === 2 ? styles.current : undefined}>2 · Confirmar</span>
+                <span className={v_paso === 2 ? styles.current : undefined}>2 · Confirmar</span>
             </div>
-            <h2 id="admin-confirm-title">{step === 1 ? "Revisa el cambio" : "Confirma y aplica"}</h2>
+            <h2 id="admin-confirm-title">{v_paso === 1 ? "Revisa el cambio" : "Confirma y aplica"}</h2>
             <p id="admin-confirm-description">
-                {step === 1
+                {v_paso === 1
                     ? "Comprueba la acción antes de continuar. Todavía no se ha enviado la solicitud."
                     : "Esta es la segunda confirmación. La solicitud se enviará al confirmar este paso."}
             </p>
             <div className={styles.summary}>
-                <strong>{pending?.change.label}</strong>
-                {pending?.change.detail && <span>{pending.change.detail}</span>}
-                <small>Administrador: {userName}</small>
+                <strong>{v_pendiente?.change.label}</strong>
+                {v_pendiente?.change.detail && <span>{v_pendiente.change.detail}</span>}
+                <small>Administrador: {v_nombreUsuario}</small>
             </div>
-            {step === 2 && (
+            {v_paso === 2 && (
                 <label className={styles.check}>
                     <input
                         type="checkbox"
-                        checked={checked}
-                        onChange={(event) => setChecked(event.target.checked)}
+                        checked={v_estaMarcado}
+                        onChange={(event) => fn_asignarEstaMarcado(event.target.checked)}
                     />
                     He revisado la acción y quiero aplicarla.
                 </label>
             )}
-            {error && <p role="alert">{error}</p>}
+            {v_error && <p role="alert">{v_error}</p>}
             <div className={styles.actions}>
-                <Button
+                <Boton
                     type="button"
                     variant="outlined"
-                    onClick={() => finish(false)}
-                    state={busy ? "disabled" : "default"}
+                    onClick={() => fn_terminar(false)}
+                    state={v_estaOcupado ? "disabled" : "default"}
                 >
                     Cancelar
-                </Button>
-                {step === 1 ? (
-                    <Button type="button" onClick={() => void advance()} state={busy ? "loading" : "default"}>
-                        Confirmar revisión · 1 de 2
-                    </Button>
-                ) : (
-                    <Button
+                </Boton>
+                {v_paso === 1 ? (
+                    <Boton
                         type="button"
-                        state={busy ? "loading" : checked ? "default" : "disabled"}
-                        onClick={() => void advance()}
+                        onClick={() => void fn_avanzar()}
+                        state={v_estaOcupado ? "loading" : "default"}
+                    >
+                        Confirmar revisión · 1 de 2
+                    </Boton>
+                ) : (
+                    <Boton
+                        type="button"
+                        state={v_estaOcupado ? "loading" : v_estaMarcado ? "default" : "disabled"}
+                        onClick={() => void fn_avanzar()}
                     >
                         Confirmar y aplicar · 2 de 2
-                    </Button>
+                    </Boton>
                 )}
             </div>
         </dialog>

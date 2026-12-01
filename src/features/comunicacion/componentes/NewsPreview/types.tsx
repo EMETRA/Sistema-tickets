@@ -1,13 +1,13 @@
-import type { NewsFormValues } from "../NewsForm/types";
+import type { ValoresFormularioNoticias } from "../NewsForm/types";
 
 /**
  * Props del componente NewsPreview
  */
-export interface NewsPreviewProps {
+export interface PropsVistaPreviaNoticias {
     /**
      * Valores actuales del formulario
      */
-    values: NewsFormValues;
+    values: ValoresFormularioNoticias;
 
     /**
      * Nombres ya resueltos de categoría y subcategoría (vacío si no aplica)

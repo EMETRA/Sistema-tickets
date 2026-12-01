@@ -1,222 +1,230 @@
 "use client";
 import { useState } from "react";
-import { FormField } from "@/components/molecules/FormField";
-import { Button } from "@/components/atoms/Button";
-import { Select } from "@/components/atoms/Select";
-import { useGetFuncionesPorUsuarioEmpresas } from "@/features/accesos/hooks/useGetFuncionesPorUsuarioEmpresas";
-import { useGetFuncionesPorUsuarioUsuarios } from "@/features/accesos/hooks/useGetFuncionesPorUsuarioUsuarios";
-import { useGetFuncionesPorUsuarioAplicaciones } from "@/features/accesos/hooks/useGetFuncionesPorUsuarioAplicaciones";
-import { useGetFuncionesPorUsuarioPermisos } from "@/features/accesos/hooks/useGetFuncionesPorUsuarioPermisos";
-import { graphqlRequestClient } from "@/compartido/api/graphql/client";
+import { CampoFormulario } from "@/components/molecules/FormField";
+import { Boton } from "@/components/atoms/Button";
+import { Selector } from "@/components/atoms/Select";
+import { useObtenerFuncionesPorUsuarioEmpresas } from "@/features/accesos/hooks/useGetFuncionesPorUsuarioEmpresas";
+import { useObtenerFuncionesPorUsuarioUsuarios } from "@/features/accesos/hooks/useGetFuncionesPorUsuarioUsuarios";
+import { useObtenerFuncionesPorUsuarioAplicaciones } from "@/features/accesos/hooks/useGetFuncionesPorUsuarioAplicaciones";
+import { useObtenerFuncionesPorUsuarioPermisos } from "@/features/accesos/hooks/useGetFuncionesPorUsuarioPermisos";
+import { fn_obtenerClienteSolicitudGraphql } from "@/compartido/api/graphql/client";
 import {
-    GUARDAR_FUNCIONES_MUTATION,
-    COPIAR_FUNCIONES_MUTATION,
+    MUTACION_GUARDAR_FUNCIONES,
+    MUTACION_COPIAR_FUNCIONES,
 } from "@/features/accesos/servicios/graphql/MOD06/mutations";
-import { ErrorHandler } from "@/compartido/api/graphql/errors";
+import { ManejadorError } from "@/compartido/api/graphql/errors";
 import styles from "./MOD06.module.scss";
 
-import { useModuleActions } from "@/components/organisms/ModuleAccessGate/ModuleAccessGate";
-import { AccessChoices } from "@/features/accesos/componentes/AccessChoices/AccessChoices";
-import { Skeleton } from "@/components/atoms/Skeleton";
+import { useAccionesModulo } from "@/components/organisms/ModuleAccessGate/ModuleAccessGate";
+import { OpcionesAcceso } from "@/features/accesos/componentes/AccessChoices/AccessChoices";
+import { Esqueleto } from "@/components/atoms/Skeleton";
 
 export default function MOD06() {
-    const canEdit = useModuleActions().EDITAR;
-    const companies = useGetFuncionesPorUsuarioEmpresas(),
-        users = useGetFuncionesPorUsuarioUsuarios(),
-        apps = useGetFuncionesPorUsuarioAplicaciones();
-    const permissions = useGetFuncionesPorUsuarioPermisos();
-    const [company, setCompany] = useState("97"),
-        [user, setUser] = useState(""),
-        [app, setApp] = useState("");
-    const [origin, setOrigin] = useState(""),
-        [destination, setDestination] = useState("");
-    const [confirmed, setConfirmed] = useState(false),
-        [busy, setBusy] = useState(false);
-    const [selected, setSelected] = useState<number[]>([]),
-        [loaded, setLoaded] = useState("");
-    const [error, setError] = useState(""),
-        [success, setSuccess] = useState("");
-    const catalogError = companies.error || users.error || apps.error;
-    const catalogErrors = [
-        ["Empresas", companies.error],
-        ["Usuarios", users.error],
-        ["Aplicaciones", apps.error],
+    const v_puedeEditar = useAccionesModulo().EDITAR;
+    const v_empresas = useObtenerFuncionesPorUsuarioEmpresas(),
+        v_usuarios = useObtenerFuncionesPorUsuarioUsuarios(),
+        v_apps = useObtenerFuncionesPorUsuarioAplicaciones();
+    const v_permisos = useObtenerFuncionesPorUsuarioPermisos();
+    const [v_empresa, fn_asignarEmpresa] = useState("97"),
+        [v_usuario, fn_asignarUsuario] = useState(""),
+        [v_app, fn_asignarApp] = useState("");
+    const [v_origen, fn_asignarOrigen] = useState(""),
+        [v_destino, fn_asignarDestino] = useState("");
+    const [v_estaConfirmado, fn_asignarEstaConfirmado] = useState(false),
+        [v_estaOcupado, fn_asignarEstaOcupado] = useState(false);
+    const [v_seleccionado, fn_asignarSeleccionado] = useState<number[]>([]),
+        [v_cargado, fn_asignarCargado] = useState("");
+    const [v_error, fn_asignarError] = useState(""),
+        [v_exito, fn_asignarExito] = useState("");
+    const v_errorCatalogo = v_empresas.error || v_usuarios.error || v_apps.error;
+    const v_erroresCatalogo = [
+        ["Empresas", v_empresas.error],
+        ["Usuarios", v_usuarios.error],
+        ["Aplicaciones", v_apps.error],
     ] as const;
-    const input = { empresa: company, asignaUsuario: user, aplicacion: app };
-    const key = JSON.stringify(input);
-    const loading = companies.loading || users.loading || apps.loading;
-    async function consult() {
-        if (!company || !user || !app) {
-            setError("Selecciona empresa, usuario y aplicación.");
+    const v_entrada = { empresa: v_empresa, asignaUsuario: v_usuario, aplicacion: v_app };
+    const v_clave = JSON.stringify(v_entrada);
+    const v_estaCargando = v_empresas.loading || v_usuarios.loading || v_apps.loading;
+    async function fn_consultar() {
+        if (!v_empresa || !v_usuario || !v_app) {
+            fn_asignarError("Selecciona empresa, usuario y aplicación.");
             return;
         }
-        setError("");
-        setSuccess("");
-        setLoaded("");
+        fn_asignarError("");
+        fn_asignarExito("");
+        fn_asignarCargado("");
         try {
-            const result = await permissions.fetchPermisos(input);
-            setSelected(result?.funciones.filter((f) => f.permitido).map((f) => f.funcion) || []);
-            setLoaded(key);
-        } catch (e) {
-            setError(ErrorHandler.getUserMessage(e));
-        }
-    }
-    async function write(copy: boolean) {
-        if (!canEdit || busy) return;
-        setError("");
-        setSuccess("");
-        if (copy && (!origin || !destination || origin === destination || !confirmed)) {
-            setError("Selecciona usuarios distintos y confirma el alcance de la copia.");
-            return;
-        }
-        if (!copy && loaded !== key) {
-            setError("Consulta los permisos antes de guardar.");
-            return;
-        }
-        setBusy(true);
-        try {
-            const data = await graphqlRequestClient<Record<string, { success: boolean; message: string }>>(
-                copy ? COPIAR_FUNCIONES_MUTATION : GUARDAR_FUNCIONES_MUTATION,
-                {
-                    variables: {
-                        input: copy
-                            ? { usuarioOrigen: origin, usuarioDestino: destination, confirmar: true }
-                            : { ...input, funciones: selected },
-                    },
-                },
+            const v_resultado = await v_permisos.fetchPermisos(v_entrada);
+            fn_asignarSeleccionado(
+                v_resultado?.funciones.filter((f) => f.permitido).map((f) => f.funcion) || [],
             );
-            const result = data[copy ? "copiarFuncionesPorUsuario" : "guardarFuncionesPorUsuario"];
-            if (!result?.success) throw Error("No se confirmó la operación.");
-            setSuccess(result.message);
-            setLoaded("");
-            setConfirmed(false);
+            fn_asignarCargado(v_clave);
         } catch (e) {
-            setError(ErrorHandler.getUserMessage(e));
-        } finally {
-            setBusy(false);
+            fn_asignarError(ManejadorError.getUserMessage(e));
         }
     }
-    const userOptions = users.data.map((item) => ({ label: item.usuario, value: item.asignaUsuario }));
+    async function fn_escribir(copy: boolean) {
+        if (!v_puedeEditar || v_estaOcupado) return;
+        fn_asignarError("");
+        fn_asignarExito("");
+        if (copy && (!v_origen || !v_destino || v_origen === v_destino || !v_estaConfirmado)) {
+            fn_asignarError("Selecciona usuarios distintos y confirma el alcance de la copia.");
+            return;
+        }
+        if (!copy && v_cargado !== v_clave) {
+            fn_asignarError("Consulta los permisos antes de guardar.");
+            return;
+        }
+        fn_asignarEstaOcupado(true);
+        try {
+            const v_datos = await fn_obtenerClienteSolicitudGraphql<
+                Record<string, { success: boolean; message: string }>
+            >(copy ? MUTACION_COPIAR_FUNCIONES : MUTACION_GUARDAR_FUNCIONES, {
+                variables: {
+                    input: copy
+                        ? { usuarioOrigen: v_origen, usuarioDestino: v_destino, confirmar: true }
+                        : { ...v_entrada, funciones: v_seleccionado },
+                },
+            });
+            const v_resultado = v_datos[copy ? "copiarFuncionesPorUsuario" : "guardarFuncionesPorUsuario"];
+            if (!v_resultado?.success) throw Error("No se confirmó la operación.");
+            fn_asignarExito(v_resultado.message);
+            fn_asignarCargado("");
+            fn_asignarEstaConfirmado(false);
+        } catch (e) {
+            fn_asignarError(ManejadorError.getUserMessage(e));
+        } finally {
+            fn_asignarEstaOcupado(false);
+        }
+    }
+    const v_opcionesUsuario = v_usuarios.data.map((item) => ({
+        label: item.usuario,
+        value: item.asignaUsuario,
+    }));
     return (
         <div className={styles.mainContainer}>
             <section className={styles.formContainer} aria-label="Permisos corporativos por aplicación">
                 <h2 className={styles.title}>Información general</h2>
                 <p>Consulta y actualiza las funciones de un usuario en una aplicación.</p>
-                {!canEdit && (
+                {!v_puedeEditar && (
                     <p role="status">
                         Tienes acceso de consulta. Para guardar o copiar funciones necesitas permiso de
                         edición.
                     </p>
                 )}
-                {catalogError && (
+                {v_errorCatalogo && (
                     <div role="alert">
                         <p>No se pudieron cargar los catálogos.</p>
                         <ul>
-                            {catalogErrors
+                            {v_erroresCatalogo
                                 .filter(([, value]) => value)
                                 .map(([label, value]) => {
-                                    const detail = value as Error & {
+                                    const v_detalle = value as Error & {
                                         body?: { referencia?: string };
                                         statusCode?: number;
                                     };
                                     return (
                                         <li key={label}>
-                                            {label}: {detail.message}
-                                            {detail.body?.referencia && (
-                                                <p>Referencia: {detail.body.referencia}</p>
+                                            {label}: {v_detalle.message}
+                                            {v_detalle.body?.referencia && (
+                                                <p>Referencia: {v_detalle.body.referencia}</p>
                                             )}
                                         </li>
                                     );
                                 })}
                         </ul>
-                        <Button
+                        <Boton
                             variant="outlined"
                             onClick={() =>
-                                void Promise.all([companies.refetch(), users.refetch(), apps.refetch()])
+                                void Promise.all([
+                                    v_empresas.refetch(),
+                                    v_usuarios.refetch(),
+                                    v_apps.refetch(),
+                                ])
                             }
                         >
                             Reintentar catálogos
-                        </Button>
+                        </Boton>
                     </div>
                 )}
-                {loading && <Skeleton variant="lines" rows={3} label="Cargando catálogos…" />}
-                {error && <p role="alert">{error}</p>}
-                {success && <p role="status">{success}</p>}
+                {v_estaCargando && <Esqueleto variant="lines" rows={3} label="Cargando catálogos…" />}
+                {v_error && <p role="alert">{v_error}</p>}
+                {v_exito && <p role="status">{v_exito}</p>}
                 <fieldset
-                    disabled={loading || busy || permissions.isLoading || !!catalogError}
+                    disabled={v_estaCargando || v_estaOcupado || v_permisos.isLoading || !!v_errorCatalogo}
                     className={styles.generalInfomationContainer}
                 >
-                    <FormField label="Empresa" htmlFor="company" required>
-                        <Select
+                    <CampoFormulario label="Empresa" htmlFor="company" required>
+                        <Selector
                             id="company"
-                            value={company}
-                            onChange={(e) => setCompany(e.target.value)}
-                            options={companies.data.map((item) => ({
+                            value={v_empresa}
+                            onChange={(e) => fn_asignarEmpresa(e.target.value)}
+                            options={v_empresas.data.map((item) => ({
                                 label: item.nombre,
                                 value: item.empresa,
                             }))}
                             placeholder="Seleccionar empresa"
                         />
-                    </FormField>
-                    <FormField label="Usuario" htmlFor="generalUser" required>
-                        <Select
+                    </CampoFormulario>
+                    <CampoFormulario label="Usuario" htmlFor="generalUser" required>
+                        <Selector
                             id="generalUser"
-                            value={user}
-                            onChange={(e) => setUser(e.target.value)}
-                            options={userOptions}
+                            value={v_usuario}
+                            onChange={(e) => fn_asignarUsuario(e.target.value)}
+                            options={v_opcionesUsuario}
                             placeholder="Seleccionar usuario"
                         />
-                    </FormField>
-                    <FormField label="Aplicación" htmlFor="application" required>
-                        <Select
+                    </CampoFormulario>
+                    <CampoFormulario label="Aplicación" htmlFor="application" required>
+                        <Selector
                             id="application"
-                            value={app}
-                            onChange={(e) => setApp(e.target.value)}
-                            options={apps.data.map((item) => ({
+                            value={v_app}
+                            onChange={(e) => fn_asignarApp(e.target.value)}
+                            options={v_apps.data.map((item) => ({
                                 label: item.nombre,
                                 value: item.aplicacion,
                             }))}
                             placeholder="Seleccionar aplicación"
                         />
-                    </FormField>
-                    <Button type="button" variant="outlined" onClick={() => void consult()}>
-                        {permissions.isLoading ? "Consultando…" : "Consultar permisos"}
-                    </Button>
+                    </CampoFormulario>
+                    <Boton type="button" variant="outlined" onClick={() => void fn_consultar()}>
+                        {v_permisos.isLoading ? "Consultando…" : "Consultar permisos"}
+                    </Boton>
                 </fieldset>
-                {loaded === key && permissions.data && (
+                {v_cargado === v_clave && v_permisos.data && (
                     <section className={styles.permissionList} aria-label="Funciones de la aplicación">
                         <h3>Funciones autorizadas</h3>
-                        <AccessChoices
+                        <OpcionesAcceso
                             label="Funciones de la aplicación"
-                            options={permissions.data.funciones.map((item) => ({
+                            options={v_permisos.data.funciones.map((item) => ({
                                 id: item.funcion,
                                 nombre: item.nombre,
                             }))}
-                            value={selected}
-                            onChange={setSelected}
-                            disabled={busy}
-                            readOnly={!canEdit}
+                            value={v_seleccionado}
+                            onChange={fn_asignarSeleccionado}
+                            disabled={v_estaOcupado}
+                            readOnly={!v_puedeEditar}
                         />
-                        {!permissions.data.funciones.length && (
+                        {!v_permisos.data.funciones.length && (
                             <p>Esta aplicación no tiene funciones registradas.</p>
                         )}
-                        {canEdit && (
+                        {v_puedeEditar && (
                             <>
                                 <p>
                                     Guardar reemplaza la selección de funciones de este usuario en la empresa
                                     y aplicación elegidas.
                                 </p>
-                                <Button
-                                    onClick={() => void write(false)}
-                                    state={busy ? "loading" : "default"}
+                                <Boton
+                                    onClick={() => void fn_escribir(false)}
+                                    state={v_estaOcupado ? "loading" : "default"}
                                 >
                                     Guardar permisos
-                                </Button>
+                                </Boton>
                             </>
                         )}
                     </section>
                 )}
-                {canEdit && (
+                {v_puedeEditar && (
                     <>
                         <h2 className={styles.title}>Copiar permisos entre usuarios</h2>
                         <p>
@@ -224,50 +232,50 @@ export default function MOD06() {
                             aplicaciones.
                         </p>
                         <fieldset
-                            disabled={loading || busy || !!catalogError}
+                            disabled={v_estaCargando || v_estaOcupado || !!v_errorCatalogo}
                             className={styles.userPermissionsContainer}
                         >
-                            <FormField label="Usuario Origen" htmlFor="userOrigin" required>
-                                <Select
+                            <CampoFormulario label="Usuario Origen" htmlFor="userOrigin" required>
+                                <Selector
                                     id="userOrigin"
-                                    value={origin}
+                                    value={v_origen}
                                     onChange={(e) => {
-                                        setOrigin(e.target.value);
-                                        setConfirmed(false);
+                                        fn_asignarOrigen(e.target.value);
+                                        fn_asignarEstaConfirmado(false);
                                     }}
-                                    options={userOptions}
+                                    options={v_opcionesUsuario}
                                     placeholder="Seleccionar usuario origen"
                                 />
-                            </FormField>
-                            <FormField label="Usuario Destino" htmlFor="userDestiny" required>
-                                <Select
+                            </CampoFormulario>
+                            <CampoFormulario label="Usuario Destino" htmlFor="userDestiny" required>
+                                <Selector
                                     id="userDestiny"
-                                    value={destination}
+                                    value={v_destino}
                                     onChange={(e) => {
-                                        setDestination(e.target.value);
-                                        setConfirmed(false);
+                                        fn_asignarDestino(e.target.value);
+                                        fn_asignarEstaConfirmado(false);
                                     }}
-                                    options={userOptions}
+                                    options={v_opcionesUsuario}
                                     placeholder="Seleccionar usuario destino"
                                 />
-                            </FormField>
+                            </CampoFormulario>
                         </fieldset>
                         <label className={styles.consent}>
                             <input
                                 type="checkbox"
-                                checked={confirmed}
-                                disabled={busy}
-                                onChange={(e) => setConfirmed(e.target.checked)}
+                                checked={v_estaConfirmado}
+                                disabled={v_estaOcupado}
+                                onChange={(e) => fn_asignarEstaConfirmado(e.target.checked)}
                             />
                             Confirmo copiar los permisos del origen en todas sus aplicaciones al usuario
                             destino.
                         </label>
-                        <Button
-                            onClick={() => void write(true)}
-                            state={busy ? "loading" : !confirmed ? "disabled" : "default"}
+                        <Boton
+                            onClick={() => void fn_escribir(true)}
+                            state={v_estaOcupado ? "loading" : !v_estaConfirmado ? "disabled" : "default"}
                         >
                             Copiar permisos
-                        </Button>
+                        </Boton>
                     </>
                 )}
             </section>

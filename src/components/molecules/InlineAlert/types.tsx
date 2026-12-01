@@ -1,13 +1,13 @@
-import { IconName } from "../../atoms/Icon/types";
+import { NombreIcono } from "../../atoms/Icon/types";
 
-export interface InlineAlertProps {
+export interface PropsAlertaEnLinea {
     isOpen: boolean;
     onClose: () => void;
     onAction: () => void;
     title: string;
     description: string;
     actionLabel: string;
-    iconName?: IconName;
+    iconName?: NombreIcono;
     duration?: number; // Segundos para que se cierre sola
     className?: string;
 }

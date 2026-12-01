@@ -2,29 +2,34 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { TicketCreationPanel } from "@/features/tickets/componentes/TicketCreationPanel";
-import { TicketFormData } from "@/features/tickets/componentes/TicketCreationPanel/types";
+import { PanelCreacionTicket } from "@/features/tickets/componentes/TicketCreationPanel";
+import { DatosFormularioTicket } from "@/features/tickets/componentes/TicketCreationPanel/types";
 import styles from "./TicketsCreation.module.scss";
-import { ErrorHandler } from "@/compartido/api/graphql/errors";
-import { useCreateTicketDialog } from "@/compartido/estado/useCreateTicketDialog";
-import { TICKET_DEPARTMENTS, useSubmitTicket } from "./useSubmitTicket";
+import { ManejadorError } from "@/compartido/api/graphql/errors";
+import { useDialogoCrearTicket } from "@/compartido/estado/useCreateTicketDialog";
+import { DEPARTAMENTOS_TICKET, useEnviarTicket } from "./useSubmitTicket";
 
 /** Página directa (enlaces compartidos); el flujo habitual abre la ventana. */
-export default function CreateTicketPage() {
-    const router = useRouter();
-    const { submit, loading, error, uploadProgress } = useSubmitTicket();
-    const notifyCreated = useCreateTicketDialog((s) => s.notifyCreated);
-    const [formKey, setFormKey] = useState(0);
-    const [success, setSuccess] = useState("");
+export default function PaginaCrearTicket() {
+    const v_enrutador = useRouter();
+    const {
+        submit: fn_enviar,
+        loading: v_estaCargando,
+        error: v_error,
+        uploadProgress: v_progresoSubida,
+    } = useEnviarTicket();
+    const fn_notificarCreado = useDialogoCrearTicket((s) => s.notifyCreated);
+    const [v_claveFormulario, fn_asignarClaveFormulario] = useState(0);
+    const [v_exito, fn_asignarExito] = useState("");
 
-    const handleTicketSubmit = async (data: TicketFormData) => {
-        setSuccess("");
+    const fn_manejarEnvioTicket = async (data: DatosFormularioTicket) => {
+        fn_asignarExito("");
         try {
-            const ticket = await submit(data);
-            if (!ticket) return;
-            setSuccess(`Ticket ${ticket.codigo || ticket.id} creado correctamente.`);
-            setFormKey((prev) => prev + 1);
-            notifyCreated();
+            const v_ticket = await fn_enviar(data);
+            if (!v_ticket) return;
+            fn_asignarExito(`Ticket ${v_ticket.codigo || v_ticket.id} creado correctamente.`);
+            fn_asignarClaveFormulario((prev) => prev + 1);
+            fn_notificarCreado();
         } catch (err) {
             console.error("Error al crear el ticket:", err);
         }
@@ -32,20 +37,20 @@ export default function CreateTicketPage() {
 
     return (
         <div className={styles.pageContainer}>
-            {success && (
+            {v_exito && (
                 <p role="status" className={styles.successMessage}>
-                    {success}
+                    {v_exito}
                 </p>
             )}
-            {error && <p className={styles.errorMessage}>{ErrorHandler.getUserMessage(error)}</p>}
+            {v_error && <p className={styles.errorMessage}>{ManejadorError.getUserMessage(v_error)}</p>}
 
-            <TicketCreationPanel
-                key={formKey}
-                departments={TICKET_DEPARTMENTS}
-                onSubmit={handleTicketSubmit}
-                onCancel={() => router.push("/mis-tickets")}
-                loading={loading}
-                uploadProgress={uploadProgress}
+            <PanelCreacionTicket
+                key={v_claveFormulario}
+                departments={DEPARTAMENTOS_TICKET}
+                onSubmit={fn_manejarEnvioTicket}
+                onCancel={() => v_enrutador.push("/mis-tickets")}
+                loading={v_estaCargando}
+                uploadProgress={v_progresoSubida}
                 className={styles.formWrapper}
             />
         </div>

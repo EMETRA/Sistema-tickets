@@ -1,15 +1,15 @@
 import React, { useEffect } from "react";
-import { InlineAlertProps } from "./types";
-import { PopOver } from "../../atoms/PopOver";
-import { Icon } from "../../atoms/Icon";
-import { Text } from "../../atoms/Text";
-import { Button } from "../../atoms/Button";
-import { IconButton } from "../../atoms/IconButton";
+import { PropsAlertaEnLinea } from "./types";
+import { VentanaEmergente } from "../../atoms/PopOver";
+import { Icono } from "../../atoms/Icon";
+import { Texto } from "../../atoms/Text";
+import { Boton } from "../../atoms/Button";
+import { BotonIcono } from "../../atoms/IconButton";
 import styles from "./InlineAlert.module.scss";
-import { AlertBar } from "../../atoms/AlertBar";
+import { BarraAlerta } from "../../atoms/AlertBar";
 import classNames from "classnames";
 
-export const InlineAlert = ({
+export const AlertaEnLinea = ({
     isOpen,
     onClose,
     onAction,
@@ -19,18 +19,18 @@ export const InlineAlert = ({
     iconName = "rotate-left-solid",
     duration = 5,
     className,
-}: InlineAlertProps) => {
+}: PropsAlertaEnLinea) => {
     useEffect(() => {
         if (isOpen) {
-            const timer = setTimeout(() => {
+            const v_temporizador = setTimeout(() => {
                 onClose();
             }, duration * 1000);
-            return () => clearTimeout(timer);
+            return () => clearTimeout(v_temporizador);
         }
     }, [isOpen, duration, onClose]);
 
     return (
-        <PopOver
+        <VentanaEmergente
             isOpen={isOpen}
             onClose={onClose}
             withOverlay={false}
@@ -43,32 +43,31 @@ export const InlineAlert = ({
                 <div className={styles.mainContent}>
                     <div className={styles.header}>
                         <div className={styles.titleGroup}>
-                            <Icon name={iconName} size={24} className={styles.icon} />
-                            <Text variant="body" className={styles.title}>
+                            <Icono name={iconName} size={24} className={styles.icon} />
+                            <Texto variant="body" className={styles.title}>
                                 {title}
-                            </Text>
+                            </Texto>
                         </div>
-                        <IconButton icon="xmark-solid" size={20} onClick={onClose} borderless />
+                        <BotonIcono icon="xmark-solid" size={20} onClick={onClose} borderless />
                     </div>
 
-                    <Text variant="caption" className={styles.description}>
+                    <Texto variant="caption" className={styles.description}>
                         {description}
-                    </Text>
+                    </Texto>
 
-                    <Button
-                        variant="contained"
-                        color="danger"
-                        onClick={onAction}
-                        className={styles.actionBtn}
-                    >
+                    <Boton variant="contained" color="danger" onClick={onAction} className={styles.actionBtn}>
                         {actionLabel}
-                    </Button>
+                    </Boton>
                 </div>
 
-                <AlertBar duration={duration} color="var(--tickets-danger)" className={styles.progressBar} />
+                <BarraAlerta
+                    duration={duration}
+                    color="var(--tickets-danger)"
+                    className={styles.progressBar}
+                />
             </div>
-        </PopOver>
+        </VentanaEmergente>
     );
 };
 
-export default InlineAlert;
+export default AlertaEnLinea;

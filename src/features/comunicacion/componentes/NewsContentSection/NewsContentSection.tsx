@@ -2,23 +2,28 @@
 
 import React, { useState } from "react";
 import classNames from "classnames";
-import { Button } from "@/components/atoms/Button";
-import { Input } from "@/components/atoms/Input";
-import { TextArea } from "@/components/atoms/TextArea";
-import { FormField } from "@/components/molecules/FormField";
-import { FileDropzone } from "@/components/molecules/FileDropzone";
-import { FileItem } from "@/components/molecules/FileItem";
-import { YouTubeLinkField } from "@/components/molecules/YouTubeLinkField";
-import { fileDescription, filterAcceptedFiles, fitFilesInLimit, sizeLimitMessage } from "../NewsForm/utils";
-import { mediaThumbnail } from "../NewsForm/mediaThumbnail";
-import type { NewsContentSectionProps } from "./types";
+import { Boton } from "@/components/atoms/Button";
+import { Entrada } from "@/components/atoms/Input";
+import { AreaTexto } from "@/components/atoms/TextArea";
+import { CampoFormulario } from "@/components/molecules/FormField";
+import { ZonaArrastreArchivo } from "@/components/molecules/FileDropzone";
+import { ElementoArchivo } from "@/components/molecules/FileItem";
+import { CampoEnlaceYoutube } from "@/components/molecules/YouTubeLinkField";
+import {
+    fn_obtenerDescripcionArchivo,
+    fn_filtrarArchivosAceptados,
+    fn_ajustarArchivosEnLimite,
+    fn_obtenerMensajeLimiteTamano,
+} from "../NewsForm/utils";
+import { fn_obtenerMiniaturaMedios } from "../NewsForm/mediaThumbnail";
+import type { PropsSeccionContenidoNoticias } from "./types";
 import styles from "./NewsContentSection.module.scss";
 
 /**
  * Componente NewsContentSection - Bloque editable de una sección de contenido
  * (encabezado, contenido, imagen opcional, reordenar y eliminar).
  */
-const NewsContentSection: React.FC<NewsContentSectionProps> = ({
+const SeccionContenidoNoticias: React.FC<PropsSeccionContenidoNoticias> = ({
     index,
     section,
     errors = {},
@@ -35,21 +40,27 @@ const NewsContentSection: React.FC<NewsContentSectionProps> = ({
     onRemove,
     className,
 }) => {
-    const [rejectedFiles, setRejectedFiles] = useState<string[]>([]);
+    const [v_archivosRechazados, fn_asignarArchivosRechazados] = useState<string[]>([]);
     // Imagen que no se agregó por superar el límite total de la noticia
-    const [sizeError, setSizeError] = useState<string | null>(null);
-    const headingId = `seccion-${section.id}-encabezado`;
-    const contentId = `seccion-${section.id}-contenido`;
+    const [v_errorTamano, fn_asignarErrorTamano] = useState<string | null>(null);
+    const v_idTitulo = `seccion-${section.id}-encabezado`;
+    const v_idContenido = `seccion-${section.id}-contenido`;
 
-    const handleFiles = (files: File[]) => {
-        const { accepted, rejected } = filterAcceptedFiles(files, accept);
-        setRejectedFiles(rejected);
-        const used = imageLimit?.usedBytes ?? 0;
-        const { fitting, tooLarge } = fitFilesInLimit(accepted.slice(0, 1), used, imageLimit?.maxBytes);
-        setSizeError(
-            tooLarge.length > 0 && imageLimit ? sizeLimitMessage(tooLarge, used, imageLimit.maxBytes) : null,
+    const fn_manejarArchivos = (files: File[]) => {
+        const { accepted: v_aceptado, rejected: v_rechazado } = fn_filtrarArchivosAceptados(files, accept);
+        fn_asignarArchivosRechazados(v_rechazado);
+        const v_usado = imageLimit?.usedBytes ?? 0;
+        const { fitting: v_ajustado, tooLarge: v_demasiadoGrande } = fn_ajustarArchivosEnLimite(
+            v_aceptado.slice(0, 1),
+            v_usado,
+            imageLimit?.maxBytes,
         );
-        if (fitting.length > 0) onImageChange(fitting[0]);
+        fn_asignarErrorTamano(
+            v_demasiadoGrande.length > 0 && imageLimit
+                ? fn_obtenerMensajeLimiteTamano(v_demasiadoGrande, v_usado, imageLimit.maxBytes)
+                : null,
+        );
+        if (v_ajustado.length > 0) onImageChange(v_ajustado[0]);
     };
 
     return (
@@ -58,7 +69,7 @@ const NewsContentSection: React.FC<NewsContentSectionProps> = ({
                 <span className={styles.label}>Sección {index + 1}</span>
 
                 <div className={styles.controls}>
-                    <Button
+                    <Boton
                         type="button"
                         variant="outlined"
                         color="neutral-light"
@@ -68,8 +79,8 @@ const NewsContentSection: React.FC<NewsContentSectionProps> = ({
                         aria-label={`Subir sección ${index + 1}`}
                     >
                         ↑
-                    </Button>
-                    <Button
+                    </Boton>
+                    <Boton
                         type="button"
                         variant="outlined"
                         color="neutral-light"
@@ -79,8 +90,8 @@ const NewsContentSection: React.FC<NewsContentSectionProps> = ({
                         aria-label={`Bajar sección ${index + 1}`}
                     >
                         ↓
-                    </Button>
-                    <Button
+                    </Boton>
+                    <Boton
                         type="button"
                         variant="outlined"
                         color="danger"
@@ -89,24 +100,24 @@ const NewsContentSection: React.FC<NewsContentSectionProps> = ({
                         state={canRemove ? "default" : "disabled"}
                     >
                         Eliminar
-                    </Button>
+                    </Boton>
                 </div>
             </div>
 
-            <FormField label="Encabezado" htmlFor={headingId} required>
-                <Input
-                    id={headingId}
+            <CampoFormulario label="Encabezado" htmlFor={v_idTitulo} required>
+                <Entrada
+                    id={v_idTitulo}
                     value={section.encabezado}
                     onChange={(e) => onChange("encabezado", e.target.value)}
                     state={errors.encabezado ? "error" : "default"}
                     errorMessage={errors.encabezado}
                     aria-invalid={Boolean(errors.encabezado)}
                 />
-            </FormField>
+            </CampoFormulario>
 
-            <FormField label="Contenido" htmlFor={contentId} required>
-                <TextArea
-                    id={contentId}
+            <CampoFormulario label="Contenido" htmlFor={v_idContenido} required>
+                <AreaTexto
+                    id={v_idContenido}
                     rows={4}
                     value={section.contenido}
                     onChange={(e) => onChange("contenido", e.target.value)}
@@ -114,19 +125,19 @@ const NewsContentSection: React.FC<NewsContentSectionProps> = ({
                     errorMessage={errors.contenido}
                     aria-invalid={Boolean(errors.contenido)}
                 />
-            </FormField>
+            </CampoFormulario>
 
             {section.imagen ? (
-                <FileItem
+                <ElementoArchivo
                     name={section.imagen.name}
                     status={section.imagen.file ? "ready" : "done"}
-                    description={fileDescription(section.imagen)}
-                    thumbnail={mediaThumbnail(section.imagen)}
+                    description={fn_obtenerDescripcionArchivo(section.imagen)}
+                    thumbnail={fn_obtenerMiniaturaMedios(section.imagen)}
                     onRemove={() => onImageChange(null)}
                 />
             ) : (
                 <div className={styles.media}>
-                    <FileDropzone
+                    <ZonaArrastreArchivo
                         variant="compact"
                         multiple={false}
                         accept={accept}
@@ -140,19 +151,21 @@ const NewsContentSection: React.FC<NewsContentSectionProps> = ({
                                 ? "Arrastra una imagen o pega abajo el enlace de un video. Puedes dejarla vacía."
                                 : "Puedes dejarla vacía."
                         }
-                        onFiles={handleFiles}
-                        rejectedFiles={rejectedFiles}
+                        onFiles={fn_manejarArchivos}
+                        rejectedFiles={v_archivosRechazados}
                     />
-                    {sizeError && (
+                    {v_errorTamano && (
                         <span className={styles.error} role="alert">
-                            {sizeError}
+                            {v_errorTamano}
                         </span>
                     )}
-                    {onVideoAdd && <YouTubeLinkField id={`seccion-${section.id}-video`} onAdd={onVideoAdd} />}
+                    {onVideoAdd && (
+                        <CampoEnlaceYoutube id={`seccion-${section.id}-video`} onAdd={onVideoAdd} />
+                    )}
                 </div>
             )}
         </div>
     );
 };
 
-export default NewsContentSection;
+export default SeccionContenidoNoticias;

@@ -1,70 +1,74 @@
 "use client";
-import { statusLabel } from "@/compartido/utilidades/statusTone";
+import { fn_obtenerEtiquetaEstado } from "@/compartido/utilidades/statusTone";
 import { useEffect, useId, useState } from "react";
-import { queryErrorMessage, usePlatformQuery } from "@/compartido/plataforma/query";
-import type { Field, PageResult, PlatformRecord } from "@/compartido/plataforma/types";
+import { fn_obtenerMensajeErrorConsulta, useConsultaPlataforma } from "@/compartido/plataforma/query";
+import type { Campo, ResultadoPagina, RegistroPlataforma } from "@/compartido/plataforma/types";
 import styles from "../../templates/PlatformPage/PlatformPage.module.scss";
-import { PeoplePicker } from "../PeoplePicker";
-type Option = { id: string | number; nombre: string };
-export function PlatformField({
+import { SelectorPersonas } from "../PeoplePicker";
+type Opcion = { id: string | number; nombre: string };
+export function CampoPlataforma({
     field,
     value,
     onChange,
     disabled,
     error: fieldError,
 }: {
-    field: Field;
+    field: Campo;
     value: unknown;
     onChange: (value: unknown) => void;
     disabled?: boolean;
     /** Mensaje de validación del formulario (se muestra debajo del campo). */
     error?: string;
 }) {
-    const id = useId(),
-        [query, setQuery] = useState("");
-    const permissionCode = ["leer", "insertar", "editar", "eliminar"].includes(field.key);
-    const access =
-        permissionCode ||
+    const v_id = useId(),
+        [v_consulta, fn_asignarConsulta] = useState("");
+    const v_esCodigoPermiso = ["leer", "insertar", "editar", "eliminar"].includes(field.key);
+    const v_tieneAcceso =
+        v_esCodigoPermiso ||
         field.key === "perfilId" ||
         (field.type === "list" && ["roles", "permisos"].includes(field.key));
     // Opciones de referencias, personas y accesos; la búsqueda se aplica 200 ms después de escribir.
-    const [term, setTerm] = useState("");
+    const [v_termino, fn_asignarTermino] = useState("");
     useEffect(() => {
-        const timer = setTimeout(() => setTerm(query), 200);
-        return () => clearTimeout(timer);
-    }, [query]);
-    const needsOptions = access || ["ref", "user"].includes(field.type);
-    const optionsPath = !needsOptions
+        const v_temporizador = setTimeout(() => fn_asignarTermino(v_consulta), 200);
+        return () => clearTimeout(v_temporizador);
+    }, [v_consulta]);
+    const v_necesitaOpciones = v_tieneAcceso || ["ref", "user"].includes(field.type);
+    const v_rutaOpciones = !v_necesitaOpciones
         ? null
-        : access
+        : v_tieneAcceso
           ? "/access-options"
           : field.type === "user"
-            ? (field.lookupPath || "/people") + "?q=" + encodeURIComponent(term)
-            : "/records/" + field.resource + "?limit=50&q=" + encodeURIComponent(term);
-    const optionsQuery = usePlatformQuery<
-        PageResult<PlatformRecord> | Option[] | { profiles: Option[]; roles: Option[]; permissions: Option[] }
-    >(optionsPath, { staleTime: 60_000 });
-    const options: Option[] = (() => {
-        const result = optionsQuery.data;
-        if (!result) return [];
-        if (access) {
-            const catalog = result as { profiles: Option[]; roles: Option[]; permissions: Option[] };
-            return permissionCode
-                ? catalog.permissions.map((p) => ({ id: p.nombre, nombre: p.nombre }))
+            ? (field.lookupPath || "/people") + "?q=" + encodeURIComponent(v_termino)
+            : "/records/" + field.resource + "?limit=50&q=" + encodeURIComponent(v_termino);
+    const v_consultaOpciones = useConsultaPlataforma<
+        | ResultadoPagina<RegistroPlataforma>
+        | Opcion[]
+        | { profiles: Opcion[]; roles: Opcion[]; permissions: Opcion[] }
+    >(v_rutaOpciones, { staleTime: 60_000 });
+    const v_opciones: Opcion[] = (() => {
+        const v_resultado = v_consultaOpciones.data;
+        if (!v_resultado) return [];
+        if (v_tieneAcceso) {
+            const v_catalogo = v_resultado as { profiles: Opcion[]; roles: Opcion[]; permissions: Opcion[] };
+            return v_esCodigoPermiso
+                ? v_catalogo.permissions.map((p) => ({ id: p.nombre, nombre: p.nombre }))
                 : field.key === "perfilId"
-                  ? catalog.profiles
+                  ? v_catalogo.profiles
                   : field.key === "roles"
-                    ? catalog.roles
-                    : catalog.permissions;
+                    ? v_catalogo.roles
+                    : v_catalogo.permissions;
         }
-        return Array.isArray(result) ? result : (result as PageResult<PlatformRecord>).items;
+        return Array.isArray(v_resultado)
+            ? v_resultado
+            : (v_resultado as ResultadoPagina<RegistroPlataforma>).items;
     })();
-    const error = queryErrorMessage(optionsQuery.error);
-    let control: React.ReactNode;
+    const v_error = fn_obtenerMensajeErrorConsulta(v_consultaOpciones.error);
+    let v_control: React.ReactNode;
     if (field.type === "boolean")
-        control = (
+        v_control = (
             <input
-                id={id}
+                id={v_id}
                 type="checkbox"
                 checked={Boolean(value)}
                 disabled={disabled}
@@ -72,9 +76,9 @@ export function PlatformField({
             />
         );
     else if (field.type === "textarea")
-        control = (
+        v_control = (
             <textarea
-                id={id}
+                id={v_id}
                 className={styles.control}
                 rows={4}
                 value={String(value ?? "")}
@@ -85,9 +89,9 @@ export function PlatformField({
             />
         );
     else if (field.type === "select")
-        control = (
+        v_control = (
             <select
-                id={id}
+                id={v_id}
                 className={styles.control}
                 value={String(value ?? "")}
                 disabled={disabled}
@@ -97,15 +101,15 @@ export function PlatformField({
                 <option value="">Seleccionar…</option>
                 {field.options?.map((option) => (
                     <option key={option} value={option}>
-                        {statusLabel(option)}
+                        {fn_obtenerEtiquetaEstado(option)}
                     </option>
                 ))}
             </select>
         );
-    else if (field.type === "list" && !access)
-        control = (
-            <PeoplePicker
-                id={id}
+    else if (field.type === "list" && !v_tieneAcceso)
+        v_control = (
+            <SelectorPersonas
+                id={v_id}
                 label={field.label}
                 lookupPath={field.lookupPath || "/people"}
                 value={Array.isArray(value) ? value.map(Number) : []}
@@ -113,19 +117,19 @@ export function PlatformField({
                 onChange={onChange}
             />
         );
-    else if (access || ["ref", "user", "list"].includes(field.type))
-        control = (
+    else if (v_tieneAcceso || ["ref", "user", "list"].includes(field.type))
+        v_control = (
             <>
                 <input
                     className={styles.control}
                     aria-label={"Buscar " + field.label}
                     placeholder="Buscar por nombre…"
                     disabled={disabled}
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
+                    value={v_consulta}
+                    onChange={(e) => fn_asignarConsulta(e.target.value)}
                 />
                 <select
-                    id={id}
+                    id={v_id}
                     className={styles.control}
                     multiple={field.type === "list"}
                     size={field.type === "list" ? 6 : undefined}
@@ -153,11 +157,13 @@ export function PlatformField({
                     {field.type !== "list" && <option value="">Seleccionar…</option>}
                     {!!value &&
                         field.type !== "list" &&
-                        !options.some((o) => String(o.id) === String(value)) && (
+                        !v_opciones.some((o) => String(o.id) === String(value)) && (
                             <option value={String(value)}>Selección actual</option>
                         )}
-                    {options
-                        .filter((o) => !query || o.nombre.toLowerCase().includes(query.toLowerCase()))
+                    {v_opciones
+                        .filter(
+                            (o) => !v_consulta || o.nombre.toLowerCase().includes(v_consulta.toLowerCase()),
+                        )
                         .map((option) => (
                             <option key={option.id} value={option.id}>
                                 {option.nombre}
@@ -170,16 +176,16 @@ export function PlatformField({
                         resaltadas.
                     </small>
                 )}
-                {error && (
+                {v_error && (
                     <span role="alert" className={styles.error}>
-                        {error}
+                        {v_error}
                     </span>
                 )}
             </>
         );
     else {
-        const date = field.type === "datetime",
-            type = date
+        const v_esFecha = field.type === "datetime",
+            v_tipo = v_esFecha
                 ? "datetime-local"
                 : field.type === "date"
                   ? "date"
@@ -188,17 +194,18 @@ export function PlatformField({
                     : field.type === "url"
                       ? "url"
                       : "text";
-        let display = String(value ?? "");
-        if (date && display) {
-            const d = new Date(display);
-            if (Number.isFinite(+d)) display = new Date(+d - 6 * 3600000).toISOString().slice(0, 16);
+        let v_visualizacion = String(value ?? "");
+        if (v_esFecha && v_visualizacion) {
+            const v_d = new Date(v_visualizacion);
+            if (Number.isFinite(+v_d))
+                v_visualizacion = new Date(+v_d - 6 * 3600000).toISOString().slice(0, 16);
         }
-        control = (
+        v_control = (
             <input
-                id={id}
+                id={v_id}
                 className={styles.control}
-                type={type}
-                value={display}
+                type={v_tipo}
+                value={v_visualizacion}
                 min={field.min}
                 max={field.max}
                 required={field.required}
@@ -206,7 +213,7 @@ export function PlatformField({
                 maxLength={500}
                 onChange={(e) =>
                     onChange(
-                        date
+                        v_esFecha
                             ? e.target.value
                                 ? new Date(e.target.value + ":00-06:00").toISOString()
                                 : ""
@@ -224,14 +231,14 @@ export function PlatformField({
         <div
             data-field={field.key}
             className={styles.field}
-            style={field.type === "list" && !access ? { gridColumn: "1 / -1" } : undefined}
+            style={field.type === "list" && !v_tieneAcceso ? { gridColumn: "1 / -1" } : undefined}
         >
-            <label htmlFor={id}>
+            <label htmlFor={v_id}>
                 {field.label}
                 {field.required && <span aria-label="obligatorio"> *</span>}
                 {field.type === "datetime" && " · Guatemala"}
             </label>
-            {control}
+            {v_control}
             {fieldError && (
                 <span role="alert" className={styles.error}>
                     {fieldError}

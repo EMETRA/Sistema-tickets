@@ -1,4 +1,4 @@
-export type ViviUser = {
+export type UsuarioVivi = {
     id: string;
     nombres: string;
     apellidos: string;
@@ -9,7 +9,7 @@ export type ViviUser = {
     avisos: number;
     reportes: number;
 };
-export type ViviUserDetail = ViviUser & {
+export type DetalleUsuarioVivi = UsuarioVivi & {
     dpi: string | null;
     nit: string | null;
     fechaNacimiento: string | null;
@@ -23,7 +23,7 @@ export type ViviUserDetail = ViviUser & {
     tipoPlacaDeclarada: string | null;
     placaDeclarada: string | null;
 };
-export type ViviActivity = {
+export type ActividadVivi = {
     id: string;
     tipo: "AVISO" | "REPORTE";
     usuarioId: string | null;
@@ -36,7 +36,7 @@ export type ViviActivity = {
     registradoEn: string;
     fechaEvento: string | null;
 };
-export type ViviUsersReport = {
+export type ReporteUsuariosVivi = {
     resumen: {
         total: number;
         activos: number;
@@ -44,52 +44,52 @@ export type ViviUsersReport = {
         conActividad: number;
         sinActividad: number;
     };
-    items: ViviUser[];
+    items: UsuarioVivi[];
     offset: number;
     limite: number;
     hayMas: boolean;
 };
-export type ViviActivityReport = {
+export type ReporteActividadVivi = {
     resumen: {
         total: number;
         avisos: number;
         reportes: number;
         estados: { tipo: string; estado: string; cantidad: number }[];
     };
-    items: ViviActivity[];
+    items: ActividadVivi[];
     offset: number;
     limite: number;
     hayMas: boolean;
 };
-export type ViviUsersFilters = {
+export type FiltrosUsuariosVivi = {
     q: string;
     estado: string;
     actividad: string;
     desde: string;
     hasta: string;
 };
-export type ViviActivityFilters = {
+export type FiltrosActividadVivi = {
     usuarioId: string;
     tipo: string;
     estado: string;
     desde: string;
     hasta: string;
 };
-export const emptyViviUsers: ViviUsersFilters = {
+export const USUARIOS_VIVI_VACIOS: FiltrosUsuariosVivi = {
     q: "",
     estado: "",
     actividad: "",
     desde: "",
     hasta: "",
 };
-export const emptyViviActivity: ViviActivityFilters = {
+export const ACTIVIDAD_VIVI_VACIA: FiltrosActividadVivi = {
     usuarioId: "",
     tipo: "",
     estado: "",
     desde: "",
     hasta: "",
 };
-export const viviNoticeStates = [
+export const ESTADOS_AVISO_VIVI = [
     "REGISTRADA",
     "PENDIENTE_CORREO",
     "NOTIFICADA",
@@ -98,8 +98,8 @@ export const viviNoticeStates = [
     "REMISION_EMITIDA",
     "ARCHIVADA",
 ];
-export const viviReportStates = ["PUBLICADO", "NO_PUBLICADO"];
-const stateLabels: Record<string, string> = {
+export const ESTADOS_REPORTE_VIVI = ["PUBLICADO", "NO_PUBLICADO"];
+const ETIQUETAS_ESTADO: Record<string, string> = {
     REGISTRADA: "Registrado",
     PENDIENTE_CORREO: "Pendiente de correo",
     NOTIFICADA: "Notificado",
@@ -110,44 +110,51 @@ const stateLabels: Record<string, string> = {
     PUBLICADO: "Publicado",
     NO_PUBLICADO: "No publicado",
 };
-export const viviStateLabel = (state: string) => stateLabels[state] || state;
-export function viviReportQuery(
+export const fn_obtenerEtiquetaEstadoVivi = (state: string) => ETIQUETAS_ESTADO[state] || state;
+export function fn_obtenerConsultaReporteVivi(
     kind: "users" | "activity",
-    filters: ViviUsersFilters | ViviActivityFilters,
+    filters: FiltrosUsuariosVivi | FiltrosActividadVivi,
     offset = 0,
 ) {
     if (!Number.isInteger(offset) || offset < 0 || offset > 1000000) throw Error("Página inválida.");
-    const params = new URLSearchParams();
+    const v_parametros = new URLSearchParams();
     for (const [key, value] of Object.entries(filters)) {
-        const text = value.trim();
-        if (text) params.set(key, text);
+        const v_texto = value.trim();
+        if (v_texto) v_parametros.set(key, v_texto);
     }
     for (const key of ["desde", "hasta"]) {
-        const value = params.get(key);
-        if (!value) continue;
-        const date = new Date(value + "T00:00:00Z");
+        const v_valor = v_parametros.get(key);
+        if (!v_valor) continue;
+        const v_fecha = new Date(v_valor + "T00:00:00Z");
         if (
-            !/^(19|20|21)\d{2}-\d{2}-\d{2}$/.test(value) ||
-            !Number.isFinite(date.getTime()) ||
-            date.toISOString().slice(0, 10) !== value
+            !/^(19|20|21)\d{2}-\d{2}-\d{2}$/.test(v_valor) ||
+            !Number.isFinite(v_fecha.getTime()) ||
+            v_fecha.toISOString().slice(0, 10) !== v_valor
         )
             throw Error("Revisa las fechas del reporte.");
     }
-    if (params.has("desde") && params.has("hasta") && params.get("desde")! > params.get("hasta")!)
+    if (
+        v_parametros.has("desde") &&
+        v_parametros.has("hasta") &&
+        v_parametros.get("desde")! > v_parametros.get("hasta")!
+    )
         throw Error("Desde debe ser anterior o igual a Hasta.");
-    if ((params.get("q") || "").length > 100) throw Error("La búsqueda admite hasta 100 caracteres.");
-    if (params.has("usuarioId") && !/^[1-9][0-9]{0,18}$/.test(params.get("usuarioId")!))
+    if ((v_parametros.get("q") || "").length > 100) throw Error("La búsqueda admite hasta 100 caracteres.");
+    if (v_parametros.has("usuarioId") && !/^[1-9][0-9]{0,18}$/.test(v_parametros.get("usuarioId")!))
         throw Error("El ID de usuario VIVI debe ser un número positivo.");
-    params.set("offset", String(offset));
-    return "/vivi-reports/" + kind + "?" + params;
+    v_parametros.set("offset", String(offset));
+    return "/vivi-reports/" + kind + "?" + v_parametros;
 }
-export function viviReportCsv(report: ViviUsersReport | ViviActivityReport, kind: "users" | "activity") {
-    const cell = (value: unknown) => {
-        const text = String(value ?? "");
-        const safe = /^[\s\u0000-\u001f\u200b-\u200f]*[=+@-]/.test(text) ? "'" + text : text;
-        return '"' + safe.replaceAll('"', '""') + '"';
+export function fn_obtenerCsvReporteVivi(
+    report: ReporteUsuariosVivi | ReporteActividadVivi,
+    kind: "users" | "activity",
+) {
+    const fn_obtenerCelda = (value: unknown) => {
+        const v_texto = String(value ?? "");
+        const v_seguro = /^[\s\u0000-\u001f\u200b-\u200f]*[=+@-]/.test(v_texto) ? "'" + v_texto : v_texto;
+        return '"' + v_seguro.replaceAll('"', '""') + '"';
     };
-    const rows: unknown[][] =
+    const v_filas: unknown[][] =
         kind === "users"
             ? [
                   [
@@ -161,7 +168,7 @@ export function viviReportCsv(report: ViviUsersReport | ViviActivityReport, kind
                       "Avisos",
                       "Reportes",
                   ],
-                  ...(report as ViviUsersReport).items.map((u) => [
+                  ...(report as ReporteUsuariosVivi).items.map((u) => [
                       u.id,
                       u.nombres,
                       u.apellidos,
@@ -186,7 +193,7 @@ export function viviReportCsv(report: ViviUsersReport | ViviActivityReport, kind
                       "Estado",
                       "Registro UTC",
                   ],
-                  ...(report as ViviActivityReport).items.map((e) => [
+                  ...(report as ReporteActividadVivi).items.map((e) => [
                       e.tipo,
                       e.id,
                       e.usuarioId,
@@ -195,9 +202,9 @@ export function viviReportCsv(report: ViviUsersReport | ViviActivityReport, kind
                       e.usoPlaca,
                       e.placa,
                       e.motivo,
-                      viviStateLabel(e.estado),
+                      fn_obtenerEtiquetaEstadoVivi(e.estado),
                       e.registradoEn,
                   ]),
               ];
-    return "\ufeff" + rows.map((row) => row.map(cell).join(";")).join("\r\n") + "\r\n";
+    return "\ufeff" + v_filas.map((row) => row.map(fn_obtenerCelda).join(";")).join("\r\n") + "\r\n";
 }

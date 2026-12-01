@@ -1,26 +1,26 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { graphqlRequestClient } from '@/compartido/api/graphql/client';
-import { SEND_TICKET_MESSAGE_MUTATION } from '@/features/tickets/servicios/graphql/sendTicketMessage';
+import { fn_obtenerClienteSolicitudGraphql } from '@/compartido/api/graphql/client';
+import { MUTACION_ENVIAR_MENSAJE_TICKET } from '@/features/tickets/servicios/graphql/sendTicketMessage';
 import {
-    type SendTicketMessageInput,
-    type SendTicketMessageResponse,
-    type TicketChatMessage
+    type EntradaEnviarMensajeTicket,
+    type RespuestaEnviarMensajeTicket,
+    type MensajeChatTicket
 } from '@/features/tickets/servicios/graphql/types';
 
-export function useSendTicketMessage() {
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<Error | null>(null);
+export function useEnviarMensajeTicket() {
+    const [v_estaCargando, fn_asignarEstaCargando] = useState(false);
+    const [v_error, fn_asignarError] = useState<Error | null>(null);
 
-    const sendMessage = useCallback(
-        async (input: SendTicketMessageInput, files?: File[]): Promise<TicketChatMessage> => {
-            setLoading(true);
-            setError(null);
+    const fn_enviarMensaje = useCallback(
+        async (input: EntradaEnviarMensajeTicket, files?: File[]): Promise<MensajeChatTicket> => {
+            fn_asignarEstaCargando(true);
+            fn_asignarError(null);
 
             try {
-                const result = await graphqlRequestClient<Record<string, unknown>>(
-                    SEND_TICKET_MESSAGE_MUTATION,
+                const v_resultado = await fn_obtenerClienteSolicitudGraphql<Record<string, unknown>>(
+                    MUTACION_ENVIAR_MENSAJE_TICKET,
                     {
                         variables: { 
                             input, 
@@ -30,18 +30,18 @@ export function useSendTicketMessage() {
                     }
                 );
 
-                const typedResult = result as unknown as SendTicketMessageResponse;
-                setLoading(false);
-                return typedResult.sendTicketMessage;
+                const v_resultadoTipado = v_resultado as unknown as RespuestaEnviarMensajeTicket;
+                fn_asignarEstaCargando(false);
+                return v_resultadoTipado.sendTicketMessage;
             } catch (err) {
-                const error = err instanceof Error ? err : new Error(String(err));
-                setError(error);
-                setLoading(false);
-                throw error;
+                const v_error = err instanceof Error ? err : new Error(String(err));
+                fn_asignarError(v_error);
+                fn_asignarEstaCargando(false);
+                throw v_error;
             }
         },
         []
     );
 
-    return { sendMessage, loading, error };
+    return { sendMessage: fn_enviarMensaje, loading: v_estaCargando, error: v_error };
 }

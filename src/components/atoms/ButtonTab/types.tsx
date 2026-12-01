@@ -1,13 +1,13 @@
-import { IconName } from "../Icon/types";
+import { NombreIcono } from "../Icon/types";
 
-export interface ButtonTabOption {
+export interface OpcionPestanaBoton {
     label: string;
     value: string;
-    icon?: IconName;
+    icon?: NombreIcono;
 }
 
-export interface ButtonTabProps {
-    options: ButtonTabOption[];
+export interface PropsPestanaBoton {
+    options: OpcionPestanaBoton[];
     value: string;
     onChange: (value: string) => void;
     disabled?: boolean;

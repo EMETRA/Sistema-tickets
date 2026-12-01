@@ -2,20 +2,20 @@
 
 import React, { useState } from "react";
 import classNames from "classnames";
-import { Button } from "../../atoms/Button";
-import { Input } from "../../atoms/Input";
-import { parseYouTubeId, toYouTubeWatchUrl } from "@/compartido/utilidades/youtube";
-import type { YouTubeLinkFieldProps } from "./types";
+import { Boton } from "../../atoms/Button";
+import { Entrada } from "../../atoms/Input";
+import { fn_interpretarIdYoutube, fn_convertirAUrlYoutube } from "@/compartido/utilidades/youtube";
+import type { PropsCampoEnlaceYoutube } from "./types";
 import styles from "./YouTubeLinkField.module.scss";
 
-export const YOUTUBE_LINK_ERROR =
+export const ERROR_ENLACE_YOUTUBE =
     "Ingresa un enlace válido de un video de YouTube. No se aceptan Shorts ni transmisiones en vivo.";
 
 /**
  * Campo para agregar un video de YouTube por enlace (los videos no se suben como archivo).
  * Acepta solo videos normales (helpers/youtube.ts). Se agrega con el botón o con Enter.
  */
-const YouTubeLinkField: React.FC<YouTubeLinkFieldProps> = ({
+const CampoEnlaceYoutube: React.FC<PropsCampoEnlaceYoutube> = ({
     id,
     label = "¿Es un video? Pega el enlace de YouTube",
     buttonLabel = "Agregar video",
@@ -23,18 +23,18 @@ const YouTubeLinkField: React.FC<YouTubeLinkFieldProps> = ({
     onAdd,
     className,
 }) => {
-    const [value, setValue] = useState("");
-    const [error, setError] = useState<string | null>(null);
+    const [v_valor, fn_asignarValor] = useState("");
+    const [v_error, fn_asignarError] = useState<string | null>(null);
 
-    const add = () => {
-        const youtubeId = parseYouTubeId(value);
-        if (!youtubeId) {
-            setError(YOUTUBE_LINK_ERROR);
+    const fn_agregar = () => {
+        const v_idYoutube = fn_interpretarIdYoutube(v_valor);
+        if (!v_idYoutube) {
+            fn_asignarError(ERROR_ENLACE_YOUTUBE);
             return;
         }
-        onAdd(toYouTubeWatchUrl(youtubeId), youtubeId);
-        setValue("");
-        setError(null);
+        onAdd(fn_convertirAUrlYoutube(v_idYoutube), v_idYoutube);
+        fn_asignarValor("");
+        fn_asignarError(null);
     };
 
     return (
@@ -44,41 +44,41 @@ const YouTubeLinkField: React.FC<YouTubeLinkFieldProps> = ({
             </label>
             <div className={styles.row}>
                 <div className={styles.input}>
-                    <Input
+                    <Entrada
                         id={id}
                         type="url"
                         inputMode="url"
                         autoComplete="off"
                         placeholder="https://www.youtube.com/watch?v=..."
-                        value={value}
-                        state={disabled ? "disabled" : error ? "error" : "default"}
-                        errorMessage={error ?? undefined}
-                        aria-invalid={Boolean(error)}
+                        value={v_valor}
+                        state={disabled ? "disabled" : v_error ? "error" : "default"}
+                        errorMessage={v_error ?? undefined}
+                        aria-invalid={Boolean(v_error)}
                         onChange={(e) => {
-                            setValue(e.target.value);
-                            if (error) setError(null);
+                            fn_asignarValor(e.target.value);
+                            if (v_error) fn_asignarError(null);
                         }}
                         onKeyDown={(e) => {
                             if (e.key === "Enter") {
                                 e.preventDefault();
-                                add();
+                                fn_agregar();
                             }
                         }}
                     />
                 </div>
-                <Button
+                <Boton
                     type="button"
                     variant="outlined"
                     rounded
-                    onClick={add}
-                    state={disabled || value.trim() === "" ? "disabled" : "default"}
+                    onClick={fn_agregar}
+                    state={disabled || v_valor.trim() === "" ? "disabled" : "default"}
                     className={styles.button}
                 >
                     {buttonLabel}
-                </Button>
+                </Boton>
             </div>
         </div>
     );
 };
 
-export default YouTubeLinkField;
+export default CampoEnlaceYoutube;

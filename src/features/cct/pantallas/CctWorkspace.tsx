@@ -1,36 +1,36 @@
 "use client";
-import { usePlatformQuery } from "@/compartido/plataforma/query";
-import { CctAgentAssignments } from "./CctAgentAssignments";
+import { useConsultaPlataforma } from "@/compartido/plataforma/query";
+import { AsignacionesAgenteCct } from "./CctAgentAssignments";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/atoms/Button";
-import { usePlatform } from "@/compartido/plataforma/context";
-import { platformFetch, platformCommand } from "@/compartido/plataforma/client";
+import { Boton } from "@/components/atoms/Button";
+import { usePlataforma } from "@/compartido/plataforma/context";
+import { fn_consultarPlataforma, fn_obtenerComandoPlataforma } from "@/compartido/plataforma/client";
 import {
-    CCT_SOURCES,
-    cctCsv,
-    cctQuery,
-    cctPdfBlob,
-    type CctBootstrap,
-    type CctPage,
-    type CctRow,
+    FUENTES_CCT,
+    fn_obtenerCsvCct,
+    fn_obtenerConsultaCct,
+    fn_obtenerBlobPdfCct,
+    type ArranqueCct,
+    type PaginaCct,
+    type FilaCct,
 } from "@/features/cct/servicios/cct";
-import { CctData, CctPager, CctTable, cctError } from "./CctParts";
-import { CctCepos } from "./CctCepos";
-import { CctCepoReport } from "./CctCepoReport";
+import { DatosCct, PaginadorCct, TablaCct, fn_obtenerErrorCct } from "./CctParts";
+import { CeposCct } from "./CctCepos";
+import { ReporteCepoCct } from "./CctCepoReport";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 import local from "./CctWorkspace.module.scss";
-import { Skeleton } from "@/components/atoms/Skeleton";
-function downloadCsv(rows: CctRow[]) {
-    const url = URL.createObjectURL(new Blob([cctCsv(rows)], { type: "text/csv;charset=utf-8" })),
-        a = document.createElement("a");
-    a.href = url;
-    a.download = "CCT-pagina.csv";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+import { Esqueleto } from "@/components/atoms/Skeleton";
+function fn_descargarCsv(rows: FilaCct[]) {
+    const v_url = URL.createObjectURL(new Blob([fn_obtenerCsvCct(rows)], { type: "text/csv;charset=utf-8" })),
+        v_a = document.createElement("a");
+    v_a.href = v_url;
+    v_a.download = "CCT-pagina.csv";
+    v_a.click();
+    setTimeout(() => URL.revokeObjectURL(v_url), 10000);
 }
-function Notification({
+function Notificacion({
     row,
     source,
     bootstrap,
@@ -38,69 +38,69 @@ function Notification({
     admin,
     plate,
 }: {
-    row: CctRow;
+    row: FilaCct;
     source: string;
-    bootstrap: CctBootstrap;
+    bootstrap: ArranqueCct;
     onDone: () => void;
     admin: boolean;
     plate?: Record<string, string>;
 }) {
-    const [name, setName] = useState(""),
-        [accepted, setAccepted] = useState(false),
-        [busy, setBusy] = useState(false),
-        [error, setError] = useState(""),
-        [done, setDone] = useState(""),
-        [preview, setPreview] = useState<{
-            items: CctRow[];
+    const [v_nombre, fn_asignarNombre] = useState(""),
+        [v_esAceptado, fn_asignarEsAceptado] = useState(false),
+        [v_estaOcupado, fn_asignarEstaOcupado] = useState(false),
+        [v_error, fn_asignarError] = useState(""),
+        [v_listo, fn_asignarListo] = useState(""),
+        [v_vistaPrevia, fn_asignarVistaPrevia] = useState<{
+            items: FilaCct[];
             total: number;
             version: string;
         } | null>(null);
-    const flight = useRef(false),
-        active = useRef(true);
+    const v_enCurso = useRef(false),
+        v_activo = useRef(true);
     useEffect(() => {
-        active.current = true;
+        v_activo.current = true;
         return () => {
-            active.current = false;
+            v_activo.current = false;
         };
     }, []);
-    const availability = bootstrap.disponibilidad.notificar;
+    const v_disponibilidad = bootstrap.disponibilidad.notificar;
     if (source === "CEPO" || !bootstrap.acciones.notificar) return null;
-    async function prepare() {
-        setError("");
-        setBusy(true);
+    async function fn_preparar() {
+        fn_asignarError("");
+        fn_asignarEstaOcupado(true);
         try {
-            setPreview(
-                await platformFetch(
+            fn_asignarVistaPrevia(
+                await fn_consultarPlataforma(
                     "/cct/notificaciones/preview?" +
-                        cctQuery({
+                        fn_obtenerConsultaCct({
                             fuente: source,
                             tipoPlaca: plate!.tipoPlaca,
                             placa: plate!.placa,
                         }),
                 ),
             );
-            setAccepted(false);
+            fn_asignarEsAceptado(false);
         } catch (e) {
-            setError(cctError(e));
+            fn_asignarError(fn_obtenerErrorCct(e));
         } finally {
-            setBusy(false);
+            fn_asignarEstaOcupado(false);
         }
     }
-    async function submit(e: React.FormEvent) {
+    async function fn_enviar(e: React.FormEvent) {
         e.preventDefault();
-        if (flight.current || !accepted) return;
-        flight.current = true;
-        setError("");
-        setBusy(true);
+        if (v_enCurso.current || !v_esAceptado) return;
+        v_enCurso.current = true;
+        fn_asignarError("");
+        fn_asignarEstaOcupado(true);
         try {
-            const payload = preview
+            const v_carga = v_vistaPrevia
                 ? {
-                      version: preview.version,
+                      version: v_vistaPrevia.version,
                       data: {
                           fuente: source,
                           tipoPlaca: plate!.tipoPlaca,
                           placa: plate!.placa,
-                          nombre: name,
+                          nombre: v_nombre,
                       },
                   }
                 : {
@@ -108,37 +108,37 @@ function Notification({
                           fuente: source,
                           serie: row.SERIE,
                           numero: row.REMISION,
-                          nombre: name,
+                          nombre: v_nombre,
                       },
                   };
-            await platformCommand(
-                "/cct/notificaciones" + (preview ? "/placa" : ""),
+            await fn_obtenerComandoPlataforma(
+                "/cct/notificaciones" + (v_vistaPrevia ? "/placa" : ""),
                 "POST",
-                payload,
+                v_carga,
                 admin,
-                preview
-                    ? "Registrar notificación de " + preview.total + " remisiones"
+                v_vistaPrevia
+                    ? "Registrar notificación de " + v_vistaPrevia.total + " remisiones"
                     : "Registrar persona notificada",
             );
-            if (active.current) {
-                setDone("Notificación registrada.");
+            if (v_activo.current) {
+                fn_asignarListo("Notificación registrada.");
                 onDone();
             }
         } catch (e) {
-            setError(cctError(e));
+            fn_asignarError(fn_obtenerErrorCct(e));
         } finally {
-            flight.current = false;
-            setBusy(false);
+            v_enCurso.current = false;
+            fn_asignarEstaOcupado(false);
         }
     }
     return (
         <section className={local.review} aria-label="Registrar notificación">
             <h3>Persona notificada</h3>
-            {!availability.habilitado ? (
-                <p>{availability.motivo}</p>
-            ) : done ? (
+            {!v_disponibilidad.habilitado ? (
+                <p>{v_disponibilidad.motivo}</p>
+            ) : v_listo ? (
                 <p role="status" className={local.success}>
-                    {done}
+                    {v_listo}
                 </p>
             ) : (
                 <>
@@ -146,79 +146,83 @@ function Notification({
                         Registra la persona y la fecha de notificación. Los registros que ya tienen
                         notificación se conservan.
                     </p>
-                    {plate && !preview && (
-                        <Button
+                    {plate && !v_vistaPrevia && (
+                        <Boton
                             variant="outlined"
-                            state={busy ? "disabled" : "default"}
-                            onClick={() => void prepare()}
+                            state={v_estaOcupado ? "disabled" : "default"}
+                            onClick={() => void fn_preparar()}
                         >
                             Preparar notificación de la placa
-                        </Button>
+                        </Boton>
                     )}
-                    {preview && (
+                    {v_vistaPrevia && (
                         <>
                             <p>
-                                {preview.total} remisiones sin notificar en esta fuente para{" "}
+                                {v_vistaPrevia.total} remisiones sin notificar en esta fuente para{" "}
                                 {plate!.tipoPlaca} {plate!.placa}.
                             </p>
-                            <CctTable label="Remisiones que se notificarán" items={preview.items} />
-                            <Button variant="outlined" onClick={() => void prepare()}>
+                            <TablaCct label="Remisiones que se notificarán" items={v_vistaPrevia.items} />
+                            <Boton variant="outlined" onClick={() => void fn_preparar()}>
                                 Actualizar vista previa
-                            </Button>
+                            </Boton>
                         </>
                     )}
-                    <form onSubmit={submit}>
+                    <form onSubmit={fn_enviar}>
                         <div className={styles.field}>
                             <label htmlFor="cct-notificado">Nombre de la persona notificada *</label>
                             <input
                                 id="cct-notificado"
                                 className={styles.control}
-                                value={name}
+                                value={v_nombre}
                                 onChange={(e) => {
-                                    setName(e.target.value);
-                                    setAccepted(false);
+                                    fn_asignarNombre(e.target.value);
+                                    fn_asignarEsAceptado(false);
                                 }}
                                 maxLength={250}
                                 required
-                                disabled={busy}
+                                disabled={v_estaOcupado}
                             />
                         </div>
                         <label className={local.check}>
                             <input
                                 type="checkbox"
-                                checked={accepted}
-                                onChange={(e) => setAccepted(e.target.checked)}
+                                checked={v_esAceptado}
+                                onChange={(e) => fn_asignarEsAceptado(e.target.checked)}
                                 required
-                                disabled={busy}
+                                disabled={v_estaOcupado}
                             />
-                            {preview
+                            {v_vistaPrevia
                                 ? "Confirmo la persona y las remisiones de la vista previa."
                                 : "Confirmo la persona y la remisión seleccionada."}
                         </label>
-                        <Button
+                        <Boton
                             type="submit"
-                            state={busy || !accepted || preview?.total === 0 ? "disabled" : "default"}
+                            state={
+                                v_estaOcupado || !v_esAceptado || v_vistaPrevia?.total === 0
+                                    ? "disabled"
+                                    : "default"
+                            }
                         >
-                            {busy
+                            {v_estaOcupado
                                 ? "Registrando…"
-                                : preview
+                                : v_vistaPrevia
                                   ? "Notificar las remisiones revisadas"
                                   : "Registrar notificación individual"}
-                        </Button>
+                        </Boton>
                     </form>
                 </>
             )}
-            {error && (
+            {v_error && (
                 <p className={styles.error} role="alert">
-                    {error} Conservamos los datos para reintentar.
+                    {v_error} Conservamos los datos para reintentar.
                 </p>
             )}
         </section>
     );
 }
-function Remisiones({ bootstrap, report = false }: { bootstrap: CctBootstrap; report?: boolean }) {
-    const { data: runtime } = usePlatform();
-    const [form, setForm] = useState({
+function Remisiones({ bootstrap, report = false }: { bootstrap: ArranqueCct; report?: boolean }) {
+    const { data: v_entorno } = usePlataforma();
+    const [v_formulario, fn_asignarFormulario] = useState({
             tipo: "placa",
             tipoPlaca: "P",
             placa: "",
@@ -230,29 +234,29 @@ function Remisiones({ bootstrap, report = false }: { bootstrap: CctBootstrap; re
             fuente: "TODAS",
             estado: "PENDIENTES",
         }),
-        [result, setResult] = useState<CctPage | null>(null),
-        [applied, setApplied] = useState<Record<string, string> | null>(null),
-        [busy, setBusy] = useState(false),
-        [error, setError] = useState(""),
-        [selected, setSelected] = useState<CctRow | null>(null),
-        [detail, setDetail] = useState<Record<string, unknown> | null>(null),
-        [detailError, setDetailError] = useState(""),
-        [detailBusy, setDetailBusy] = useState(false),
-        [pdf, setPdf] = useState("");
-    const request = useRef<AbortController | null>(null),
-        detailRequest = useRef<AbortController | null>(null),
-        dialog = useRef<HTMLDialogElement>(null),
-        pdfUrl = useRef("");
+        [v_resultado, fn_asignarResultado] = useState<PaginaCct | null>(null),
+        [v_aplicado, fn_asignarAplicado] = useState<Record<string, string> | null>(null),
+        [v_estaOcupado, fn_asignarEstaOcupado] = useState(false),
+        [v_error, fn_asignarError] = useState(""),
+        [v_seleccionado, fn_asignarSeleccionado] = useState<FilaCct | null>(null),
+        [v_detalle, fn_asignarDetalle] = useState<Record<string, unknown> | null>(null),
+        [v_errorDetalle, fn_asignarErrorDetalle] = useState(""),
+        [v_estaDetalleOcupado, fn_asignarEstaDetalleOcupado] = useState(false),
+        [v_pdf, fn_asignarPdf] = useState("");
+    const v_solicitud = useRef<AbortController | null>(null),
+        v_solicitudDetalle = useRef<AbortController | null>(null),
+        v_dialogo = useRef<HTMLDialogElement>(null),
+        v_urlPdf = useRef("");
     useEffect(
         () => () => {
-            request.current?.abort();
-            detailRequest.current?.abort();
-            if (pdfUrl.current) URL.revokeObjectURL(pdfUrl.current);
+            v_solicitud.current?.abort();
+            v_solicitudDetalle.current?.abort();
+            if (v_urlPdf.current) URL.revokeObjectURL(v_urlPdf.current);
         },
         [],
     );
-    const set = (k: keyof typeof form, v: string) =>
-        setForm((f) => ({
+    const fn_asignar = (k: keyof typeof v_formulario, v: string) =>
+        fn_asignarFormulario((f) => ({
             ...f,
             [k]: v,
             ...(k === "tipo"
@@ -262,103 +266,110 @@ function Remisiones({ bootstrap, report = false }: { bootstrap: CctBootstrap; re
                   }
                 : {}),
         }));
-    function current() {
-        const q: Record<string, string> = {
-            tipo: form.tipo,
-            fuente: form.fuente,
-            estado: form.estado,
+    function fn_obtenerActual() {
+        const v_parametrosConsulta: Record<string, string> = {
+            tipo: v_formulario.tipo,
+            fuente: v_formulario.fuente,
+            estado: v_formulario.estado,
         };
-        if (form.tipo === "placa") Object.assign(q, { tipoPlaca: form.tipoPlaca, placa: form.placa });
-        else if (form.tipo === "boleta") Object.assign(q, { serie: form.serie, numero: form.numero });
-        else if (form.tipo === "licencia")
-            Object.assign(q, {
-                tipoLicencia: form.tipoLicencia,
-                licencia: form.licencia,
+        if (v_formulario.tipo === "placa")
+            Object.assign(v_parametrosConsulta, {
+                tipoPlaca: v_formulario.tipoPlaca,
+                placa: v_formulario.placa,
             });
-        else q.agente = form.agente;
-        return q;
+        else if (v_formulario.tipo === "boleta")
+            Object.assign(v_parametrosConsulta, { serie: v_formulario.serie, numero: v_formulario.numero });
+        else if (v_formulario.tipo === "licencia")
+            Object.assign(v_parametrosConsulta, {
+                tipoLicencia: v_formulario.tipoLicencia,
+                licencia: v_formulario.licencia,
+            });
+        else v_parametrosConsulta.agente = v_formulario.agente;
+        return v_parametrosConsulta;
     }
-    async function search(q: Record<string, string> = current(), offset = 0) {
-        request.current?.abort();
-        const ctl = new AbortController();
-        request.current = ctl;
-        setBusy(true);
-        setError("");
+    async function fn_buscar(q: Record<string, string> = fn_obtenerActual(), offset = 0) {
+        v_solicitud.current?.abort();
+        const v_ctl = new AbortController();
+        v_solicitud.current = v_ctl;
+        fn_asignarEstaOcupado(true);
+        fn_asignarError("");
         try {
-            const r = await platformFetch<CctPage>(
+            const v_r = await fn_consultarPlataforma<PaginaCct>(
                 "/cct/" +
                     (report ? "reportes" : "remisiones") +
                     "?" +
-                    cctQuery({ ...q, offset: String(offset) }),
-                { signal: ctl.signal },
+                    fn_obtenerConsultaCct({ ...q, offset: String(offset) }),
+                { signal: v_ctl.signal },
             );
-            if (ctl.signal.aborted) return;
-            setResult(r);
-            setApplied({ ...q });
-            setSelected(null);
-            setDetail(null);
+            if (v_ctl.signal.aborted) return;
+            fn_asignarResultado(v_r);
+            fn_asignarAplicado({ ...q });
+            fn_asignarSeleccionado(null);
+            fn_asignarDetalle(null);
         } catch (e) {
-            if (!ctl.signal.aborted) setError(cctError(e));
+            if (!v_ctl.signal.aborted) fn_asignarError(fn_obtenerErrorCct(e));
         } finally {
-            if (!ctl.signal.aborted) setBusy(false);
+            if (!v_ctl.signal.aborted) fn_asignarEstaOcupado(false);
         }
     }
-    async function open(row: CctRow, source = row.FUENTE || result?.fuente || applied!.fuente) {
-        detailRequest.current?.abort();
-        const ctl = new AbortController();
-        detailRequest.current = ctl;
-        setSelected({ ...row, FUENTE: source });
-        setDetail(null);
-        setDetailBusy(true);
-        setDetailError("");
+    async function fn_abrir(row: FilaCct, source = row.FUENTE || v_resultado?.fuente || v_aplicado!.fuente) {
+        v_solicitudDetalle.current?.abort();
+        const v_ctl = new AbortController();
+        v_solicitudDetalle.current = v_ctl;
+        fn_asignarSeleccionado({ ...row, FUENTE: source });
+        fn_asignarDetalle(null);
+        fn_asignarEstaDetalleOcupado(true);
+        fn_asignarErrorDetalle("");
         try {
-            setDetail(
-                await platformFetch(
+            fn_asignarDetalle(
+                await fn_consultarPlataforma(
                     "/cct/remisiones/detalle?" +
-                        cctQuery({
+                        fn_obtenerConsultaCct({
                             fuente: source,
                             serie: row.SERIE!,
                             numero: row.REMISION!,
                         }),
-                    { signal: ctl.signal },
+                    { signal: v_ctl.signal },
                 ),
             );
         } catch (e) {
-            if (!ctl.signal.aborted) setDetailError(cctError(e));
+            if (!v_ctl.signal.aborted) fn_asignarErrorDetalle(fn_obtenerErrorCct(e));
         } finally {
-            if (!ctl.signal.aborted) setDetailBusy(false);
+            if (!v_ctl.signal.aborted) fn_asignarEstaDetalleOcupado(false);
         }
     }
-    async function showPdf() {
-        if (!applied) return;
-        setBusy(true);
-        setError("");
+    async function fn_mostrarPdf() {
+        if (!v_aplicado) return;
+        fn_asignarEstaOcupado(true);
+        fn_asignarError("");
         try {
-            const blob = await platformFetch<Blob>("/cct/reportes/pdf?" + cctQuery(applied));
-            await cctPdfBlob(blob);
-            if (pdfUrl.current) URL.revokeObjectURL(pdfUrl.current);
-            const url = URL.createObjectURL(blob);
-            pdfUrl.current = url;
-            setPdf(url);
-            dialog.current?.showModal();
+            const v_blob = await fn_consultarPlataforma<Blob>(
+                "/cct/reportes/pdf?" + fn_obtenerConsultaCct(v_aplicado),
+            );
+            await fn_obtenerBlobPdfCct(v_blob);
+            if (v_urlPdf.current) URL.revokeObjectURL(v_urlPdf.current);
+            const v_url = URL.createObjectURL(v_blob);
+            v_urlPdf.current = v_url;
+            fn_asignarPdf(v_url);
+            v_dialogo.current?.showModal();
         } catch (e) {
-            setError(cctError(e));
+            fn_asignarError(fn_obtenerErrorCct(e));
         } finally {
-            setBusy(false);
+            fn_asignarEstaOcupado(false);
         }
     }
-    const fields =
-        form.tipo === "placa"
+    const v_campos =
+        v_formulario.tipo === "placa"
             ? [
                   ["tipoPlaca", "Tipo de placa", 3],
                   ["placa", "Placa", 20],
               ]
-            : form.tipo === "boleta"
+            : v_formulario.tipo === "boleta"
               ? [
                     ["serie", "Serie", 3],
-                    ["numero", form.fuente === "CEPO" ? "Número de aviso" : "Número de remisión", 18],
+                    ["numero", v_formulario.fuente === "CEPO" ? "Número de aviso" : "Número de remisión", 18],
                 ]
-              : form.tipo === "licencia"
+              : v_formulario.tipo === "licencia"
                 ? [
                       ["tipoLicencia", "Tipo de licencia", 1],
                       ["licencia", "Número de licencia", 18],
@@ -376,7 +387,7 @@ function Remisiones({ bootstrap, report = false }: { bootstrap: CctBootstrap; re
                 <form
                     onSubmit={(e) => {
                         e.preventDefault();
-                        void search();
+                        void fn_buscar();
                     }}
                 >
                     <div className={local.form}>
@@ -386,8 +397,8 @@ function Remisiones({ bootstrap, report = false }: { bootstrap: CctBootstrap; re
                                 <select
                                     id="cct-busqueda"
                                     className={styles.control}
-                                    value={form.tipo}
-                                    onChange={(e) => set("tipo", e.target.value)}
+                                    value={v_formulario.tipo}
+                                    onChange={(e) => fn_asignar("tipo", e.target.value)}
                                 >
                                     <option value="placa">Placa</option>
                                     <option value="boleta">Boleta / aviso</option>
@@ -396,7 +407,7 @@ function Remisiones({ bootstrap, report = false }: { bootstrap: CctBootstrap; re
                                 </select>
                             </div>
                         )}
-                        {fields.map(([k, label, max]) => (
+                        {v_campos.map(([k, label, max]) => (
                             <div key={k}>
                                 <label htmlFor={"cct-" + k}>
                                     {label}
@@ -406,8 +417,8 @@ function Remisiones({ bootstrap, report = false }: { bootstrap: CctBootstrap; re
                                     <select
                                         id="cct-tipoLicencia"
                                         className={styles.control}
-                                        value={form.tipoLicencia}
-                                        onChange={(e) => set("tipoLicencia", e.target.value)}
+                                        value={v_formulario.tipoLicencia}
+                                        onChange={(e) => fn_asignar("tipoLicencia", e.target.value)}
                                     >
                                         <option value="">Todos los tipos</option>
                                         {["A", "B", "C", "M", "E"].map((type) => (
@@ -420,9 +431,12 @@ function Remisiones({ bootstrap, report = false }: { bootstrap: CctBootstrap; re
                                     <input
                                         id={"cct-" + k}
                                         className={styles.control}
-                                        value={form[k as keyof typeof form]}
+                                        value={v_formulario[k as keyof typeof v_formulario]}
                                         onChange={(e) =>
-                                            set(k as keyof typeof form, e.target.value.toUpperCase())
+                                            fn_asignar(
+                                                k as keyof typeof v_formulario,
+                                                e.target.value.toUpperCase(),
+                                            )
                                         }
                                         maxLength={Number(max)}
                                         required
@@ -435,17 +449,17 @@ function Remisiones({ bootstrap, report = false }: { bootstrap: CctBootstrap; re
                             <select
                                 id="cct-fuente"
                                 className={styles.control}
-                                value={form.fuente}
-                                onChange={(e) => set("fuente", e.target.value)}
+                                value={v_formulario.fuente}
+                                onChange={(e) => fn_asignar("fuente", e.target.value)}
                             >
-                                {(!report || form.tipo === "placa") && (
+                                {(!report || v_formulario.tipo === "placa") && (
                                     <option value="TODAS">Todas las fuentes</option>
                                 )}
-                                {Object.entries(CCT_SOURCES)
+                                {Object.entries(FUENTES_CCT)
                                     .filter(([k]) =>
-                                        form.tipo === "licencia"
+                                        v_formulario.tipo === "licencia"
                                             ? ["TRANSITO", "INSTITUCIONES"].includes(k)
-                                            : form.tipo !== "agente" || k !== "EMPRESA",
+                                            : v_formulario.tipo !== "agente" || k !== "EMPRESA",
                                     )
                                     .map(([k, label]) => (
                                         <option key={k} value={k}>
@@ -459,102 +473,102 @@ function Remisiones({ bootstrap, report = false }: { bootstrap: CctBootstrap; re
                             <select
                                 id="cct-alcance"
                                 className={styles.control}
-                                value={form.estado}
-                                disabled={["agente", "licencia"].includes(form.tipo)}
-                                onChange={(e) => set("estado", e.target.value)}
+                                value={v_formulario.estado}
+                                disabled={["agente", "licencia"].includes(v_formulario.tipo)}
+                                onChange={(e) => fn_asignar("estado", e.target.value)}
                             >
                                 <option value="PENDIENTES">Pendientes</option>
                                 <option value="HISTORIAL">Historial completo: pendiente y pagado</option>
                             </select>
                         </div>
                     </div>
-                    <Button type="submit" state={busy ? "disabled" : "default"}>
-                        {busy
+                    <Boton type="submit" state={v_estaOcupado ? "disabled" : "default"}>
+                        {v_estaOcupado
                             ? "Consultando…"
                             : report
                               ? "Preparar estado de cuenta"
                               : "Consultar remisiones"}
-                    </Button>
+                    </Boton>
                 </form>
             </section>
-            {error && (
+            {v_error && (
                 <p role="alert" className={styles.error}>
-                    {error}
+                    {v_error}
                 </p>
             )}
-            {result && (
+            {v_resultado && (
                 <section className={styles.card} aria-label="Resultados de remisiones">
                     <div className={styles.toolbar}>
                         <h2>{report ? "Resumen del estado de cuenta" : "Resultados de la consulta"}</h2>
                         <div className={local.buttons}>
                             {report && (
-                                <Button
+                                <Boton
                                     variant="outlined"
-                                    state={busy ? "disabled" : "default"}
-                                    onClick={() => void showPdf()}
+                                    state={v_estaOcupado ? "disabled" : "default"}
+                                    onClick={() => void fn_mostrarPdf()}
                                 >
                                     Ver PDF del reporte completo
-                                </Button>
+                                </Boton>
                             )}
-                            <Button
+                            <Boton
                                 variant="outlined"
                                 onClick={() =>
-                                    downloadCsv(
-                                        result.grupos
-                                            ? result.grupos.flatMap((g) =>
+                                    fn_descargarCsv(
+                                        v_resultado.grupos
+                                            ? v_resultado.grupos.flatMap((g) =>
                                                   g.items.map((r) => ({
                                                       ...r,
                                                       FUENTE: g.fuente!,
                                                   })),
                                               )
-                                            : result.items,
+                                            : v_resultado.items,
                                     )
                                 }
                             >
                                 Exportar página CSV
-                            </Button>
+                            </Boton>
                         </div>
                     </div>
                     <p className={local.hint}>
-                        {applied?.tipo === "placa"
-                            ? "Placa " + applied.tipoPlaca + " " + applied.placa
-                            : applied?.tipo === "agente"
-                              ? "Agente " + applied.agente
-                              : applied?.tipo === "licencia"
-                                ? "Licencia " + applied.tipoLicencia + " " + applied.licencia
-                                : "Boleta " + applied?.serie + "-" + applied?.numero}{" "}
-                        · {applied?.estado === "HISTORIAL" ? "Historial" : "Pendientes"}
+                        {v_aplicado?.tipo === "placa"
+                            ? "Placa " + v_aplicado.tipoPlaca + " " + v_aplicado.placa
+                            : v_aplicado?.tipo === "agente"
+                              ? "Agente " + v_aplicado.agente
+                              : v_aplicado?.tipo === "licencia"
+                                ? "Licencia " + v_aplicado.tipoLicencia + " " + v_aplicado.licencia
+                                : "Boleta " + v_aplicado?.serie + "-" + v_aplicado?.numero}{" "}
+                        · {v_aplicado?.estado === "HISTORIAL" ? "Historial" : "Pendientes"}
                     </p>
-                    {result.limitaciones?.map((note) => (
+                    {v_resultado.limitaciones?.map((note) => (
                         <p className={local.notice} key={note}>
                             {note}
                         </p>
                     ))}
-                    {result.grupos ? (
-                        result.grupos.map((group) => (
+                    {v_resultado.grupos ? (
+                        v_resultado.grupos.map((group) => (
                             <section key={group.fuente}>
-                                <h3>{CCT_SOURCES[group.fuente as keyof typeof CCT_SOURCES]}</h3>
+                                <h3>{FUENTES_CCT[group.fuente as keyof typeof FUENTES_CCT]}</h3>
                                 <p>
                                     {group.total} registros · Q {group.monto || "0"}
                                 </p>
-                                <CctTable
+                                <TablaCct
                                     label={"Remisiones de " + group.fuente}
                                     items={group.items}
                                     wide={Boolean(group.items.some((row) => row.PAGO_RESUMEN))}
-                                    onSelect={report ? undefined : (row) => void open(row, group.fuente!)}
+                                    onSelect={report ? undefined : (row) => void fn_abrir(row, group.fuente!)}
                                 />
                                 {group.hayMas && (
-                                    <Button
+                                    <Boton
                                         variant="outlined"
                                         onClick={() =>
-                                            void search({
-                                                ...applied!,
+                                            void fn_buscar({
+                                                ...v_aplicado!,
                                                 fuente: group.fuente!,
                                             })
                                         }
                                     >
                                         Consultar todas las páginas de esta fuente
-                                    </Button>
+                                    </Boton>
                                 )}
                             </section>
                         ))
@@ -562,64 +576,64 @@ function Remisiones({ bootstrap, report = false }: { bootstrap: CctBootstrap; re
                         <>
                             <div className={local.summary}>
                                 <div>
-                                    Registros<strong>{result.total}</strong>
+                                    Registros<strong>{v_resultado.total}</strong>
                                 </div>
                                 <div>
                                     Importe de la consulta
-                                    <strong>Q {result.monto || "0"}</strong>
+                                    <strong>Q {v_resultado.monto || "0"}</strong>
                                 </div>
                             </div>
-                            <CctTable
-                                wide={Boolean(result.items.some((row) => row.PAGO_RESUMEN))}
-                                items={result.items}
-                                onSelect={report ? undefined : (row) => void open(row)}
+                            <TablaCct
+                                wide={Boolean(v_resultado.items.some((row) => row.PAGO_RESUMEN))}
+                                items={v_resultado.items}
+                                onSelect={report ? undefined : (row) => void fn_abrir(row)}
                             />
-                            <CctPager
-                                data={result}
-                                disabled={busy}
-                                onPage={(offset) => void search(applied!, offset)}
+                            <PaginadorCct
+                                data={v_resultado}
+                                disabled={v_estaOcupado}
+                                onPage={(offset) => void fn_buscar(v_aplicado!, offset)}
                             />
-                            {result.empalmes?.length ? (
+                            {v_resultado.empalmes?.length ? (
                                 <details>
                                     <summary>Placas vinculadas consultadas</summary>
-                                    <CctTable items={result.empalmes} />
+                                    <TablaCct items={v_resultado.empalmes} />
                                 </details>
                             ) : null}
                         </>
                     )}
                 </section>
             )}
-            {selected && (
+            {v_seleccionado && (
                 <section className={styles.card} aria-label="Detalle de remisión">
                     <div className={styles.toolbar}>
                         <h2>
-                            {applied?.fuente} · {selected.SERIE}-{selected.REMISION}
+                            {v_aplicado?.fuente} · {v_seleccionado.SERIE}-{v_seleccionado.REMISION}
                         </h2>
-                        <Button
+                        <Boton
                             variant="outlined"
                             onClick={() => {
-                                detailRequest.current?.abort();
-                                setSelected(null);
-                                setDetail(null);
+                                v_solicitudDetalle.current?.abort();
+                                fn_asignarSeleccionado(null);
+                                fn_asignarDetalle(null);
                             }}
                         >
                             Cerrar detalle
-                        </Button>
+                        </Boton>
                     </div>
-                    <CctData row={selected} />
-                    {detailBusy && (
-                        <Skeleton variant="table" rows={4} label="Cargando infracciones y pagos…" />
+                    <DatosCct row={v_seleccionado} />
+                    {v_estaDetalleOcupado && (
+                        <Esqueleto variant="table" rows={4} label="Cargando infracciones y pagos…" />
                     )}
-                    {detailError && (
+                    {v_errorDetalle && (
                         <p role="alert" className={styles.error}>
-                            {detailError}
-                            <Button variant="outlined" onClick={() => void open(selected)}>
+                            {v_errorDetalle}
+                            <Boton variant="outlined" onClick={() => void fn_abrir(v_seleccionado)}>
                                 Reintentar detalle
-                            </Button>
+                            </Boton>
                         </p>
                     )}
-                    {detail &&
-                        Object.entries(detail)
+                    {v_detalle &&
+                        Object.entries(v_detalle)
                             .filter(([key]) => !["notificacion", "tarifas"].includes(key))
                             .map(([key, value]) =>
                                 Array.isArray(value) ? (
@@ -631,74 +645,75 @@ function Remisiones({ bootstrap, report = false }: { bootstrap: CctBootstrap; re
                                                   ? "Infracciones"
                                                   : "Observaciones"}
                                         </h3>
-                                        <CctTable label={key} items={value as CctRow[]} />
+                                        <TablaCct label={key} items={value as FilaCct[]} />
                                     </section>
                                 ) : value && typeof value === "object" ? (
-                                    <CctData key={key} row={value as CctRow} />
+                                    <DatosCct key={key} row={value as FilaCct} />
                                 ) : null,
                             )}
-                    {detail?.notificacion && (detail.notificacion as { disponible: boolean }).disponible ? (
-                        <Notification
+                    {v_detalle?.notificacion &&
+                    (v_detalle.notificacion as { disponible: boolean }).disponible ? (
+                        <Notificacion
                             key={
-                                String(selected.FUENTE || applied!.fuente) +
-                                String(selected.SERIE) +
-                                selected.REMISION
+                                String(v_seleccionado.FUENTE || v_aplicado!.fuente) +
+                                String(v_seleccionado.SERIE) +
+                                v_seleccionado.REMISION
                             }
-                            row={selected}
-                            source={selected.FUENTE || applied!.fuente}
+                            row={v_seleccionado}
+                            source={v_seleccionado.FUENTE || v_aplicado!.fuente}
                             bootstrap={bootstrap}
-                            admin={Boolean(runtime?.actor.admin)}
-                            plate={applied?.tipo === "placa" ? applied : undefined}
-                            onDone={() => void open(selected)}
+                            admin={Boolean(v_entorno?.actor.admin)}
+                            plate={v_aplicado?.tipo === "placa" ? v_aplicado : undefined}
+                            onDone={() => void fn_abrir(v_seleccionado)}
                         />
-                    ) : detail?.notificacion ? (
-                        <p className={local.hint}>{(detail.notificacion as { motivo: string }).motivo}</p>
+                    ) : v_detalle?.notificacion ? (
+                        <p className={local.hint}>{(v_detalle.notificacion as { motivo: string }).motivo}</p>
                     ) : null}
                 </section>
             )}
-            <dialog ref={dialog} className={local.dialog}>
+            <dialog ref={v_dialogo} className={local.dialog}>
                 <header>
                     <strong>Estado de cuenta CCT</strong>
                     <div className={local.buttons}>
-                        {pdf && (
-                            <a href={pdf} download="CCT-estado-cuenta.pdf">
+                        {v_pdf && (
+                            <a href={v_pdf} download="CCT-estado-cuenta.pdf">
                                 Descargar PDF
                             </a>
                         )}
-                        <Button variant="outlined" onClick={() => dialog.current?.close()}>
+                        <Boton variant="outlined" onClick={() => v_dialogo.current?.close()}>
                             Cerrar
-                        </Button>
+                        </Boton>
                     </div>
                 </header>
-                {pdf && <iframe src={pdf} title="Reporte CCT en PDF" />}
+                {v_pdf && <iframe src={v_pdf} title="Reporte CCT en PDF" />}
             </dialog>
         </>
     );
 }
-function Directory({ kind }: { kind: "vehiculos" | "pilotos" | "agentes" }) {
-    const [mode, setMode] = useState(
+function Directorio({ kind }: { kind: "vehiculos" | "pilotos" | "agentes" }) {
+    const [v_modo, fn_asignarModo] = useState(
             kind === "vehiculos" ? "placa" : kind === "pilotos" ? "codigo" : "chapa",
         ),
-        [fields, setFields] = useState<Record<string, string>>({
+        [v_campos, fn_asignarCampos] = useState<Record<string, string>>({
             tipoPlaca: "P",
             tipoLicencia: "C",
         }),
-        [result, setResult] = useState<CctPage | null>(null),
-        [applied, setApplied] = useState<Record<string, string> | null>(null),
-        [selected, setSelected] = useState<CctRow | null>(null),
-        [detail, setDetail] = useState<Record<string, unknown> | null>(null),
-        [busy, setBusy] = useState(false),
-        [error, setError] = useState("");
-    const ctl = useRef<AbortController | null>(null),
-        pilotRequest = useRef<AbortController | null>(null);
+        [v_resultado, fn_asignarResultado] = useState<PaginaCct | null>(null),
+        [v_aplicado, fn_asignarAplicado] = useState<Record<string, string> | null>(null),
+        [v_seleccionado, fn_asignarSeleccionado] = useState<FilaCct | null>(null),
+        [v_detalle, fn_asignarDetalle] = useState<Record<string, unknown> | null>(null),
+        [v_estaOcupado, fn_asignarEstaOcupado] = useState(false),
+        [v_error, fn_asignarError] = useState("");
+    const v_ctl = useRef<AbortController | null>(null),
+        v_solicitudPiloto = useRef<AbortController | null>(null);
     useEffect(
         () => () => {
-            ctl.current?.abort();
-            pilotRequest.current?.abort();
+            v_ctl.current?.abort();
+            v_solicitudPiloto.current?.abort();
         },
         [],
     );
-    const choices =
+    const v_opciones =
         kind === "vehiculos"
             ? { placa: "Placa", registro: "Registro" }
             : kind === "pilotos"
@@ -709,84 +724,84 @@ function Directory({ kind }: { kind: "vehiculos" | "pilotos" | "agentes" }) {
                     nombre: "Nombre",
                 }
               : { chapa: "Chapa", empleado: "Código de empleado" };
-    const inputFields =
+    const v_camposEntrada =
         kind === "vehiculos"
-            ? mode === "placa"
+            ? v_modo === "placa"
                 ? [
                       ["tipoPlaca", "Tipo de placa"],
                       ["placa", "Placa"],
                   ]
                 : [["registro", "Número de registro"]]
             : kind === "pilotos"
-              ? mode === "codigo"
+              ? v_modo === "codigo"
                   ? [["codigo", "Código de piloto"]]
-                  : mode === "tarjeton"
+                  : v_modo === "tarjeton"
                     ? [["tarjeton", "Número de tarjetón"]]
-                    : mode === "nombre"
+                    : v_modo === "nombre"
                       ? [["nombre", "Nombre del piloto"]]
                       : [
                             ["tipoLicencia", "Tipo de licencia"],
                             ["licencia", "Número de licencia"],
                         ]
-              : [["codigo", mode === "empleado" ? "Código de empleado" : "Chapa"]];
-    function current() {
+              : [["codigo", v_modo === "empleado" ? "Código de empleado" : "Chapa"]];
+    function fn_obtenerActual() {
         return {
-            tipo: mode,
-            ...Object.fromEntries(inputFields.map(([key]) => [key, fields[key] || ""])),
+            tipo: v_modo,
+            ...Object.fromEntries(v_camposEntrada.map(([key]) => [key, v_campos[key] || ""])),
         };
     }
-    async function search(q: Record<string, string> = current(), offset = 0) {
-        ctl.current?.abort();
-        const c = new AbortController();
-        ctl.current = c;
-        setBusy(true);
-        setError("");
+    async function fn_buscar(q: Record<string, string> = fn_obtenerActual(), offset = 0) {
+        v_ctl.current?.abort();
+        const v_c = new AbortController();
+        v_ctl.current = v_c;
+        fn_asignarEstaOcupado(true);
+        fn_asignarError("");
         try {
-            const r = await platformFetch<CctPage>(
-                "/cct/" + kind + "?" + cctQuery({ ...q, offset: String(offset) }),
-                { signal: c.signal },
+            const v_r = await fn_consultarPlataforma<PaginaCct>(
+                "/cct/" + kind + "?" + fn_obtenerConsultaCct({ ...q, offset: String(offset) }),
+                { signal: v_c.signal },
             );
-            if (c.signal.aborted) return;
-            setResult({
-                ...r,
-                items: r.items || [],
-                total: r.total ?? r.items?.length ?? 0,
-                offset: r.offset || 0,
-                hayMas: r.hayMas || false,
+            if (v_c.signal.aborted) return;
+            fn_asignarResultado({
+                ...v_r,
+                items: v_r.items || [],
+                total: v_r.total ?? v_r.items?.length ?? 0,
+                offset: v_r.offset || 0,
+                hayMas: v_r.hayMas || false,
             });
-            setApplied(q);
-            setSelected(null);
-            setDetail(null);
+            fn_asignarAplicado(q);
+            fn_asignarSeleccionado(null);
+            fn_asignarDetalle(null);
         } catch (e) {
-            if (!c.signal.aborted) setError(cctError(e));
+            if (!v_c.signal.aborted) fn_asignarError(fn_obtenerErrorCct(e));
         } finally {
-            if (!c.signal.aborted) setBusy(false);
+            if (!v_c.signal.aborted) fn_asignarEstaOcupado(false);
         }
     }
-    async function open(row: CctRow) {
-        pilotRequest.current?.abort();
-        const c = new AbortController();
-        pilotRequest.current = c;
-        setSelected(row);
-        setDetail(null);
-        setError("");
+    async function fn_abrir(row: FilaCct) {
+        v_solicitudPiloto.current?.abort();
+        const v_c = new AbortController();
+        v_solicitudPiloto.current = v_c;
+        fn_asignarSeleccionado(row);
+        fn_asignarDetalle(null);
+        fn_asignarError("");
         if (kind === "pilotos" || kind === "agentes") {
-            setBusy(true);
+            fn_asignarEstaOcupado(true);
             try {
-                const d = await platformFetch<Record<string, unknown>>(
+                const v_d = await fn_consultarPlataforma<Record<string, unknown>>(
                     kind === "pilotos"
                         ? "/cct/pilotos/" + encodeURIComponent(row.CODIGO_PILOTO!)
                         : "/cct/agentes/" +
                               encodeURIComponent(row.TIPO_AGENTE || "sin-tipo") +
                               "/" +
                               encodeURIComponent(row.CHAPA!),
-                    { signal: c.signal },
+                    { signal: v_c.signal },
                 );
-                if (!c.signal.aborted) setDetail(d);
+                if (!v_c.signal.aborted) fn_asignarDetalle(v_d);
             } catch (e) {
-                if (!c.signal.aborted) setError(cctError(e));
+                if (!v_c.signal.aborted) fn_asignarError(fn_obtenerErrorCct(e));
             } finally {
-                if (!c.signal.aborted) setBusy(false);
+                if (!v_c.signal.aborted) fn_asignarEstaOcupado(false);
             }
         }
     }
@@ -803,7 +818,7 @@ function Directory({ kind }: { kind: "vehiculos" | "pilotos" | "agentes" }) {
                 <form
                     onSubmit={(e) => {
                         e.preventDefault();
-                        void search();
+                        void fn_buscar();
                     }}
                 >
                     <div className={local.form}>
@@ -812,28 +827,28 @@ function Directory({ kind }: { kind: "vehiculos" | "pilotos" | "agentes" }) {
                             <select
                                 id="cct-dir-mode"
                                 className={styles.control}
-                                value={mode}
-                                onChange={(e) => setMode(e.target.value)}
+                                value={v_modo}
+                                onChange={(e) => fn_asignarModo(e.target.value)}
                             >
-                                {Object.entries(choices).map(([key, label]) => (
+                                {Object.entries(v_opciones).map(([key, label]) => (
                                     <option value={key} key={key}>
                                         {label}
                                     </option>
                                 ))}
                             </select>
                         </div>
-                        {inputFields.map(([key, label]) => (
+                        {v_camposEntrada.map(([key, label]) => (
                             <div key={key}>
                                 <label htmlFor={"cct-dir-" + key}>{label} *</label>
                                 <input
                                     id={"cct-dir-" + key}
                                     className={styles.control}
-                                    value={fields[key] || ""}
+                                    value={v_campos[key] || ""}
                                     required
                                     maxLength={key === "nombre" ? 100 : key === "placa" ? 20 : 18}
                                     minLength={key === "nombre" ? 3 : 1}
                                     onChange={(e) =>
-                                        setFields((f) => ({
+                                        fn_asignarCampos((f) => ({
                                             ...f,
                                             [key]: e.target.value,
                                         }))
@@ -842,30 +857,30 @@ function Directory({ kind }: { kind: "vehiculos" | "pilotos" | "agentes" }) {
                             </div>
                         ))}
                     </div>
-                    <Button type="submit" state={busy ? "disabled" : "default"}>
+                    <Boton type="submit" state={v_estaOcupado ? "disabled" : "default"}>
                         Consultar {kind}
-                    </Button>
+                    </Boton>
                 </form>
             </section>
-            {error && (
+            {v_error && (
                 <p role="alert" className={styles.error}>
-                    {error}
+                    {v_error}
                 </p>
             )}
-            {result && (
+            {v_resultado && (
                 <section className={styles.card} aria-label="Resultados del directorio">
-                    <CctTable
+                    <TablaCct
                         label="Coincidencias encontradas"
-                        items={result.items}
-                        onSelect={(row) => void open(row)}
+                        items={v_resultado.items}
+                        onSelect={(row) => void fn_abrir(row)}
                     />
-                    <CctPager
-                        data={result}
-                        disabled={busy}
-                        onPage={(offset) => void search(applied!, offset)}
+                    <PaginadorCct
+                        data={v_resultado}
+                        disabled={v_estaOcupado}
+                        onPage={(offset) => void fn_buscar(v_aplicado!, offset)}
                     />
                     {(["empalmes", "cuenta", "expedientes", "historialExpedientes"] as const).map((key) =>
-                        result[key]?.length ? (
+                        v_resultado[key]?.length ? (
                             <details key={key}>
                                 <summary>
                                     {key === "empalmes"
@@ -876,35 +891,35 @@ function Directory({ kind }: { kind: "vehiculos" | "pilotos" | "agentes" }) {
                                             ? "Expedientes"
                                             : "Historial de expedientes"}
                                 </summary>
-                                <CctTable items={result[key]!} />
+                                <TablaCct items={v_resultado[key]!} />
                             </details>
                         ) : null,
                     )}
                 </section>
             )}
-            {selected && (
+            {v_seleccionado && (
                 <section className={styles.card}>
                     <div className={styles.toolbar}>
                         <h2>Ficha seleccionada</h2>
-                        <Button
+                        <Boton
                             variant="outlined"
                             onClick={() => {
-                                setSelected(null);
-                                setDetail(null);
+                                fn_asignarSeleccionado(null);
+                                fn_asignarDetalle(null);
                             }}
                         >
                             Cerrar ficha
-                        </Button>
+                        </Boton>
                     </div>
-                    <CctData row={selected} />
+                    <DatosCct row={v_seleccionado} />
                     {kind === "agentes" && (
-                        <CctAgentAssignments
-                            key={(selected.TIPO_AGENTE || "sin-tipo") + "-" + selected.CHAPA}
-                            agente={selected}
+                        <AsignacionesAgenteCct
+                            key={(v_seleccionado.TIPO_AGENTE || "sin-tipo") + "-" + v_seleccionado.CHAPA}
+                            agente={v_seleccionado}
                         />
                     )}
-                    {detail &&
-                        Object.entries(detail).map(([k, v]) =>
+                    {v_detalle &&
+                        Object.entries(v_detalle).map(([k, v]) =>
                             Array.isArray(v) ? (
                                 <section key={k}>
                                     <h3>
@@ -920,7 +935,7 @@ function Directory({ kind }: { kind: "vehiculos" | "pilotos" | "agentes" }) {
                                                     ? "Asignaciones de remisiones"
                                                     : k}
                                     </h3>
-                                    <CctTable items={v as CctRow[]} />
+                                    <TablaCct items={v as FilaCct[]} />
                                 </section>
                             ) : null,
                         )}
@@ -929,30 +944,32 @@ function Directory({ kind }: { kind: "vehiculos" | "pilotos" | "agentes" }) {
         </>
     );
 }
-function CctWorkspace({ module }: { module: string }) {
-    const [report, setReport] = useState("cepos");
-    const params = useSearchParams();
+function EspacioCct({ module }: { module: string }) {
+    const [v_reporte, fn_asignarReporte] = useState("cepos");
+    const v_parametros = useSearchParams();
     // La pestaña sale de la URL (?vista=…), así se puede compartir o volver atrás.
-    const vista = params.get("vista");
-    const tab =
-        vista && ["remisiones", "vehiculos", "pilotos", "agentes"].includes(vista) ? vista : "remisiones";
-    const query = usePlatformQuery<CctBootstrap>("/cct/bootstrap?modulo=" + module);
-    const bootstrap = query.data ?? null;
-    const error = query.error ? cctError(query.error) : "";
-    const load = () => query.refetch();
-    if (error)
+    const v_vista = v_parametros.get("vista");
+    const v_pestana =
+        v_vista && ["remisiones", "vehiculos", "pilotos", "agentes"].includes(v_vista)
+            ? v_vista
+            : "remisiones";
+    const v_consulta = useConsultaPlataforma<ArranqueCct>("/cct/bootstrap?modulo=" + module);
+    const v_arranque = v_consulta.data ?? null;
+    const v_error = v_consulta.error ? fn_obtenerErrorCct(v_consulta.error) : "";
+    const fn_cargar = () => v_consulta.refetch();
+    if (v_error)
         return (
             <section className={styles.card}>
                 <h2>No se pudo abrir CCT</h2>
                 <p role="alert" className={styles.error}>
-                    {error}
+                    {v_error}
                 </p>
-                <Button variant="outlined" onClick={() => void load()}>
+                <Boton variant="outlined" onClick={() => void fn_cargar()}>
                     Reintentar CCT
-                </Button>
+                </Boton>
             </section>
         );
-    if (!bootstrap) return <Skeleton variant="detail" label="Preparando CCT…" />;
+    if (!v_arranque) return <Esqueleto variant="detail" label="Preparando CCT…" />;
     return (
         <div className={styles.page + " " + local.workspace}>
             <nav className={local.workspaceNav} aria-label="Áreas de CCT">
@@ -964,7 +981,9 @@ function CctWorkspace({ module }: { module: string }) {
                         ["agentes", "Agentes"],
                     ].map(([key, label]) => (
                         <Link
-                            aria-current={module === "cct-consultas" && tab === key ? "page" : undefined}
+                            aria-current={
+                                module === "cct-consultas" && v_pestana === key ? "page" : undefined
+                            }
                             key={key}
                             href={"/home/cct/consultas/cct-consultas?vista=" + key}
                         >
@@ -987,33 +1006,43 @@ function CctWorkspace({ module }: { module: string }) {
             </nav>
             {module === "cct-consultas" ? (
                 <>
-                    {tab === "remisiones" ? (
-                        <Remisiones bootstrap={bootstrap} />
+                    {v_pestana === "remisiones" ? (
+                        <Remisiones bootstrap={v_arranque} />
                     ) : (
-                        <Directory key={tab} kind={tab as "vehiculos" | "pilotos" | "agentes"} />
+                        <Directorio key={v_pestana} kind={v_pestana as "vehiculos" | "pilotos" | "agentes"} />
                     )}
                 </>
             ) : module === "cct-reportes" ? (
                 <>
                     <div className={local.reportChoices} aria-label="Reportes disponibles">
-                        <button aria-pressed={report === "cepos"} onClick={() => setReport("cepos")}>
+                        <button
+                            aria-pressed={v_reporte === "cepos"}
+                            onClick={() => fn_asignarReporte("cepos")}
+                        >
                             <strong>Reporte operativo de cepos</strong>
                             <span>
                                 Avisos por período, estado y agente. Pagos y liberaciones registrados, resumen
                                 y exportación completa.
                             </span>
                         </button>
-                        <button aria-pressed={report === "cuenta"} onClick={() => setReport("cuenta")}>
+                        <button
+                            aria-pressed={v_reporte === "cuenta"}
+                            onClick={() => fn_asignarReporte("cuenta")}
+                        >
                             <strong>Estado de cuenta por placa</strong>
                             <span>
                                 Documento de remisiones por fuente para revisar, descargar e imprimir.
                             </span>
                         </button>
                     </div>
-                    {report === "cepos" ? <CctCepoReport /> : <Remisiones bootstrap={bootstrap} report />}
+                    {v_reporte === "cepos" ? (
+                        <ReporteCepoCct />
+                    ) : (
+                        <Remisiones bootstrap={v_arranque} report />
+                    )}
                 </>
             ) : (
-                <CctCepos bootstrap={bootstrap} />
+                <CeposCct bootstrap={v_arranque} />
             )}
             <p className={local.hint}>
                 <Link href="/aplicaciones">Volver a aplicaciones</Link>
@@ -1022,11 +1051,11 @@ function CctWorkspace({ module }: { module: string }) {
     );
 }
 export function CctConsultas() {
-    return <CctWorkspace module="cct-consultas" />;
+    return <EspacioCct module="cct-consultas" />;
 }
 export function CctFormularios() {
-    return <CctWorkspace module="cct-cepos" />;
+    return <EspacioCct module="cct-cepos" />;
 }
 export function CctReportes() {
-    return <CctWorkspace module="cct-reportes" />;
+    return <EspacioCct module="cct-reportes" />;
 }

@@ -1,6 +1,6 @@
-export type LabelChipVariant = "default" | "bug" | "maintenance" | "feature" | "urgent";
+export type VarianteChipEtiqueta = "default" | "bug" | "maintenance" | "feature" | "urgent";
 
-export interface LabelChipProps {
+export interface PropsChipEtiqueta {
     label: string;
     color?: string;
     backgroundColor?: string;

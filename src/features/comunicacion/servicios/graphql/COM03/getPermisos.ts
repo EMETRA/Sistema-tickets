@@ -7,7 +7,7 @@
  * Pide únicamente `permisos` para no depender de los demás campos de `usuario` (el README los
  * muestra como `id`/`correo` y el login usa `id_usuario`/`email`; pendiente con backend).
  */
-export const GET_PERMISOS_NOTICIAS_QUERY = `
+export const CONSULTA_OBTENER_PERMISOS_NOTICIAS = `
   query PermisosNoticias {
     usuario {
       permisos

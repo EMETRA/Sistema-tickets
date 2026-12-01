@@ -1,39 +1,39 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
-import { apiFetch } from "@/compartido/api/graphql/client";
+import { fn_consultarApi } from "@/compartido/api/graphql/client";
 import type { Ticket } from "@/features/tickets/servicios/graphql/types";
 
-export function useGetTicketById(initialId?: string) {
-    const [data, setData] = useState<Ticket | null>(null);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<Error | null>(null);
+export function useObtenerTicketPorId(initialId?: string) {
+    const [v_datos, fn_asignarDatos] = useState<Ticket | null>(null);
+    const [v_estaCargando, fn_asignarEstaCargando] = useState(false);
+    const [v_error, fn_asignarError] = useState<Error | null>(null);
 
-    const refetch = useCallback(async () => {
+    const fn_recargar = useCallback(async () => {
         // No hacer nada si no hay ticket ID
         if (!initialId) return;
 
-        setLoading(true);
-        setError(null);
+        fn_asignarEstaCargando(true);
+        fn_asignarError(null);
 
         try {
-            const response = await apiFetch<{ ticket: Ticket | null }>(`/api/ticket/${initialId}`);
+            const v_respuesta = await fn_consultarApi<{ ticket: Ticket | null }>(`/api/ticket/${initialId}`);
 
-            setData(response.ticket || null);
+            fn_asignarDatos(v_respuesta.ticket || null);
         } catch (err) {
-            const error = err instanceof Error ? err : new Error(String(err));
-            setError(error);
+            const v_error = err instanceof Error ? err : new Error(String(err));
+            fn_asignarError(v_error);
         } finally {
-            setLoading(false);
+            fn_asignarEstaCargando(false);
         }
     }, [initialId]);
 
     // Auto-fetch cuando el ID cambie
     useEffect(() => {
         if (initialId) {
-            refetch();
+            fn_recargar();
         }
-    }, [initialId, refetch]);
+    }, [initialId, fn_recargar]);
 
-    return { data, loading, error, refetch };
+    return { data: v_datos, loading: v_estaCargando, error: v_error, refetch: fn_recargar };
 }

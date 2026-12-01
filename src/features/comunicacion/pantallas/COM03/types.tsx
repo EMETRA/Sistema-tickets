@@ -1,1 +1,1 @@
-export type { NewsFilter } from "@/features/comunicacion/componentes/NewsTablePanel";
+export type { FiltroNoticias } from "@/features/comunicacion/componentes/NewsTablePanel";

@@ -1,20 +1,20 @@
 import React from "react";
 import classNames from "classnames";
 import { Avatar } from "../Avatar";
-import { Text } from "../Text";
-import { UserChipProps } from "./types";
+import { Texto } from "../Text";
+import { PropsChipUsuario } from "./types";
 
 import styles from "./UserChip.module.scss";
 
-export const UserChip: React.FC<UserChipProps> = ({ userName, avatarProps, className }) => {
+export const ChipUsuario: React.FC<PropsChipUsuario> = ({ userName, avatarProps, className }) => {
     return (
         <div className={classNames(styles.AssignedChip, className)}>
             <Avatar {...avatarProps} size="sm" className={styles.avatar} />
-            <Text variant="body" className={styles.userName}>
+            <Texto variant="body" className={styles.userName}>
                 {userName || "Usuario"}
-            </Text>
+            </Texto>
         </div>
     );
 };
 
-export default UserChip;
+export default ChipUsuario;

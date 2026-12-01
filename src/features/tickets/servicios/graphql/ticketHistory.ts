@@ -8,7 +8,7 @@
  * - Obtiene el historial de cambios de un ticket
  * - Retorna id, ticketId, usuarioId, accion, valorAnterior, valorNuevo, fecha
  */
-export const GET_TICKET_HISTORY_QUERY = `
+export const CONSULTA_OBTENER_HISTORIAL_TICKET = `
   query GetTicketHistory($ticketId: ID!) {
     ticketHistory(ticketId: $ticketId) {
       accion
@@ -25,4 +25,4 @@ export const GET_TICKET_HISTORY_QUERY = `
   }
 `;
 
-export type { GetTicketHistoryResponse } from "./types";
+export type { RespuestaObtenerHistorialTicket } from "./types";

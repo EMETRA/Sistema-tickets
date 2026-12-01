@@ -1,7 +1,7 @@
 /**
  * Propiedades de la molécula YouTubeLinkField.
  */
-export interface YouTubeLinkFieldProps {
+export interface PropsCampoEnlaceYoutube {
     /**
      * id del input (para el label)
      */

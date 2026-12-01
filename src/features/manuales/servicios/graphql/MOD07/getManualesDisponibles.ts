@@ -16,7 +16,7 @@
  * - urlVisualizacion
  * - urlVisualizacionAbsoluta
  */
-export const GET_MANUALES_DISPONIBLES_QUERY = `
+export const CONSULTA_OBTENER_MANUALES_DISPONIBLES = `
   query ManualesDisponibles($filters: ManualesFilterInput) {
     manualesDisponibles(filters: $filters) {
       categoria

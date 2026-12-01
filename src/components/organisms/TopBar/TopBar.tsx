@@ -1,15 +1,15 @@
-import { HrNotificationBadge } from "@/compartido/plataforma/hr-notifications";
+import { InsigniaNotificacionRrhh } from "@/compartido/plataforma/hr-notifications";
 import React from "react";
 import Link from "next/link";
-import { TopBarProps } from "./types";
-import { UserMenu } from "../../molecules/UserMenu";
-import { Icon } from "../../atoms/Icon";
-import { WorkspaceIcon } from "../../atoms/WorkspaceIcon/WorkspaceIcon";
-import { IconButton } from "../../atoms/IconButton";
+import { PropsBarraSuperior } from "./types";
+import { MenuUsuario } from "../../molecules/UserMenu";
+import { Icono } from "../../atoms/Icon";
+import { IconoEspacio } from "../../atoms/WorkspaceIcon/WorkspaceIcon";
+import { BotonIcono } from "../../atoms/IconButton";
 import styles from "./TopBar.module.scss";
 import classNames from "classnames";
 
-export const TopBar = ({
+export const BarraSuperior = ({
     title,
     userName,
     userRole,
@@ -29,7 +29,7 @@ export const TopBar = ({
     unit,
     profilePath,
     onChangeView,
-}: TopBarProps) => (
+}: PropsBarraSuperior) => (
     <header className={classNames(styles.topBar, className)}>
         <div className={styles.pageContext}>
             {onMenuClick && (
@@ -41,7 +41,7 @@ export const TopBar = ({
                     aria-controls="system-navigation"
                     onClick={onMenuClick}
                 >
-                    <Icon name="bars-solid" size={22} color="currentColor" />
+                    <Icono name="bars-solid" size={22} color="currentColor" />
                 </button>
             )}
             <div className={styles.heading}>
@@ -51,7 +51,7 @@ export const TopBar = ({
         </div>
         <div className={styles.globalActions}>
             <button type="button" className={styles.paletteTrigger} onClick={onSearch} data-tour="buscar">
-                <Icon name="magnifying-glass-solid" size={14} color="currentColor" />
+                <Icono name="magnifying-glass-solid" size={14} color="currentColor" />
                 <span>Buscar aplicaciones, módulos, tickets…</span>
                 <kbd>⌘K</kbd>
             </button>
@@ -66,7 +66,7 @@ export const TopBar = ({
                         onCreateTicket();
                     }}
                 >
-                    <Icon name="plus-solid" size={15} color="var(--tickets-on-primary)" />
+                    <Icono name="plus-solid" size={15} color="var(--tickets-on-primary)" />
                     <span>Crear ticket</span>
                 </Link>
             )}
@@ -78,11 +78,11 @@ export const TopBar = ({
                     className={styles.settings}
                     data-tour="ajustes"
                 >
-                    <Icon name="gear-solid" size={19} color="var(--tickets-text-secondary)" />
+                    <Icono name="gear-solid" size={19} color="var(--tickets-text-secondary)" />
                 </Link>
             ) : (
                 onSettingsClick && (
-                    <IconButton
+                    <BotonIcono
                         icon="gear-solid"
                         onClick={onSettingsClick}
                         borderless
@@ -99,20 +99,20 @@ export const TopBar = ({
                     title="Actualizaciones de RRHH y seguimiento de tickets"
                 >
                     <span style={{ position: "relative", display: "inline-flex" }}>
-                        <WorkspaceIcon name="bell-regular" size={21} />
-                        <HrNotificationBadge />
+                        <IconoEspacio name="bell-regular" size={21} />
+                        <InsigniaNotificacionRrhh />
                     </span>
                 </Link>
             )}
             {!notificationsPath && onNotificationsClick && (
-                <IconButton
+                <BotonIcono
                     icon="bell-regular"
                     onClick={onNotificationsClick}
                     borderless
                     aria-label="Notificaciones"
                 />
             )}
-            <UserMenu
+            <MenuUsuario
                 name={userName}
                 role={userRole}
                 avatarUrl={userAvatarUrl}
@@ -125,4 +125,4 @@ export const TopBar = ({
         </div>
     </header>
 );
-export default TopBar;
+export default BarraSuperior;

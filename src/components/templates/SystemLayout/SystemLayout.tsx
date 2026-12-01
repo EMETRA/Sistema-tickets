@@ -1,172 +1,195 @@
 "use client";
 
-import { CreateTicketDialog } from "@/features/tickets/componentes/CreateTicketDialog";
-import { CommandPalette, type PaletteItem } from "@/features/navegacion/componentes/CommandPalette";
-import { PanelSidebar, type PanelLink } from "@/components/organisms/PanelSidebar";
-import { useCommandPalette } from "@/compartido/estado/useCommandPalette";
-import { rememberModule } from "@/compartido/plataforma/recents";
-import { areaAccent, areaName } from "@/compartido/configuracion/app-areas";
-import { spaceMeta } from "@/compartido/plataforma/spaces";
-import { useAccessibilitySync, useThemeSync } from "@/compartido/plataforma/theme";
-import { GuidedTourHost } from "@/features/recorrido/componentes/GuidedTour";
-import { SpaceHeader } from "../../molecules/SpaceHeader";
-import { useCreateTicketDialog } from "@/compartido/estado/useCreateTicketDialog";
-import { usePlatform } from "@/compartido/plataforma/context";
-import { PLATFORM_SECTIONS, platformSections } from "@/compartido/plataforma/navigation";
+import { DialogoCrearTicket } from "@/features/tickets/componentes/CreateTicketDialog";
+import { PaletaComando, type ElementoPaleta } from "@/features/navegacion/componentes/CommandPalette";
+import { BarraLateralPanel, type EnlacePanel } from "@/components/organisms/PanelSidebar";
+import { usePaletaComando } from "@/compartido/estado/useCommandPalette";
+import { fn_recordarModulo } from "@/compartido/plataforma/recents";
+import { fn_obtenerAcentoArea, fn_obtenerNombreArea } from "@/compartido/configuracion/app-areas";
+import { fn_obtenerMetaEspacio } from "@/compartido/plataforma/spaces";
+import { useSincronizarAccesibilidad, useSincronizarTema } from "@/compartido/plataforma/theme";
+import { ContenedorRecorridoGuiado } from "@/features/recorrido/componentes/GuidedTour";
+import { EncabezadoEspacio } from "../../molecules/SpaceHeader";
+import { useDialogoCrearTicket } from "@/compartido/estado/useCreateTicketDialog";
+import { usePlataforma } from "@/compartido/plataforma/context";
+import { SECCIONES_PLATAFORMA, fn_obtenerSeccionesPlataforma } from "@/compartido/plataforma/navigation";
 import { usePathname, useRouter } from "next/navigation";
-import { Button } from "../../atoms/Button";
-import { HrMandatoryNotice } from "@/compartido/plataforma/hr-notifications";
-import { TopBar } from "../../organisms/TopBar";
-import { PAGES_CONFIG, getMenuByRole } from "@/compartido/configuracion/navigation";
-import { canAccessPath } from "@/compartido/configuracion/route-access";
-import { canAccessAppPath } from "@/compartido/configuracion/apps-access";
+import { Boton } from "../../atoms/Button";
+import { AvisoObligatorioRrhh } from "@/compartido/plataforma/hr-notifications";
+import { BarraSuperior } from "../../organisms/TopBar";
+import { CONFIGURACION_PAGINAS, fn_obtenerMenuPorRol } from "@/compartido/configuracion/navigation";
+import { fn_puedeAccederRuta } from "@/compartido/configuracion/route-access";
+import { fn_puedeAccederRutaApp } from "@/compartido/configuracion/apps-access";
 import {
-    resolveAppPath,
-    getAppPathMeta,
-    buildSectionPath,
-    buildModulePath,
+    fn_resolverRutaApp,
+    fn_obtenerMetaRutaApp,
+    fn_construirRutaSeccion,
+    fn_construirRutaModulo,
 } from "@/compartido/configuracion/apps-catalog";
 import styles from "./SystemLayout.module.scss";
 import classNames from "classnames";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { RoleProvider } from "@/compartido/contexto/RoleContext";
-import { useAppsCatalogContext } from "@/compartido/contexto/AppsCatalogContext";
-import { useAuthStore } from "@/compartido/estado/useAuthStore";
-import { ApplicationLoadError } from "../../organisms/ApplicationLoadError/ApplicationLoadError";
-import { PageHeading } from "../../molecules/PageHeading/PageHeading";
-import { AdministrativeConfirmation } from "../../organisms/AdministrativeConfirmation/AdministrativeConfirmation";
-import { useWorkspaceView } from "@/compartido/plataforma/presentation-context";
-import { WORKSPACE_VIEWS, workspaceViewNavigation } from "@/compartido/plataforma/presentation";
-import { WorkspaceViewSwitcher } from "../../organisms/WorkspaceViewSwitcher/WorkspaceViewSwitcher";
-import { Skeleton } from "@/components/atoms/Skeleton";
+import { ProveedorRol } from "@/compartido/contexto/RoleContext";
+import { useContextoCatalogoApps } from "@/compartido/contexto/AppsCatalogContext";
+import { useAlmacenAutenticacion } from "@/compartido/estado/useAuthStore";
+import { ErrorCargaAplicacion } from "../../organisms/ApplicationLoadError/ApplicationLoadError";
+import { TituloPagina } from "../../molecules/PageHeading/PageHeading";
+import { ConfirmacionAdministrativa } from "../../organisms/AdministrativeConfirmation/AdministrativeConfirmation";
+import { useVistaEspacio } from "@/compartido/plataforma/presentation-context";
+import { VISTAS_ESPACIO, fn_obtenerNavegacionVistaEspacio } from "@/compartido/plataforma/presentation";
+import { SelectorVistaEspacio } from "../../organisms/WorkspaceViewSwitcher/WorkspaceViewSwitcher";
+import { Esqueleto } from "@/components/atoms/Skeleton";
 
-export const SystemLayout = ({ children, className }: { children: React.ReactNode; className?: string }) => {
-    const pathname = usePathname();
-    const router = useRouter();
+export const PlantillaSistema = ({
+    children,
+    className,
+}: {
+    children: React.ReactNode;
+    className?: string;
+}) => {
+    const v_ruta = usePathname();
+    const v_enrutador = useRouter();
     useEffect(() => {
         document.getElementById("main-content")?.scrollTo({ top: 0, left: 0 });
-    }, [pathname]);
-    const getRole = useAuthStore((state) => state.getRole);
-    const user = useAuthStore((state) => state.user);
-    const isHydrated = useAuthStore((state) => state.isHydrated);
-    const token = useAuthStore((state) => state.token);
-    const logout = useAuthStore((state) => state.logout);
-    const [menuOpen, setMenuOpen] = useState(false);
-    const [viewDialogOpen, setViewDialogOpen] = useState(false);
-    const workspaceView = useWorkspaceView();
-    const closeViewDialog = () => {
-        setViewDialogOpen(false);
+    }, [v_ruta]);
+    const fn_obtenerRol = useAlmacenAutenticacion((state) => state.getRole);
+    const v_usuario = useAlmacenAutenticacion((state) => state.user);
+    const v_estaHidratado = useAlmacenAutenticacion((state) => state.isHydrated);
+    const v_token = useAlmacenAutenticacion((state) => state.token);
+    const fn_cerrarSesion = useAlmacenAutenticacion((state) => state.logout);
+    const [v_estaMenuAbierto, fn_asignarEstaMenuAbierto] = useState(false);
+    const [v_estaDialogoVistaAbierto, fn_asignarEstaDialogoVistaAbierto] = useState(false);
+    const v_vistaEspacio = useVistaEspacio();
+    const fn_cerrarDialogoVista = () => {
+        fn_asignarEstaDialogoVistaAbierto(false);
         requestAnimationFrame(() =>
             document.querySelector<HTMLButtonElement>('[aria-label="Menú de usuario"]')?.focus(),
         );
     };
     useEffect(() => {
-        const close = (event: KeyboardEvent) => {
-            if (event.key === "Escape") setMenuOpen(false);
+        const fn_cerrar = (event: KeyboardEvent) => {
+            if (event.key === "Escape") fn_asignarEstaMenuAbierto(false);
         };
-        window.addEventListener("keydown", close);
-        return () => window.removeEventListener("keydown", close);
+        window.addEventListener("keydown", fn_cerrar);
+        return () => window.removeEventListener("keydown", fn_cerrar);
     }, []);
-    const { catalog, loading: catalogLoading, error: catalogError } = useAppsCatalogContext();
+    const {
+        catalog: v_catalogo,
+        loading: v_estaCargandoCatalogo,
+        error: v_errorCatalogo,
+    } = useContextoCatalogoApps();
 
-    const currentRole = getRole();
-    const appContext = pathname ? resolveAppPath(pathname) : null;
-    const appId = appContext?.appId;
+    const v_rolActual = fn_obtenerRol();
+    const v_contextoApp = v_ruta ? fn_resolverRutaApp(v_ruta) : null;
+    const v_idApp = v_contextoApp?.appId;
 
     useEffect(() => {
-        if (!isHydrated || !pathname) return;
+        if (!v_estaHidratado || !v_ruta) return;
 
-        if (!token) {
-            router.replace("/login");
+        if (!v_token) {
+            v_enrutador.replace("/login");
             return;
         }
 
-        if (!canAccessPath(currentRole, pathname)) {
-            router.replace("/unauthorized");
+        if (!fn_puedeAccederRuta(v_rolActual, v_ruta)) {
+            v_enrutador.replace("/unauthorized");
             return;
         }
 
-        if (appId && (catalogLoading || catalogError)) return;
+        if (v_idApp && (v_estaCargandoCatalogo || v_errorCatalogo)) return;
 
-        if (!canAccessAppPath(pathname, catalog)) {
-            router.replace("/unauthorized");
+        if (!fn_puedeAccederRutaApp(v_ruta, v_catalogo)) {
+            v_enrutador.replace("/unauthorized");
         }
-    }, [isHydrated, token, currentRole, pathname, router, catalog, catalogLoading, catalogError, appId]);
+    }, [
+        v_estaHidratado,
+        v_token,
+        v_rolActual,
+        v_ruta,
+        v_enrutador,
+        v_catalogo,
+        v_estaCargandoCatalogo,
+        v_errorCatalogo,
+        v_idApp,
+    ]);
 
-    const platform = usePlatform();
-    useThemeSync();
-    useAccessibilitySync();
-    const showCreateTicket = useCreateTicketDialog((s) => s.show);
-    const canCreateTicket = canAccessPath(currentRole, "/tickets-creation");
-    const navItems = getMenuByRole(currentRole)
+    const v_plataforma = usePlataforma();
+    useSincronizarTema();
+    useSincronizarAccesibilidad();
+    const fn_mostrarTicketCreacion = useDialogoCrearTicket((s) => s.show);
+    const v_puedeCrearTicket = fn_puedeAccederRuta(v_rolActual, "/tickets-creation");
+    const v_elementosNavegacion = fn_obtenerMenuPorRol(v_rolActual)
         .filter(
             (page) =>
                 page.path !== "/tickets-creation" &&
                 !(
                     page.path === "/equipo" &&
-                    platform.data &&
-                    platformSections(platform.data).some((s) => s.id === "organizacion")
+                    v_plataforma.data &&
+                    fn_obtenerSeccionesPlataforma(v_plataforma.data).some((s) => s.id === "organizacion")
                 ) &&
-                (!platform.data || !["/tickets", "/config", "/usuarios"].includes(page.path)),
+                (!v_plataforma.data || !["/tickets", "/config", "/usuarios"].includes(page.path)),
         )
         .map((page) => ({
             path: page.path,
             label: page.label,
             iconName: page.iconName,
         }));
-    const workspaceNavigation = platform.data
-        ? workspaceViewNavigation(platform.data, workspaceView.mode)
+    const v_navegacionEspacio = v_plataforma.data
+        ? fn_obtenerNavegacionVistaEspacio(v_plataforma.data, v_vistaEspacio.mode)
         : null;
 
     // ── Navegación del Panel institucional ──
-    const showPalette = useCommandPalette((s) => s.show);
-    const workspaceLinks = workspaceNavigation
-        ? [...workspaceNavigation.primary, ...workspaceNavigation.secondary]
+    const fn_mostrarPaleta = usePaletaComando((s) => s.show);
+    const v_enlacesEspacio = v_navegacionEspacio
+        ? [...v_navegacionEspacio.primary, ...v_navegacionEspacio.secondary]
         : [];
-    const pick = (path: string, label?: string) => {
-        const found = workspaceLinks.find((l) => l.path === path);
-        return found ? [{ ...found, label: label || found.label }] : [];
+    const fn_elegir = (path: string, label?: string) => {
+        const v_encontrado = v_enlacesEspacio.find((l) => l.path === path);
+        return v_encontrado ? [{ ...v_encontrado, label: label || v_encontrado.label }] : [];
     };
-    const staff = !!platform.data && (platform.data.actor.admin || platform.data.actor.mode !== "USUARIO");
-    const panelPrimary: PanelLink[] = [
+    const v_esPersonal =
+        !!v_plataforma.data && (v_plataforma.data.actor.admin || v_plataforma.data.actor.mode !== "USUARIO");
+    const v_panelPrimario: EnlacePanel[] = [
         { path: "/home", label: "Inicio", iconName: "house-solid" },
-        ...(platform.data?.capabilities.assign || platform.data?.capabilities.attend
-            ? pick(
+        ...(v_plataforma.data?.capabilities.assign || v_plataforma.data?.capabilities.attend
+            ? fn_elegir(
                   "/espacio/asignacion",
-                  platform.data.capabilities.assign ? "Mesa de servicio" : "Mis asignados",
+                  v_plataforma.data.capabilities.assign ? "Mesa de servicio" : "Mis asignados",
               )
             : []),
         { path: "/mis-tickets", label: "Mis solicitudes", iconName: "ticket-solid" },
-        ...pick("/espacio/calendario"),
+        ...fn_elegir("/espacio/calendario"),
     ];
-    const panelTools: PanelLink[] = platform.data
-        ? workspaceLinks.filter(
+    const v_herramientasPanel: EnlacePanel[] = v_plataforma.data
+        ? v_enlacesEspacio.filter(
               (l) =>
                   l.path.startsWith("/espacio/") &&
-                  !panelPrimary.some((p) => p.path === l.path) &&
+                  !v_panelPrimario.some((p) => p.path === l.path) &&
                   l.path !== "/espacio/calendario",
           )
         : // Sin espacio de trabajo (deshabilitado o con error): las páginas del perfil.
-          platform.loading
+          v_plataforma.loading
           ? []
-          : navItems.filter((item) => !["/home", "/mis-tickets", "/aplicaciones"].includes(item.path));
-    const panelApps = catalog
-        ? Object.values(catalog).map((app) => ({
+          : v_elementosNavegacion.filter(
+                (item) => !["/home", "/mis-tickets", "/aplicaciones"].includes(item.path),
+            );
+    const v_appsPanel = v_catalogo
+        ? Object.values(v_catalogo).map((app) => ({
               id: app.meta.id,
-              label: areaName(app.meta.title),
+              label: fn_obtenerNombreArea(app.meta.title),
               path: `/home/${app.meta.id}`,
               iconName: app.meta.iconName,
-              accent: areaAccent(app.meta.id),
+              accent: fn_obtenerAcentoArea(app.meta.id),
               sections: Object.values(app.sections).map((section) => ({
-                  path: buildSectionPath(app.meta.id, section.meta.id),
+                  path: fn_construirRutaSeccion(app.meta.id, section.meta.id),
                   label: section.meta.title,
                   iconName: section.meta.iconName,
               })),
           }))
         : [];
-    const paletteItems: PaletteItem[] = [
-        ...(canCreateTicket
+    const v_elementosPaleta: ElementoPaleta[] = [
+        ...(v_puedeCrearTicket
             ? [
                   {
                       id: "accion-crear",
@@ -174,27 +197,27 @@ export const SystemLayout = ({ children, className }: { children: React.ReactNod
                       hint: "Nueva solicitud a Informática",
                       group: "Acciones" as const,
                       icon: "ticket-solid",
-                      run: showCreateTicket,
+                      run: fn_mostrarTicketCreacion,
                       keywords: "nuevo solicitud soporte ayuda reportar",
                   },
               ]
             : []),
-        ...panelPrimary.map((l) => ({
+        ...v_panelPrimario.map((l) => ({
             id: "ir-" + l.path,
             label: l.label,
             group: "Ir a" as const,
             icon: l.iconName,
             href: l.path,
         })),
-        ...panelTools.map((l) => ({
+        ...v_herramientasPanel.map((l) => ({
             id: "it-" + l.path,
             label: l.label,
             group: "Informática" as const,
             icon: l.iconName,
             href: l.path,
-            hint: staff ? "Informática" : undefined,
+            hint: v_esPersonal ? "Informática" : undefined,
         })),
-        ...panelApps.map((a) => ({
+        ...v_appsPanel.map((a) => ({
             id: "app-" + a.id,
             label: a.label,
             hint: `${a.sections.length} secciones`,
@@ -205,272 +228,285 @@ export const SystemLayout = ({ children, className }: { children: React.ReactNod
             href: a.path,
             keywords: "aplicaciones sistema",
         })),
-        ...(catalog
-            ? Object.values(catalog).flatMap((app) =>
+        ...(v_catalogo
+            ? Object.values(v_catalogo).flatMap((app) =>
                   Object.values(app.sections).flatMap((section) => [
                       ...section.modules.map((module) => ({
                           id: `mod-${app.meta.id}-${section.meta.id}-${module.id}`,
                           label: module.title,
-                          hint: `${areaName(app.meta.title)} › ${section.meta.title}`,
+                          hint: `${fn_obtenerNombreArea(app.meta.title)} › ${section.meta.title}`,
                           group: "Módulos" as const,
                           icon: module.iconName,
                           catalogIcon: true,
-                          accent: areaAccent(app.meta.id),
-                          href: buildModulePath(app.meta.id, section.meta.id, module.id),
+                          accent: fn_obtenerAcentoArea(app.meta.id),
+                          href: fn_construirRutaModulo(app.meta.id, section.meta.id, module.id),
                           keywords: `${module.label} ${app.meta.label}`,
                       })),
                   ]),
               )
             : []),
     ];
-    const ticketScope = platform.data
-        ? platform.data.capabilities.assign
+    const v_alcanceTicket = v_plataforma.data
+        ? v_plataforma.data.capabilities.assign
             ? "cola"
-            : platform.data.capabilities.attend
+            : v_plataforma.data.capabilities.attend
               ? "asignados"
               : "creados"
         : undefined;
     // Recientes: los módulos de aplicaciones que la persona abre.
     useEffect(() => {
-        if (!catalog || !pathname) return;
-        const [, home, appKey, sectionKey, moduleKey] = pathname.split("/");
-        if (home !== "home" || !appKey || !sectionKey || !moduleKey) return;
-        const found = catalog[appKey]?.sections[sectionKey]?.modules.find((m) => m.id === moduleKey);
-        if (found)
-            rememberModule({
-                path: pathname,
-                title: found.title,
-                area: `${areaName(catalog[appKey].meta.title)} › ${catalog[appKey].sections[sectionKey].meta.title}`,
+        if (!v_catalogo || !v_ruta) return;
+        const [, v_inicio, v_claveApp, v_claveSeccion, v_claveModulo] = v_ruta.split("/");
+        if (v_inicio !== "home" || !v_claveApp || !v_claveSeccion || !v_claveModulo) return;
+        const v_encontrado = v_catalogo[v_claveApp]?.sections[v_claveSeccion]?.modules.find(
+            (m) => m.id === v_claveModulo,
+        );
+        if (v_encontrado)
+            fn_recordarModulo({
+                path: v_ruta,
+                title: v_encontrado.title,
+                area: `${fn_obtenerNombreArea(v_catalogo[v_claveApp].meta.title)} › ${v_catalogo[v_claveApp].sections[v_claveSeccion].meta.title}`,
             });
-    }, [catalog, pathname]);
+    }, [v_catalogo, v_ruta]);
 
-    const activePage = (() => {
-        if (!pathname) return PAGES_CONFIG.home;
-        if (/^\/mis-tickets\/[^/]+$/.test(pathname))
+    const v_paginaActiva = (() => {
+        if (!v_ruta) return CONFIGURACION_PAGINAS.home;
+        if (/^\/mis-tickets\/[^/]+$/.test(v_ruta))
             return { title: "Detalle del ticket", iconName: "ticket-solid" };
-        const workspace = PLATFORM_SECTIONS.find((s) => pathname === "/espacio/" + s.id);
-        if (workspace) return { title: workspace.label, iconName: workspace.iconName };
+        const v_espacio = SECCIONES_PLATAFORMA.find((s) => v_ruta === "/espacio/" + s.id);
+        if (v_espacio) return { title: v_espacio.label, iconName: v_espacio.iconName };
 
-        if (catalog) {
-            const appMeta = getAppPathMeta(pathname, catalog);
-            if (appMeta) {
+        if (v_catalogo) {
+            const v_metaApp = fn_obtenerMetaRutaApp(v_ruta, v_catalogo);
+            if (v_metaApp) {
                 return {
-                    title: appMeta.title,
-                    iconName: appMeta.iconName,
+                    title: v_metaApp.title,
+                    iconName: v_metaApp.iconName,
                 };
             }
         }
 
-        const exact = Object.values(PAGES_CONFIG).find((p) => p.path === pathname);
-        if (exact) return exact;
+        const v_exacto = Object.values(CONFIGURACION_PAGINAS).find((p) => p.path === v_ruta);
+        if (v_exacto) return v_exacto;
 
-        const prefixMatch = Object.values(PAGES_CONFIG).find(
-            (p) => pathname.startsWith(`${p.path}/`) && p.path !== "/home",
+        const v_coincidenciaPrefijo = Object.values(CONFIGURACION_PAGINAS).find(
+            (p) => v_ruta.startsWith(`${p.path}/`) && p.path !== "/home",
         );
-        if (prefixMatch) return prefixMatch;
+        if (v_coincidenciaPrefijo) return v_coincidenciaPrefijo;
 
-        return PAGES_CONFIG.home;
+        return CONFIGURACION_PAGINAS.home;
     })();
 
     // Encabezado de espacio (solo pantallas con propósito conocido).
-    const spaceInfo = pathname ? spaceMeta(pathname, staff) : null;
-    const spaceTitle =
-        pathname === "/espacio/asignacion"
-            ? platform.data?.capabilities.assign
+    const v_infoEspacio = v_ruta ? fn_obtenerMetaEspacio(v_ruta, v_esPersonal) : null;
+    const v_tituloEspacio =
+        v_ruta === "/espacio/asignacion"
+            ? v_plataforma.data?.capabilities.assign
                 ? "Mesa de servicio"
                 : "Mis asignados"
-            : spaceInfo?.title || activePage.title;
-    const spaceIcon =
-        [...panelPrimary, ...panelTools].find((l) => l.path === pathname)?.iconName ||
-        (pathname === "/aplicaciones" ? "table-cells-large-solid" : activePage.iconName);
+            : v_infoEspacio?.title || v_paginaActiva.title;
+    const v_iconoEspacio =
+        [...v_panelPrimario, ...v_herramientasPanel].find((l) => l.path === v_ruta)?.iconName ||
+        (v_ruta === "/aplicaciones" ? "table-cells-large-solid" : v_paginaActiva.iconName);
 
-    const hasAccess =
-        Boolean(token) &&
-        canAccessPath(currentRole, pathname ?? "/home") &&
-        (!appId || (!catalogLoading && canAccessAppPath(pathname ?? "/home", catalog)));
+    const v_tieneAcceso =
+        Boolean(v_token) &&
+        fn_puedeAccederRuta(v_rolActual, v_ruta ?? "/home") &&
+        (!v_idApp || (!v_estaCargandoCatalogo && fn_puedeAccederRutaApp(v_ruta ?? "/home", v_catalogo)));
 
-    if (!isHydrated || (appId && catalogLoading)) {
-        return <Skeleton variant="detail" label="Cargando tu espacio de trabajo…" />;
+    if (!v_estaHidratado || (v_idApp && v_estaCargandoCatalogo)) {
+        return <Esqueleto variant="detail" label="Cargando tu espacio de trabajo…" />;
     }
 
-    if (token && appId && catalogError && canAccessPath(currentRole, pathname ?? "/home")) {
+    if (v_token && v_idApp && v_errorCatalogo && fn_puedeAccederRuta(v_rolActual, v_ruta ?? "/home")) {
         return (
             <div className={styles.loading}>
-                <ApplicationLoadError onRetry={() => window.location.reload()} />
+                <ErrorCargaAplicacion onRetry={() => window.location.reload()} />
             </div>
         );
     }
 
-    if (!hasAccess) {
+    if (!v_tieneAcceso) {
         return null;
     }
 
     return (
-        <RoleProvider role={currentRole}>
-            <AdministrativeConfirmation />
-            <GuidedTourHost autoStart />
-            {workspaceView.canChangeView && (
-                <WorkspaceViewSwitcher
-                    key={workspaceView.mode + String(viewDialogOpen)}
-                    open={viewDialogOpen}
-                    mode={workspaceView.mode}
-                    onClose={closeViewDialog}
-                    onApply={workspaceView.setMode}
+        <ProveedorRol role={v_rolActual}>
+            <ConfirmacionAdministrativa />
+            <ContenedorRecorridoGuiado autoStart />
+            {v_vistaEspacio.canChangeView && (
+                <SelectorVistaEspacio
+                    key={v_vistaEspacio.mode + String(v_estaDialogoVistaAbierto)}
+                    open={v_estaDialogoVistaAbierto}
+                    mode={v_vistaEspacio.mode}
+                    onClose={fn_cerrarDialogoVista}
+                    onApply={v_vistaEspacio.setMode}
                 />
             )}
             <div data-workspace-shell className={classNames(styles.layout, className)}>
                 <a href="#main-content" className={styles.skipLink}>
                     Ir al contenido
                 </a>
-                <PanelSidebar
-                    primary={panelPrimary}
-                    apps={panelApps}
-                    tools={panelTools}
+                <BarraLateralPanel
+                    primary={v_panelPrimario}
+                    apps={v_appsPanel}
+                    tools={v_herramientasPanel}
                     toolsLabel={
-                        platform.data?.actor.admin ||
+                        v_plataforma.data?.actor.admin ||
                         ["TECNICO", "DESARROLLADOR", "DEVOPS", "ASIGNACION"].includes(
-                            platform.data?.actor.mode || "",
+                            v_plataforma.data?.actor.mode || "",
                         )
                             ? "Informática"
                             : "Herramientas"
                     }
-                    activePath={pathname || "/home"}
-                    open={menuOpen}
-                    onClose={() => setMenuOpen(false)}
-                    onLogout={logout}
+                    activePath={v_ruta || "/home"}
+                    open={v_estaMenuAbierto}
+                    onClose={() => fn_asignarEstaMenuAbierto(false)}
+                    onLogout={fn_cerrarSesion}
                 />
 
                 <div className={styles.container}>
-                    <TopBar
-                        onChangeView={workspaceView.canChangeView ? () => setViewDialogOpen(true) : undefined}
+                    <BarraSuperior
+                        onChangeView={
+                            v_vistaEspacio.canChangeView
+                                ? () => fn_asignarEstaDialogoVistaAbierto(true)
+                                : undefined
+                        }
                         profilePath="/mi-perfil"
-                        createTicketPath={canCreateTicket ? "/tickets-creation" : undefined}
-                        onSearch={showPalette}
-                        onCreateTicket={pathname === "/tickets-creation" ? undefined : showCreateTicket}
+                        createTicketPath={v_puedeCrearTicket ? "/tickets-creation" : undefined}
+                        onSearch={fn_mostrarPaleta}
+                        onCreateTicket={v_ruta === "/tickets-creation" ? undefined : fn_mostrarTicketCreacion}
                         notificationsPath="/notificaciones"
                         // Ajustes personales para todos (apariencia); la administración se enlaza desde ahí.
                         settingsPath="/ajustes"
-                        unit={user?.departamento || undefined}
-                        menuOpen={menuOpen}
-                        onMenuClick={() => setMenuOpen((open) => !open)}
-                        title={spaceInfo ? spaceTitle : activePage.title}
-                        iconName={activePage.iconName}
-                        userName={user?.nombre || "Usuario"}
+                        unit={v_usuario?.departamento || undefined}
+                        menuOpen={v_estaMenuAbierto}
+                        onMenuClick={() => fn_asignarEstaMenuAbierto((open) => !open)}
+                        title={v_infoEspacio ? v_tituloEspacio : v_paginaActiva.title}
+                        iconName={v_paginaActiva.iconName}
+                        userName={v_usuario?.nombre || "Usuario"}
                         userRole={
-                            (workspaceView.active
-                                ? WORKSPACE_VIEWS.find((view) => view.id === workspaceView.mode)?.label
+                            (v_vistaEspacio.active
+                                ? VISTAS_ESPACIO.find((view) => view.id === v_vistaEspacio.mode)?.label
                                 : undefined) ||
-                            user?.rol?.trim() ||
-                            currentRole.charAt(0).toUpperCase() + currentRole.slice(1).toLowerCase()
+                            v_usuario?.rol?.trim() ||
+                            v_rolActual.charAt(0).toUpperCase() + v_rolActual.slice(1).toLowerCase()
                         }
-                        userAvatarUrl={user?.avatar}
+                        userAvatarUrl={v_usuario?.avatar}
                         userStatus="online"
                     />
 
-                    {workspaceView.active && (
+                    {v_vistaEspacio.active && (
                         <div className={styles.presentation} role="status">
                             <div>
                                 <strong>
                                     Vista de presentación:{" "}
-                                    {WORKSPACE_VIEWS.find((view) => view.id === workspaceView.mode)?.label}
+                                    {VISTAS_ESPACIO.find((view) => view.id === v_vistaEspacio.mode)?.label}
                                 </strong>
                                 <span>Los datos y permisos corresponden a tu cuenta.</span>
                             </div>
                             <div>
                                 <Link href="/home">Ver inicio de esta vista</Link>
-                                <button type="button" onClick={() => workspaceView.setMode("ACTUAL")}>
+                                <button type="button" onClick={() => v_vistaEspacio.setMode("ACTUAL")}>
                                     Volver a mi vista
                                 </button>
                             </div>
                         </div>
                     )}
 
-                    <HrMandatoryNotice />
+                    <AvisoObligatorioRrhh />
                     <main id="main-content" tabIndex={-1} className={styles.main}>
-                        {appContext && catalog && (
+                        {v_contextoApp && v_catalogo && (
                             <nav aria-label="Ruta de navegación" className={styles.breadcrumb}>
                                 <Link href="/home">Inicio</Link>
                                 <span aria-hidden="true">/</span>
-                                <Link href={`/home/${appContext.appId}`}>
-                                    {areaName(catalog[appContext.appId]?.meta.title || "")}
+                                <Link href={`/home/${v_contextoApp.appId}`}>
+                                    {fn_obtenerNombreArea(v_catalogo[v_contextoApp.appId]?.meta.title || "")}
                                 </Link>
-                                {appContext.sectionId &&
-                                    (!appContext.moduleId ||
-                                        catalog[appContext.appId]?.sections[appContext.sectionId]?.meta.label
+                                {v_contextoApp.sectionId &&
+                                    (!v_contextoApp.moduleId ||
+                                        v_catalogo[v_contextoApp.appId]?.sections[
+                                            v_contextoApp.sectionId
+                                        ]?.meta.label
                                             .trim()
                                             .toLocaleLowerCase() !==
-                                            activePage.title.trim().toLocaleLowerCase()) && (
+                                            v_paginaActiva.title.trim().toLocaleLowerCase()) && (
                                         <>
                                             <span aria-hidden="true">/</span>
                                             <Link
-                                                href={buildSectionPath(
-                                                    appContext.appId,
-                                                    appContext.sectionId,
+                                                href={fn_construirRutaSeccion(
+                                                    v_contextoApp.appId,
+                                                    v_contextoApp.sectionId,
                                                 )}
                                             >
                                                 {
-                                                    catalog[appContext.appId]?.sections[appContext.sectionId]
-                                                        ?.meta.title
+                                                    v_catalogo[v_contextoApp.appId]?.sections[
+                                                        v_contextoApp.sectionId
+                                                    ]?.meta.title
                                                 }
                                             </Link>
                                         </>
                                     )}
-                                {appContext.moduleId && (
+                                {v_contextoApp.moduleId && (
                                     <>
                                         <span aria-hidden="true">/</span>
-                                        <span aria-current="page">{activePage.title}</span>
+                                        <span aria-current="page">{v_paginaActiva.title}</span>
                                     </>
                                 )}
                             </nav>
                         )}
                         <div
                             className={classNames(styles.pageContent, {
-                                [styles.standardPage]: !appContext && pathname !== "/home",
+                                [styles.standardPage]: !v_contextoApp && v_ruta !== "/home",
                             })}
                         >
-                            {!appContext &&
-                                pathname !== "/home" &&
-                                !/^\/mis-tickets\/[^/]+$/.test(pathname || "") &&
-                                spaceInfo && (
-                                    <SpaceHeader
-                                        space={spaceInfo.space}
-                                        title={spaceTitle}
-                                        description={spaceInfo.description}
-                                        iconName={spaceIcon}
+                            {!v_contextoApp &&
+                                v_ruta !== "/home" &&
+                                !/^\/mis-tickets\/[^/]+$/.test(v_ruta || "") &&
+                                v_infoEspacio && (
+                                    <EncabezadoEspacio
+                                        space={v_infoEspacio.space}
+                                        title={v_tituloEspacio}
+                                        description={v_infoEspacio.description}
+                                        iconName={v_iconoEspacio}
                                         actions={
-                                            ["/mis-tickets", "/tickets"].includes(pathname || "") &&
-                                            canCreateTicket ? (
-                                                <Button onClick={showCreateTicket}>+ Crear ticket</Button>
+                                            ["/mis-tickets", "/tickets"].includes(v_ruta || "") &&
+                                            v_puedeCrearTicket ? (
+                                                <Boton onClick={fn_mostrarTicketCreacion}>
+                                                    + Crear ticket
+                                                </Boton>
                                             ) : undefined
                                         }
                                     />
                                 )}
-                            {!appContext &&
-                                pathname !== "/home" &&
-                                !/^\/mis-tickets\/[^/]+$/.test(pathname || "") &&
-                                !spaceInfo && (
-                                    <PageHeading
-                                        title={activePage.title}
+                            {!v_contextoApp &&
+                                v_ruta !== "/home" &&
+                                !/^\/mis-tickets\/[^/]+$/.test(v_ruta || "") &&
+                                !v_infoEspacio && (
+                                    <TituloPagina
+                                        title={v_paginaActiva.title}
                                         description={
-                                            pathname === "/mis-tickets"
+                                            v_ruta === "/mis-tickets"
                                                 ? "Solicitudes relacionadas con tu cuenta."
-                                                : pathname === "/tickets"
+                                                : v_ruta === "/tickets"
                                                   ? "Consulta y organiza los tickets dentro de tu alcance."
-                                                  : pathname === "/aplicaciones"
+                                                  : v_ruta === "/aplicaciones"
                                                     ? "Accesos disponibles según tu perfil."
                                                     : undefined
                                         }
                                         actions={
-                                            ["/mis-tickets", "/tickets"].includes(pathname || "") &&
-                                            canCreateTicket ? (
-                                                <Button onClick={showCreateTicket}>+ Crear ticket</Button>
+                                            ["/mis-tickets", "/tickets"].includes(v_ruta || "") &&
+                                            v_puedeCrearTicket ? (
+                                                <Boton onClick={fn_mostrarTicketCreacion}>
+                                                    + Crear ticket
+                                                </Boton>
                                             ) : undefined
                                         }
                                     />
                                 )}
                             <div
                                 className={
-                                    !appContext && pathname !== "/home" ? styles.standardContent : undefined
+                                    !v_contextoApp && v_ruta !== "/home" ? styles.standardContent : undefined
                                 }
                             >
                                 {children}
@@ -479,8 +515,8 @@ export const SystemLayout = ({ children, className }: { children: React.ReactNod
                     </main>
                 </div>
             </div>
-            {canCreateTicket && <CreateTicketDialog />}
-            <CommandPalette items={paletteItems} ticketScope={ticketScope} />
-        </RoleProvider>
+            {v_puedeCrearTicket && <DialogoCrearTicket />}
+            <PaletaComando items={v_elementosPaleta} ticketScope={v_alcanceTicket} />
+        </ProveedorRol>
     );
 };

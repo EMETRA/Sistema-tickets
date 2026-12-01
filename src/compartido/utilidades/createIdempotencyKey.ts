@@ -5,14 +5,14 @@
  * crypto.randomUUID solo existe en contextos seguros (HTTPS o localhost);
  * si no está disponible se arma el UUID con crypto.getRandomValues.
  */
-export function createIdempotencyKey(): string {
+export function fn_crearClaveIdempotencia(): string {
     if (typeof crypto.randomUUID === "function") {
         return crypto.randomUUID();
     }
 
-    const bytes = crypto.getRandomValues(new Uint8Array(16));
-    bytes[6] = (bytes[6] & 0x0f) | 0x40; // versión 4
-    bytes[8] = (bytes[8] & 0x3f) | 0x80; // variante RFC 4122
-    const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+    const v_bytes = crypto.getRandomValues(new Uint8Array(16));
+    v_bytes[6] = (v_bytes[6] & 0x0f) | 0x40; // versión 4
+    v_bytes[8] = (v_bytes[8] & 0x3f) | 0x80; // variante RFC 4122
+    const v_hex = Array.from(v_bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    return `${v_hex.slice(0, 8)}-${v_hex.slice(8, 12)}-${v_hex.slice(12, 16)}-${v_hex.slice(16, 20)}-${v_hex.slice(20)}`;
 }

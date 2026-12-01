@@ -1,24 +1,24 @@
 import { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { RichTextField } from ".";
+import { CampoTextoEnriquecido } from ".";
 import { useState } from "react";
 
-const meta = {
+const META = {
     title: "Molecules/RichTextField",
-    component: RichTextField,
+    component: CampoTextoEnriquecido,
     tags: ["autodocs"],
-} satisfies Meta<typeof RichTextField>;
+} satisfies Meta<typeof CampoTextoEnriquecido>;
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const Default: Story = {
+export const Predeterminado: Historia = {
     args: {
         value: "",
         onChange: () => {},
     },
     render: () => {
-        const [value, setValue] = useState("");
+        const [v_valor, fn_asignarValor] = useState("");
 
-        return <RichTextField value={value} onChange={setValue} />;
+        return <CampoTextoEnriquecido value={v_valor} onChange={fn_asignarValor} />;
     },
 };

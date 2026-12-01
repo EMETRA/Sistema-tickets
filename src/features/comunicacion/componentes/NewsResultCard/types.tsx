@@ -1,6 +1,6 @@
-export type NewsResultStatus = "success" | "error";
+export type EstadoResultadoNoticias = "success" | "error";
 
-export interface NewsResultAction {
+export interface AccionResultadoNoticias {
     label: string;
     onClick: () => void;
 }
@@ -8,8 +8,8 @@ export interface NewsResultAction {
 /**
  * Props del componente NewsResultCard
  */
-export interface NewsResultCardProps {
-    status: NewsResultStatus;
+export interface PropsTarjetaResultadoNoticias {
+    status: EstadoResultadoNoticias;
 
     title: string;
 
@@ -30,9 +30,9 @@ export interface NewsResultCardProps {
      */
     reference?: string;
 
-    primaryAction: NewsResultAction;
+    primaryAction: AccionResultadoNoticias;
 
-    secondaryAction?: NewsResultAction;
+    secondaryAction?: AccionResultadoNoticias;
 
     className?: string;
 }

@@ -9,7 +9,7 @@
  * - TICKET_PARQUEOS: Tickets de parqueo anulados
  * - PARALELO_FORMAS: Paralelo de formas anuladas
  */
-export const GET_REPORTE_ANULADOS_TIPOS_QUERY = `
+export const CONSULTA_OBTENER_REPORTE_ANULADOS_TIPOS = `
   query ReporteAnuladosTipos {
     reporteAnuladosTipos {
       codigo

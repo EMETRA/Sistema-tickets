@@ -52,14 +52,14 @@ export interface ReporteRhEstatusInfo {
     etiqueta: string;
 }
 
-export interface ReporteRhInput {
+export interface EntradaReporteRh {
     estatus: EstatusEmpleadoRh;
     fechaIngresoDesde?: string | null;
     fechaIngresoHasta?: string | null;
     campos: CampoEmpleadoRh[];
 }
 
-export interface ReporteRhExcelExport {
+export interface ExportacionReporteRhExcel {
     contentBase64: string;
     filename: string;
     mimeType: string;
@@ -85,18 +85,18 @@ export interface ReporteRhResultados {
     total: number;
 }
 
-export interface GetReporteRhCamposDisponiblesResponse {
+export interface RespuestaObtenerReporteRhCamposDisponibles {
     reporteRhCamposDisponibles: ReporteRhCampoInfo[];
 }
 
-export interface GetReporteRhEstatusOpcionesResponse {
+export interface RespuestaObtenerReporteRhEstatusOpciones {
     reporteRhEstatusOpciones: ReporteRhEstatusInfo[];
 }
 
-export interface GetReporteRhResultadosResponse {
+export interface RespuestaObtenerReporteRhResultados {
     reporteRhResultados: ReporteRhResultados;
 }
 
-export interface GetReporteRhExportExcelResponse {
-    reporteRhExportExcel: ReporteRhExcelExport;
+export interface RespuestaObtenerExportacionReporteRhExcel {
+    reporteRhExportExcel: ExportacionReporteRhExcel;
 }

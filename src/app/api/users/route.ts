@@ -1,8 +1,8 @@
-import { falloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/module-response";
 import { NextRequest, NextResponse } from "next/server";
-import { graphqlRequest } from "@/compartido/api/graphql/client";
-import { GET_USERS_QUERY } from "@/features/tickets/servicios/graphql/getUsers";
-import { type GetUsersResponse } from "@/features/tickets/servicios/graphql/usuarios.types";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/client";
+import { CONSULTA_OBTENER_USUARIOS } from "@/features/tickets/servicios/graphql/getUsers";
+import { type RespuestaObtenerUsuarios } from "@/features/tickets/servicios/graphql/usuarios.types";
 
 /**
  * GET /api/users
@@ -11,10 +11,10 @@ import { type GetUsersResponse } from "@/features/tickets/servicios/graphql/usua
  */
 export async function GET(_request: NextRequest) {
     try {
-        const result = await graphqlRequest<Record<string, unknown>>(GET_USERS_QUERY);
-        const typed = result as unknown as GetUsersResponse;
-        return NextResponse.json(typed);
+        const v_resultado = await fn_solicitarGraphql<Record<string, unknown>>(CONSULTA_OBTENER_USUARIOS);
+        const v_tipado = v_resultado as unknown as RespuestaObtenerUsuarios;
+        return NextResponse.json(v_tipado);
     } catch (error) {
-        return falloModulo(error, "users");
+        return fn_responderFalloModulo(error, "users");
     }
 }

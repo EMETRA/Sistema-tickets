@@ -2,53 +2,55 @@
 
 import React, { forwardRef, useState, useMemo } from "react";
 import classNames from "classnames";
-import { Button } from "../Button";
-import { IconButton } from "../IconButton";
-import type { ToggleButtonProps } from "./types";
+import { Boton } from "../Button";
+import { BotonIcono } from "../IconButton";
+import type { PropsBotonAlternar } from "./types";
 import styles from "./ToggleButton.module.scss";
 
-export const ToggleButton = forwardRef<HTMLDivElement, ToggleButtonProps>(
+export const BotonAlternar = forwardRef<HTMLDivElement, PropsBotonAlternar>(
     (
         { options, value, onChange, disabled = false, variant = "primary", maxVisibleOptions, className },
         ref,
     ) => {
-        const [startIndex, setStartIndex] = useState(0);
+        const [v_indiceInicio, fn_asignarIndiceInicio] = useState(0);
 
         // Determinar el color del botón según la variante
-        const selectedButtonColor = variant === "primary" ? "default" : "neutral-light";
+        const v_colorBotonSeleccionado = variant === "primary" ? "default" : "neutral-light";
 
         // Determinar si requiere navegación
-        const needsNavigation = maxVisibleOptions && maxVisibleOptions < options.length;
+        const v_necesitaNavegacion = maxVisibleOptions && maxVisibleOptions < options.length;
 
         // Opciones visibles actuales
-        const visibleOptions = useMemo(() => {
-            if (!needsNavigation) {
+        const v_opcionesVisibles = useMemo(() => {
+            if (!v_necesitaNavegacion) {
                 return options;
             }
-            return options.slice(startIndex, startIndex + maxVisibleOptions);
-        }, [options, startIndex, maxVisibleOptions, needsNavigation]);
+            return options.slice(v_indiceInicio, v_indiceInicio + maxVisibleOptions);
+        }, [options, v_indiceInicio, maxVisibleOptions, v_necesitaNavegacion]);
 
         // Manejar navegación
-        const handlePrevious = () => {
-            if (startIndex > 0) {
-                setStartIndex(startIndex - 1);
+        const fn_manejarAnterior = () => {
+            if (v_indiceInicio > 0) {
+                fn_asignarIndiceInicio(v_indiceInicio - 1);
             }
         };
 
-        const handleNext = () => {
-            if (maxVisibleOptions && startIndex + maxVisibleOptions < options.length) {
-                setStartIndex(startIndex + 1);
+        const fn_manejarSiguiente = () => {
+            if (maxVisibleOptions && v_indiceInicio + maxVisibleOptions < options.length) {
+                fn_asignarIndiceInicio(v_indiceInicio + 1);
             }
         };
 
-        const handleClick = (optionValue: string) => {
+        const fn_manejarClic = (optionValue: string) => {
             if (!disabled && onChange) {
                 onChange(optionValue);
             }
         };
 
-        const canGoPrevious = startIndex > 0;
-        const canGoNext = maxVisibleOptions ? startIndex + maxVisibleOptions < options.length : false;
+        const v_puedeIrAnterior = v_indiceInicio > 0;
+        const v_puedeIrSiguiente = maxVisibleOptions
+            ? v_indiceInicio + maxVisibleOptions < options.length
+            : false;
 
         return (
             <div
@@ -57,26 +59,26 @@ export const ToggleButton = forwardRef<HTMLDivElement, ToggleButtonProps>(
                     styles.ToggleButton,
                     {
                         [styles["ToggleButton--disabled"]]: disabled,
-                        [styles["ToggleButton--withNavigation"]]: needsNavigation,
+                        [styles["ToggleButton--withNavigation"]]: v_necesitaNavegacion,
                         [styles["ToggleButton--segmented"]]: variant === "segmented",
                     },
                     className,
                 )}
             >
-                {needsNavigation && (
-                    <IconButton
+                {v_necesitaNavegacion && (
+                    <BotonIcono
                         icon="angle-left-solid"
                         size={20}
-                        disabled={!canGoPrevious || disabled}
-                        onClick={handlePrevious}
+                        disabled={!v_puedeIrAnterior || disabled}
+                        onClick={fn_manejarAnterior}
                         borderless
                         className={styles.ToggleButton__navButton}
                     />
                 )}
 
-                <div key={startIndex} className={styles.ToggleButton__options}>
-                    {visibleOptions.map((option) => {
-                        const isSelected = option.value === value;
+                <div key={v_indiceInicio} className={styles.ToggleButton__options}>
+                    {v_opcionesVisibles.map((option) => {
+                        const v_estaSeleccionado = option.value === value;
 
                         if (variant === "segmented") {
                             return (
@@ -84,29 +86,29 @@ export const ToggleButton = forwardRef<HTMLDivElement, ToggleButtonProps>(
                                     key={option.value}
                                     type="button"
                                     className={classNames(styles.ToggleButton__segment, {
-                                        [styles["ToggleButton__segment--selected"]]: isSelected,
+                                        [styles["ToggleButton__segment--selected"]]: v_estaSeleccionado,
                                     })}
-                                    onClick={() => handleClick(option.value)}
+                                    onClick={() => fn_manejarClic(option.value)}
                                     disabled={disabled}
-                                    aria-pressed={isSelected}
+                                    aria-pressed={v_estaSeleccionado}
                                 >
                                     {option.label}
                                 </button>
                             );
                         }
 
-                        if (isSelected) {
+                        if (v_estaSeleccionado) {
                             return (
-                                <Button
+                                <Boton
                                     key={option.value}
                                     variant="contained"
-                                    color={selectedButtonColor}
+                                    color={v_colorBotonSeleccionado}
                                     rounded
-                                    onClick={() => handleClick(option.value)}
+                                    onClick={() => fn_manejarClic(option.value)}
                                     state={disabled ? "disabled" : "default"}
                                 >
                                     {option.label}
-                                </Button>
+                                </Boton>
                             );
                         }
 
@@ -115,7 +117,7 @@ export const ToggleButton = forwardRef<HTMLDivElement, ToggleButtonProps>(
                                 key={option.value}
                                 type="button"
                                 className={styles.ToggleButton__unselected}
-                                onClick={() => handleClick(option.value)}
+                                onClick={() => fn_manejarClic(option.value)}
                                 disabled={disabled}
                             >
                                 {option.label}
@@ -124,12 +126,12 @@ export const ToggleButton = forwardRef<HTMLDivElement, ToggleButtonProps>(
                     })}
                 </div>
 
-                {needsNavigation && (
-                    <IconButton
+                {v_necesitaNavegacion && (
+                    <BotonIcono
                         icon="angle-right-solid"
                         size={20}
-                        disabled={!canGoNext || disabled}
-                        onClick={handleNext}
+                        disabled={!v_puedeIrSiguiente || disabled}
+                        onClick={fn_manejarSiguiente}
                         borderless
                         className={styles.ToggleButton__navButton}
                     />
@@ -139,4 +141,4 @@ export const ToggleButton = forwardRef<HTMLDivElement, ToggleButtonProps>(
     },
 );
 
-ToggleButton.displayName = "ToggleButton";
+BotonAlternar.displayName = "ToggleButton";

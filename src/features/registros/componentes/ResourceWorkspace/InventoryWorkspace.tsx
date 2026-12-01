@@ -1,14 +1,14 @@
 "use client";
 import { useState } from "react";
-import { usePlatform } from "@/compartido/plataforma/context";
-import { platformFetch } from "@/compartido/plataforma/client";
-import type { PlatformRecord } from "@/compartido/plataforma/types";
-import { inventoryInitial, type InventoryItem } from "./InventoryPicker";
-import { RecordEditor } from "./RecordEditor";
-import { AssetInventory } from "@/features/infraestructura/componentes/AssetsPanel/AssetInventory";
-import { RecordDetail } from "./RecordDetail";
+import { usePlataforma } from "@/compartido/plataforma/context";
+import { fn_consultarPlataforma } from "@/compartido/plataforma/client";
+import type { RegistroPlataforma } from "@/compartido/plataforma/types";
+import { fn_obtenerInventarioInicial, type ElementoInventario } from "./InventoryPicker";
+import { EditorRegistro } from "./RecordEditor";
+import { InventarioActivos } from "@/features/infraestructura/componentes/AssetsPanel/AssetInventory";
+import { DetalleRegistro } from "./RecordDetail";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
-export function InventoryWorkspace({
+export function EspacioInventario({
     type = "activos",
     equipoId,
     usuarioId,
@@ -21,81 +21,83 @@ export function InventoryWorkspace({
     empleado?: number;
     onSaved?: () => void;
 }) {
-    const { data } = usePlatform();
-    const [item, setItem] = useState<InventoryItem | null>(null),
-        [record, setRecord] = useState<PlatformRecord | null>(null),
-        [editing, setEditing] = useState(false),
-        [revision, setRevision] = useState(0),
-        [error, setError] = useState("");
-    const def = data?.definitions[type];
-    if (!def?.actions.LEER)
+    const { data: v_datos } = usePlataforma();
+    const [v_elemento, fn_asignarElemento] = useState<ElementoInventario | null>(null),
+        [v_registro, fn_asignarRegistro] = useState<RegistroPlataforma | null>(null),
+        [v_estaEditando, fn_asignarEstaEditando] = useState(false),
+        [v_revision, fn_asignarRevision] = useState(0),
+        [v_error, fn_asignarError] = useState("");
+    const v_definicion = v_datos?.definitions[type];
+    if (!v_definicion?.actions.LEER)
         return <p className={styles.muted}>No tienes permiso para consultar el inventario institucional.</p>;
-    async function open(id: string) {
-        setError("");
+    async function fn_abrir(id: string) {
+        fn_asignarError("");
         try {
-            setRecord(await platformFetch<PlatformRecord>(`/records/${type}/${id}`));
+            fn_asignarRegistro(await fn_consultarPlataforma<RegistroPlataforma>(`/records/${type}/${id}`));
         } catch (e) {
-            setError(e instanceof Error ? e.message : "No se pudo abrir la ficha técnica.");
+            fn_asignarError(e instanceof Error ? e.message : "No se pudo abrir la ficha técnica.");
         }
     }
     return (
         <>
-            {error && (
+            {v_error && (
                 <p role="alert" className={styles.error}>
-                    {error}
+                    {v_error}
                 </p>
             )}
             {
-                <AssetInventory
-                    key={revision}
+                <InventarioActivos
+                    key={v_revision}
                     type={type}
                     equipoId={equipoId}
                     usuarioId={usuarioId}
                     empleado={empleado}
                     onSelect={
-                        def.actions.INSERTAR
+                        v_definicion.actions.INSERTAR
                             ? (i) => {
-                                  setItem(i);
-                                  setRecord(null);
-                                  setEditing(true);
+                                  fn_asignarElemento(i);
+                                  fn_asignarRegistro(null);
+                                  fn_asignarEstaEditando(true);
                               }
                             : undefined
                     }
-                    onOpen={(id) => void open(id)}
+                    onOpen={(id) => void fn_abrir(id)}
                 />
             }
-            {editing && (
-                <RecordEditor
+            {v_estaEditando && (
+                <EditorRegistro
                     type={type}
-                    record={record || undefined}
-                    initial={item ? inventoryInitial(item, type) : undefined}
+                    record={v_registro || undefined}
+                    initial={v_elemento ? fn_obtenerInventarioInicial(v_elemento, type) : undefined}
                     initialName={
-                        item ? item.descripcion.slice(0, 200) || `Bien ${item.numeroInventario}` : undefined
+                        v_elemento
+                            ? v_elemento.descripcion.slice(0, 200) || `Bien ${v_elemento.numeroInventario}`
+                            : undefined
                     }
                     onClose={() => {
-                        setEditing(false);
-                        setItem(null);
+                        fn_asignarEstaEditando(false);
+                        fn_asignarElemento(null);
                     }}
                     onSaved={() => {
-                        setEditing(false);
-                        setItem(null);
-                        setRecord(null);
-                        setRevision((v) => v + 1);
+                        fn_asignarEstaEditando(false);
+                        fn_asignarElemento(null);
+                        fn_asignarRegistro(null);
+                        fn_asignarRevision((v) => v + 1);
                         onSaved?.();
                     }}
                 />
             )}
-            {record && !editing && (
-                <RecordDetail
+            {v_registro && !v_estaEditando && (
+                <DetalleRegistro
                     type={type}
-                    record={record}
-                    onClose={() => setRecord(null)}
+                    record={v_registro}
+                    onClose={() => fn_asignarRegistro(null)}
                     onEdit={(r) => {
-                        setItem(null);
-                        setRecord(r);
-                        setEditing(true);
+                        fn_asignarElemento(null);
+                        fn_asignarRegistro(r);
+                        fn_asignarEstaEditando(true);
                     }}
-                    onChanged={() => setRevision((v) => v + 1)}
+                    onChanged={() => fn_asignarRevision((v) => v + 1)}
                 />
             )}
         </>

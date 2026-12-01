@@ -1,184 +1,189 @@
 "use client";
 import { useEffect, useRef, useState, useEffectEvent } from "react";
-import { Button } from "@/components/atoms/Button";
-import { MetricCard } from "@/components/molecules/MetricCard";
-import { platformFetch, PlatformError } from "@/compartido/plataforma/client";
+import { Boton } from "@/components/atoms/Button";
+import { TarjetaMetrica } from "@/components/molecules/MetricCard";
+import { fn_consultarPlataforma, ErrorPlataforma } from "@/compartido/plataforma/client";
 import {
-    emptyViviActivity,
-    emptyViviUsers,
-    viviNoticeStates,
-    viviReportStates,
-    viviReportCsv,
-    viviReportQuery,
-    viviStateLabel,
-    type ViviActivityFilters,
-    type ViviActivityReport,
-    type ViviUser,
-    type ViviUserDetail,
-    type ViviUsersFilters,
-    type ViviUsersReport,
+    ACTIVIDAD_VIVI_VACIA,
+    USUARIOS_VIVI_VACIOS,
+    ESTADOS_AVISO_VIVI,
+    ESTADOS_REPORTE_VIVI,
+    fn_obtenerCsvReporteVivi,
+    fn_obtenerConsultaReporteVivi,
+    fn_obtenerEtiquetaEstadoVivi,
+    type FiltrosActividadVivi,
+    type ReporteActividadVivi,
+    type UsuarioVivi,
+    type DetalleUsuarioVivi,
+    type FiltrosUsuariosVivi,
+    type ReporteUsuariosVivi,
 } from "@/features/vivi/servicios/vivi-reports";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 import local from "./ViviReportsWorkspace.module.scss";
-import { Skeleton } from "@/components/atoms/Skeleton";
+import { Esqueleto } from "@/components/atoms/Skeleton";
 
-type Kind = "users" | "activity";
-const formatDate = (value: string) => {
-    const date = new Date(value);
-    return Number.isNaN(date.getTime())
+type Tipo = "users" | "activity";
+const fn_formatearFecha = (value: string) => {
+    const v_fecha = new Date(value);
+    return Number.isNaN(v_fecha.getTime())
         ? "Fecha no disponible"
-        : date.toLocaleString("es-GT", {
+        : v_fecha.toLocaleString("es-GT", {
               timeZone: "America/Guatemala",
               dateStyle: "medium",
               timeStyle: "short",
           });
 };
-const fullName = (user: ViviUser) => `${user.nombres} ${user.apellidos}`.trim();
-const errorText = (error: unknown) =>
+const fn_obtenerNombreCompleto = (user: UsuarioVivi) => `${user.nombres} ${user.apellidos}`.trim();
+const fn_obtenerTextoError = (error: unknown) =>
     (error instanceof Error ? error.message : "No se pudo consultar el reporte.") +
-    (error instanceof PlatformError && error.reference ? ` Referencia: ${error.reference}` : "");
-export function ViviReportsWorkspace() {
-    const [kind, setKind] = useState<Kind>("users");
-    const [userFilters, setUserFilters] = useState<ViviUsersFilters>({
-        ...emptyViviUsers,
+    (error instanceof ErrorPlataforma && error.reference ? ` Referencia: ${error.reference}` : "");
+export function EspacioReportesVivi() {
+    const [v_tipo, fn_asignarTipo] = useState<Tipo>("users");
+    const [v_filtrosUsuario, fn_asignarFiltrosUsuario] = useState<FiltrosUsuariosVivi>({
+        ...USUARIOS_VIVI_VACIOS,
     });
-    const [activityFilters, setActivityFilters] = useState<ViviActivityFilters>({ ...emptyViviActivity });
-    const [users, setUsers] = useState<ViviUsersReport | null>(null);
-    const [activity, setActivity] = useState<ViviActivityReport | null>(null);
-    const [appliedUsers, setAppliedUsers] = useState<ViviUsersFilters | null>(null);
-    const [appliedActivity, setAppliedActivity] = useState<ViviActivityFilters | null>(null);
-    const [busy, setBusy] = useState(false),
-        [error, setError] = useState("");
-    const [detail, setDetail] = useState<ViviUserDetail | null>(null);
-    const [detailId, setDetailId] = useState(""),
-        [detailBusy, setDetailBusy] = useState(false),
-        [detailError, setDetailError] = useState("");
-    const [selectedName, setSelectedName] = useState("");
-    const request = useRef<AbortController | null>(null),
-        detailRequest = useRef<AbortController | null>(null);
-    const detailSection = useRef<HTMLElement>(null);
-    const result = kind === "users" ? users : activity;
-    const currentFilters = kind === "users" ? userFilters : activityFilters;
-    const applied = kind === "users" ? appliedUsers : appliedActivity;
-    const changed = applied && JSON.stringify(currentFilters) !== JSON.stringify(applied);
-    async function load(
-        target: Kind,
+    const [v_filtrosActividad, fn_asignarFiltrosActividad] = useState<FiltrosActividadVivi>({
+        ...ACTIVIDAD_VIVI_VACIA,
+    });
+    const [v_usuarios, fn_asignarUsuarios] = useState<ReporteUsuariosVivi | null>(null);
+    const [v_actividad, fn_asignarActividad] = useState<ReporteActividadVivi | null>(null);
+    const [v_usuariosAplicados, fn_asignarUsuariosAplicados] = useState<FiltrosUsuariosVivi | null>(null);
+    const [v_actividadAplicada, fn_asignarActividadAplicada] = useState<FiltrosActividadVivi | null>(null);
+    const [v_estaOcupado, fn_asignarEstaOcupado] = useState(false),
+        [v_error, fn_asignarError] = useState("");
+    const [v_detalle, fn_asignarDetalle] = useState<DetalleUsuarioVivi | null>(null);
+    const [v_idDetalle, fn_asignarIdDetalle] = useState(""),
+        [v_estaDetalleOcupado, fn_asignarEstaDetalleOcupado] = useState(false),
+        [v_errorDetalle, fn_asignarErrorDetalle] = useState("");
+    const [v_nombreSeleccionado, fn_asignarNombreSeleccionado] = useState("");
+    const v_solicitud = useRef<AbortController | null>(null),
+        v_solicitudDetalle = useRef<AbortController | null>(null);
+    const v_seccionDetalle = useRef<HTMLElement>(null);
+    const v_resultado = v_tipo === "users" ? v_usuarios : v_actividad;
+    const v_filtrosActuales = v_tipo === "users" ? v_filtrosUsuario : v_filtrosActividad;
+    const v_aplicado = v_tipo === "users" ? v_usuariosAplicados : v_actividadAplicada;
+    const v_estaCambiado = v_aplicado && JSON.stringify(v_filtrosActuales) !== JSON.stringify(v_aplicado);
+    async function fn_cargar(
+        target: Tipo,
         offset = 0,
-        filters = target === "users" ? userFilters : activityFilters,
+        filters = target === "users" ? v_filtrosUsuario : v_filtrosActividad,
     ) {
-        let path: string;
+        let v_ruta: string;
         try {
-            path = viviReportQuery(target, filters, offset);
+            v_ruta = fn_obtenerConsultaReporteVivi(target, filters, offset);
         } catch (failure) {
-            setError(errorText(failure));
+            fn_asignarError(fn_obtenerTextoError(failure));
             return;
         }
-        request.current?.abort();
-        const controller = new AbortController();
-        request.current = controller;
-        setBusy(true);
-        setError("");
+        v_solicitud.current?.abort();
+        const v_controlador = new AbortController();
+        v_solicitud.current = v_controlador;
+        fn_asignarEstaOcupado(true);
+        fn_asignarError("");
         try {
-            const report = await platformFetch<ViviUsersReport | ViviActivityReport>(path, {
-                signal: AbortSignal.any([controller.signal, AbortSignal.timeout(45000)]),
-            });
+            const v_reporte = await fn_consultarPlataforma<ReporteUsuariosVivi | ReporteActividadVivi>(
+                v_ruta,
+                {
+                    signal: AbortSignal.any([v_controlador.signal, AbortSignal.timeout(45000)]),
+                },
+            );
             if (
-                !report ||
-                !Array.isArray(report.items) ||
-                !report.resumen ||
-                !Number.isSafeInteger(report.resumen.total) ||
-                !Number.isSafeInteger(report.offset) ||
-                report.limite !== 50 ||
-                typeof report.hayMas !== "boolean"
+                !v_reporte ||
+                !Array.isArray(v_reporte.items) ||
+                !v_reporte.resumen ||
+                !Number.isSafeInteger(v_reporte.resumen.total) ||
+                !Number.isSafeInteger(v_reporte.offset) ||
+                v_reporte.limite !== 50 ||
+                typeof v_reporte.hayMas !== "boolean"
             )
                 throw Error("La respuesta del reporte no es válida.");
-            if (controller.signal.aborted) return;
+            if (v_controlador.signal.aborted) return;
             if (target === "users") {
-                setUsers(report as ViviUsersReport);
-                setAppliedUsers({ ...filters } as ViviUsersFilters);
+                fn_asignarUsuarios(v_reporte as ReporteUsuariosVivi);
+                fn_asignarUsuariosAplicados({ ...filters } as FiltrosUsuariosVivi);
             } else {
-                setActivity(report as ViviActivityReport);
-                setAppliedActivity({ ...filters } as ViviActivityFilters);
+                fn_asignarActividad(v_reporte as ReporteActividadVivi);
+                fn_asignarActividadAplicada({ ...filters } as FiltrosActividadVivi);
             }
         } catch (failure) {
-            if (!controller.signal.aborted) setError(errorText(failure));
+            if (!v_controlador.signal.aborted) fn_asignarError(fn_obtenerTextoError(failure));
         } finally {
-            if (!controller.signal.aborted) setBusy(false);
+            if (!v_controlador.signal.aborted) fn_asignarEstaOcupado(false);
         }
     }
     // Carga inicial; después los filtros se aplican con «Consultar» (no mientras se escriben).
-    const loadOnMount = useEffectEvent(() => void load("users"));
+    const fn_cargarEnMontaje = useEffectEvent(() => void fn_cargar("users"));
     useEffect(() => {
-        loadOnMount();
-        const list = request,
-            detail = detailRequest;
+        fn_cargarEnMontaje();
+        const v_lista = v_solicitud,
+            v_detalle = v_solicitudDetalle;
         return () => {
-            list.current?.abort();
-            detail.current?.abort();
+            v_lista.current?.abort();
+            v_detalle.current?.abort();
         };
     }, []);
-    function closeDetail() {
-        detailRequest.current?.abort();
-        setDetail(null);
-        setDetailId("");
-        setDetailBusy(false);
-        setDetailError("");
+    function fn_cerrarDetalle() {
+        v_solicitudDetalle.current?.abort();
+        fn_asignarDetalle(null);
+        fn_asignarIdDetalle("");
+        fn_asignarEstaDetalleOcupado(false);
+        fn_asignarErrorDetalle("");
     }
-    function switchKind(target: Kind) {
-        setKind(target);
-        closeDetail();
-        void load(target);
+    function fn_cambiarTipo(target: Tipo) {
+        fn_asignarTipo(target);
+        fn_cerrarDetalle();
+        void fn_cargar(target);
     }
-    async function showUser(id: string) {
-        detailRequest.current?.abort();
-        const controller = new AbortController();
-        detailRequest.current = controller;
-        setDetail(null);
-        setDetailId(id);
-        setDetailBusy(true);
-        setDetailError("");
+    async function fn_mostrarUsuario(id: string) {
+        v_solicitudDetalle.current?.abort();
+        const v_controlador = new AbortController();
+        v_solicitudDetalle.current = v_controlador;
+        fn_asignarDetalle(null);
+        fn_asignarIdDetalle(id);
+        fn_asignarEstaDetalleOcupado(true);
+        fn_asignarErrorDetalle("");
         try {
-            const user = await platformFetch<ViviUserDetail>(
+            const v_usuario = await fn_consultarPlataforma<DetalleUsuarioVivi>(
                 "/vivi-reports/users/" + encodeURIComponent(id),
                 {
-                    signal: AbortSignal.any([controller.signal, AbortSignal.timeout(45000)]),
+                    signal: AbortSignal.any([v_controlador.signal, AbortSignal.timeout(45000)]),
                 },
             );
-            if (!user || user.id !== id || typeof user.nombres !== "string")
+            if (!v_usuario || v_usuario.id !== id || typeof v_usuario.nombres !== "string")
                 throw Error("La ficha del usuario no es válida.");
-            if (!controller.signal.aborted) setDetail(user);
+            if (!v_controlador.signal.aborted) fn_asignarDetalle(v_usuario);
         } catch (failure) {
-            if (!controller.signal.aborted) setDetailError(errorText(failure));
+            if (!v_controlador.signal.aborted) fn_asignarErrorDetalle(fn_obtenerTextoError(failure));
         } finally {
-            if (!controller.signal.aborted) {
-                setDetailBusy(false);
-                detailSection.current?.scrollIntoView({
+            if (!v_controlador.signal.aborted) {
+                fn_asignarEstaDetalleOcupado(false);
+                v_seccionDetalle.current?.scrollIntoView({
                     behavior: "smooth",
                     block: "start",
                 });
             }
         }
     }
-    function showActivity(user: ViviUser) {
-        const filters = { ...emptyViviActivity, usuarioId: user.id };
-        setActivityFilters(filters);
-        setSelectedName(fullName(user));
-        setKind("activity");
-        closeDetail();
-        void load("activity", 0, filters);
+    function fn_mostrarActividad(user: UsuarioVivi) {
+        const v_filtros = { ...ACTIVIDAD_VIVI_VACIA, usuarioId: user.id };
+        fn_asignarFiltrosActividad(v_filtros);
+        fn_asignarNombreSeleccionado(fn_obtenerNombreCompleto(user));
+        fn_asignarTipo("activity");
+        fn_cerrarDetalle();
+        void fn_cargar("activity", 0, v_filtros);
     }
-    function exportPage() {
-        if (!result || !result.items.length || busy || error) return;
-        const url = URL.createObjectURL(
-            new Blob([viviReportCsv(result, kind)], {
+    function fn_exportarPagina() {
+        if (!v_resultado || !v_resultado.items.length || v_estaOcupado || v_error) return;
+        const v_url = URL.createObjectURL(
+            new Blob([fn_obtenerCsvReporteVivi(v_resultado, v_tipo)], {
                 type: "text/csv;charset=utf-8",
             }),
         );
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `vivi-${kind}-pagina-${Math.floor(result.offset / result.limite) + 1}.csv`;
-        link.click();
-        URL.revokeObjectURL(url);
+        const v_enlace = document.createElement("a");
+        v_enlace.href = v_url;
+        v_enlace.download = `vivi-${v_tipo}-pagina-${Math.floor(v_resultado.offset / v_resultado.limite) + 1}.csv`;
+        v_enlace.click();
+        URL.revokeObjectURL(v_url);
     }
     return (
         <div className={local.workspace}>
@@ -189,15 +194,15 @@ export function ViviReportsWorkspace() {
             <nav className={styles.tabs} aria-label="Tipo de reporte VIVI">
                 <button
                     type="button"
-                    aria-current={kind === "users" ? "page" : undefined}
-                    onClick={() => switchKind("users")}
+                    aria-current={v_tipo === "users" ? "page" : undefined}
+                    onClick={() => fn_cambiarTipo("users")}
                 >
                     Usuarios inscritos
                 </button>
                 <button
                     type="button"
-                    aria-current={kind === "activity" ? "page" : undefined}
-                    onClick={() => switchKind("activity")}
+                    aria-current={v_tipo === "activity" ? "page" : undefined}
+                    onClick={() => fn_cambiarTipo("activity")}
                 >
                     Avisos y reportes
                 </button>
@@ -207,23 +212,23 @@ export function ViviReportsWorkspace() {
                 aria-label="Filtros del reporte"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    closeDetail();
-                    void load(kind);
+                    fn_cerrarDetalle();
+                    void fn_cargar(v_tipo);
                 }}
             >
-                <h2>{kind === "users" ? "Buscar usuarios" : "Consultar actividad"}</h2>
+                <h2>{v_tipo === "users" ? "Buscar usuarios" : "Consultar actividad"}</h2>
                 <div className={local.filters}>
-                    {kind === "users" ? (
+                    {v_tipo === "users" ? (
                         <>
                             <label className={local.search}>
                                 Nombre, correo, teléfono o ID
                                 <input
                                     name="q"
-                                    value={userFilters.q}
+                                    value={v_filtrosUsuario.q}
                                     maxLength={100}
                                     onChange={(e) =>
-                                        setUserFilters({
-                                            ...userFilters,
+                                        fn_asignarFiltrosUsuario({
+                                            ...v_filtrosUsuario,
                                             q: e.target.value,
                                         })
                                     }
@@ -232,10 +237,10 @@ export function ViviReportsWorkspace() {
                             <label>
                                 Estado de cuenta
                                 <select
-                                    value={userFilters.estado}
+                                    value={v_filtrosUsuario.estado}
                                     onChange={(e) =>
-                                        setUserFilters({
-                                            ...userFilters,
+                                        fn_asignarFiltrosUsuario({
+                                            ...v_filtrosUsuario,
                                             estado: e.target.value,
                                         })
                                     }
@@ -248,10 +253,10 @@ export function ViviReportsWorkspace() {
                             <label>
                                 Actividad del usuario
                                 <select
-                                    value={userFilters.actividad}
+                                    value={v_filtrosUsuario.actividad}
                                     onChange={(e) =>
-                                        setUserFilters({
-                                            ...userFilters,
+                                        fn_asignarFiltrosUsuario({
+                                            ...v_filtrosUsuario,
                                             actividad: e.target.value,
                                         })
                                     }
@@ -268,12 +273,12 @@ export function ViviReportsWorkspace() {
                                 ID de usuario VIVI (opcional)
                                 <input
                                     inputMode="numeric"
-                                    value={activityFilters.usuarioId}
+                                    value={v_filtrosActividad.usuarioId}
                                     maxLength={19}
                                     onChange={(e) => {
-                                        setSelectedName("");
-                                        setActivityFilters({
-                                            ...activityFilters,
+                                        fn_asignarNombreSeleccionado("");
+                                        fn_asignarFiltrosActividad({
+                                            ...v_filtrosActividad,
                                             usuarioId: e.target.value,
                                         });
                                     }}
@@ -282,10 +287,10 @@ export function ViviReportsWorkspace() {
                             <label>
                                 Tipo de registro
                                 <select
-                                    value={activityFilters.tipo}
+                                    value={v_filtrosActividad.tipo}
                                     onChange={(e) =>
-                                        setActivityFilters({
-                                            ...activityFilters,
+                                        fn_asignarFiltrosActividad({
+                                            ...v_filtrosActividad,
                                             tipo: e.target.value,
                                             estado: "",
                                         })
@@ -299,21 +304,21 @@ export function ViviReportsWorkspace() {
                             <label>
                                 Estado del registro
                                 <select
-                                    value={activityFilters.estado}
+                                    value={v_filtrosActividad.estado}
                                     onChange={(e) =>
-                                        setActivityFilters({
-                                            ...activityFilters,
+                                        fn_asignarFiltrosActividad({
+                                            ...v_filtrosActividad,
                                             estado: e.target.value,
                                         })
                                     }
                                 >
                                     <option value="">Todos</option>
                                     {[
-                                        ...(activityFilters.tipo !== "REPORTE" ? viviNoticeStates : []),
-                                        ...(activityFilters.tipo !== "AVISO" ? viviReportStates : []),
+                                        ...(v_filtrosActividad.tipo !== "REPORTE" ? ESTADOS_AVISO_VIVI : []),
+                                        ...(v_filtrosActividad.tipo !== "AVISO" ? ESTADOS_REPORTE_VIVI : []),
                                     ].map((s) => (
                                         <option key={s} value={s}>
-                                            {viviStateLabel(s)}
+                                            {fn_obtenerEtiquetaEstadoVivi(s)}
                                         </option>
                                     ))}
                                 </select>
@@ -321,18 +326,18 @@ export function ViviReportsWorkspace() {
                         </>
                     )}
                     <label>
-                        {kind === "users" ? "Inscritos desde" : "Grabados desde"}
+                        {v_tipo === "users" ? "Inscritos desde" : "Grabados desde"}
                         <input
                             type="date"
-                            value={currentFilters.desde}
+                            value={v_filtrosActuales.desde}
                             onChange={(e) =>
-                                kind === "users"
-                                    ? setUserFilters({
-                                          ...userFilters,
+                                v_tipo === "users"
+                                    ? fn_asignarFiltrosUsuario({
+                                          ...v_filtrosUsuario,
                                           desde: e.target.value,
                                       })
-                                    : setActivityFilters({
-                                          ...activityFilters,
+                                    : fn_asignarFiltrosActividad({
+                                          ...v_filtrosActividad,
                                           desde: e.target.value,
                                       })
                             }
@@ -342,113 +347,124 @@ export function ViviReportsWorkspace() {
                         Hasta
                         <input
                             type="date"
-                            value={currentFilters.hasta}
+                            value={v_filtrosActuales.hasta}
                             onChange={(e) =>
-                                kind === "users"
-                                    ? setUserFilters({
-                                          ...userFilters,
+                                v_tipo === "users"
+                                    ? fn_asignarFiltrosUsuario({
+                                          ...v_filtrosUsuario,
                                           hasta: e.target.value,
                                       })
-                                    : setActivityFilters({
-                                          ...activityFilters,
+                                    : fn_asignarFiltrosActividad({
+                                          ...v_filtrosActividad,
                                           hasta: e.target.value,
                                       })
                             }
                         />
                     </label>
-                    <Button type="submit" state={busy ? "disabled" : "default"}>
-                        {busy ? "Consultando…" : "Consultar"}
-                    </Button>
-                    <Button
+                    <Boton type="submit" state={v_estaOcupado ? "disabled" : "default"}>
+                        {v_estaOcupado ? "Consultando…" : "Consultar"}
+                    </Boton>
+                    <Boton
                         type="button"
                         variant="outlined"
-                        state={busy ? "disabled" : "default"}
+                        state={v_estaOcupado ? "disabled" : "default"}
                         onClick={() => {
-                            closeDetail();
-                            setSelectedName("");
-                            if (kind === "users") {
-                                setUserFilters({ ...emptyViviUsers });
-                                void load(kind, 0, emptyViviUsers);
+                            fn_cerrarDetalle();
+                            fn_asignarNombreSeleccionado("");
+                            if (v_tipo === "users") {
+                                fn_asignarFiltrosUsuario({ ...USUARIOS_VIVI_VACIOS });
+                                void fn_cargar(v_tipo, 0, USUARIOS_VIVI_VACIOS);
                             } else {
-                                setActivityFilters({ ...emptyViviActivity });
-                                void load(kind, 0, emptyViviActivity);
+                                fn_asignarFiltrosActividad({ ...ACTIVIDAD_VIVI_VACIA });
+                                void fn_cargar(v_tipo, 0, ACTIVIDAD_VIVI_VACIA);
                             }
                         }}
                     >
                         Limpiar filtros
-                    </Button>
+                    </Boton>
                 </div>
                 <p className={styles.muted}>
                     Fechas y horas de Guatemala. Sin fechas se incluye todo el historial.{" "}
-                    {kind === "users"
+                    {v_tipo === "users"
                         ? "Los contadores por usuario incluyen toda su actividad, independientemente de su fecha de inscripción."
                         : "El periodo corresponde a cuándo se guardó el registro, no a la captura de su evidencia."}
                 </p>
-                {kind === "activity" && selectedName && (
+                {v_tipo === "activity" && v_nombreSeleccionado && (
                     <p>
-                        Actividad de <strong>{selectedName}</strong> · ID {activityFilters.usuarioId}
+                        Actividad de <strong>{v_nombreSeleccionado}</strong> · ID{" "}
+                        {v_filtrosActividad.usuarioId}
                     </p>
                 )}
-                {changed && (
+                {v_estaCambiado && (
                     <p className={styles.muted}>
                         Hay cambios de filtros sin aplicar. Pulsa Consultar para actualizar los resultados.
                     </p>
                 )}
             </form>
-            {error && (
+            {v_error && (
                 <div role="alert" className={styles.error}>
-                    <p>{error}</p>
-                    {result && <p>Se conservan los últimos resultados confirmados.</p>}
-                    <Button variant="outlined" onClick={() => void load(kind)}>
+                    <p>{v_error}</p>
+                    {v_resultado && <p>Se conservan los últimos resultados confirmados.</p>}
+                    <Boton variant="outlined" onClick={() => void fn_cargar(v_tipo)}>
                         Reintentar consulta
-                    </Button>
+                    </Boton>
                 </div>
             )}
-            {busy && <Skeleton variant="table" rows={6} label="Consultando datos de VIVI…" />}
-            {result && (
-                <section aria-label="Resultados del reporte" aria-busy={busy} className={local.results}>
+            {v_estaOcupado && <Esqueleto variant="table" rows={6} label="Consultando datos de VIVI…" />}
+            {v_resultado && (
+                <section
+                    aria-label="Resultados del reporte"
+                    aria-busy={v_estaOcupado}
+                    className={local.results}
+                >
                     <div className={styles.metrics}>
-                        {kind === "users" && users ? (
+                        {v_tipo === "users" && v_usuarios ? (
                             <>
-                                <MetricCard
+                                <TarjetaMetrica
                                     label="Usuarios inscritos"
-                                    value={users.resumen.total}
+                                    value={v_usuarios.resumen.total}
                                     caption="Según los filtros aplicados"
                                 />
-                                <MetricCard label="Cuentas activas" value={users.resumen.activos} />
-                                <MetricCard label="Cuentas inactivas" value={users.resumen.inactivos} />
-                                <MetricCard
-                                    label="Con avisos o reportes"
-                                    value={users.resumen.conActividad}
+                                <TarjetaMetrica label="Cuentas activas" value={v_usuarios.resumen.activos} />
+                                <TarjetaMetrica
+                                    label="Cuentas inactivas"
+                                    value={v_usuarios.resumen.inactivos}
                                 />
-                                <MetricCard
+                                <TarjetaMetrica
+                                    label="Con avisos o reportes"
+                                    value={v_usuarios.resumen.conActividad}
+                                />
+                                <TarjetaMetrica
                                     label="Sin avisos ni reportes"
-                                    value={users.resumen.sinActividad}
+                                    value={v_usuarios.resumen.sinActividad}
                                 />
                             </>
                         ) : (
-                            activity && (
+                            v_actividad && (
                                 <>
-                                    <MetricCard
+                                    <TarjetaMetrica
                                         label="Registros"
-                                        value={activity.resumen.total}
+                                        value={v_actividad.resumen.total}
                                         caption="Según los filtros aplicados"
                                     />
-                                    <MetricCard label="Avisos vehiculares" value={activity.resumen.avisos} />
-                                    <MetricCard
+                                    <TarjetaMetrica
+                                        label="Avisos vehiculares"
+                                        value={v_actividad.resumen.avisos}
+                                    />
+                                    <TarjetaMetrica
                                         label="Reportes de incidentes"
-                                        value={activity.resumen.reportes}
+                                        value={v_actividad.resumen.reportes}
                                     />
                                 </>
                             )
                         )}
                     </div>
-                    {kind === "activity" && activity && activity.resumen.estados.length > 0 && (
+                    {v_tipo === "activity" && v_actividad && v_actividad.resumen.estados.length > 0 && (
                         <div className={local.states} aria-label="Distribución por estado">
-                            {activity.resumen.estados.map((s) => (
+                            {v_actividad.resumen.estados.map((s) => (
                                 <span key={s.tipo + s.estado}>
-                                    {s.tipo === "AVISO" ? "Avisos" : "Reportes"} · {viviStateLabel(s.estado)}{" "}
-                                    <strong>{s.cantidad}</strong>
+                                    {s.tipo === "AVISO" ? "Avisos" : "Reportes"} ·{" "}
+                                    {fn_obtenerEtiquetaEstadoVivi(s.estado)} <strong>{s.cantidad}</strong>
                                 </span>
                             ))}
                         </div>
@@ -456,25 +472,30 @@ export function ViviReportsWorkspace() {
                     <div className={styles.card}>
                         <header className={local.heading}>
                             <div>
-                                <h2>{kind === "users" ? "Usuarios registrados" : "Actividad registrada"}</h2>
+                                <h2>
+                                    {v_tipo === "users" ? "Usuarios registrados" : "Actividad registrada"}
+                                </h2>
                                 <p className={styles.muted}>
-                                    {applied?.desde || "Inicio del historial"} →{" "}
-                                    {applied?.hasta || "Sin fecha final"} · {result.resumen.total} resultados
+                                    {v_aplicado?.desde || "Inicio del historial"} →{" "}
+                                    {v_aplicado?.hasta || "Sin fecha final"} · {v_resultado.resumen.total}{" "}
+                                    resultados
                                 </p>
                             </div>
-                            <Button
+                            <Boton
                                 variant="outlined"
-                                onClick={exportPage}
+                                onClick={fn_exportarPagina}
                                 state={
-                                    !result.items.length || busy || Boolean(error) ? "disabled" : "default"
+                                    !v_resultado.items.length || v_estaOcupado || Boolean(v_error)
+                                        ? "disabled"
+                                        : "default"
                                 }
                             >
                                 Exportar esta página CSV
-                            </Button>
+                            </Boton>
                         </header>
-                        {result.items.length === 0 ? (
+                        {v_resultado.items.length === 0 ? (
                             <p className={local.empty}>
-                                {result.resumen.total > 0
+                                {v_resultado.resumen.total > 0
                                     ? "Esta página ya no contiene registros. Vuelve a consultar desde la primera página."
                                     : "No hay resultados para los filtros aplicados."}
                             </p>
@@ -484,10 +505,12 @@ export function ViviReportsWorkspace() {
                                 tabIndex={0}
                                 role="region"
                                 aria-label={
-                                    kind === "users" ? "Lista de usuarios VIVI" : "Lista de avisos y reportes"
+                                    v_tipo === "users"
+                                        ? "Lista de usuarios VIVI"
+                                        : "Lista de avisos y reportes"
                                 }
                             >
-                                {kind === "users" && users ? (
+                                {v_tipo === "users" && v_usuarios ? (
                                     <table className={styles.table}>
                                         <thead>
                                             <tr>
@@ -501,10 +524,10 @@ export function ViviReportsWorkspace() {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {users.items.map((u) => (
+                                            {v_usuarios.items.map((u) => (
                                                 <tr key={u.id}>
                                                     <td>
-                                                        <strong>{fullName(u)}</strong>
+                                                        <strong>{fn_obtenerNombreCompleto(u)}</strong>
                                                         <small className={local.sub}>ID {u.id}</small>
                                                     </td>
                                                     <td>
@@ -516,25 +539,31 @@ export function ViviReportsWorkspace() {
                                                             {u.activo ? "Activa" : "Inactiva"}
                                                         </span>
                                                     </td>
-                                                    <td>{formatDate(u.registradoEn)}</td>
+                                                    <td>{fn_formatearFecha(u.registradoEn)}</td>
                                                     <td>{u.avisos}</td>
                                                     <td>{u.reportes}</td>
                                                     <td>
                                                         <div className={styles.actions}>
-                                                            <Button
+                                                            <Boton
                                                                 variant="text"
-                                                                onClick={() => void showUser(u.id)}
-                                                                aria-label={"Ver datos de " + fullName(u)}
+                                                                onClick={() => void fn_mostrarUsuario(u.id)}
+                                                                aria-label={
+                                                                    "Ver datos de " +
+                                                                    fn_obtenerNombreCompleto(u)
+                                                                }
                                                             >
                                                                 Ver datos
-                                                            </Button>
-                                                            <Button
+                                                            </Boton>
+                                                            <Boton
                                                                 variant="text"
-                                                                onClick={() => showActivity(u)}
-                                                                aria-label={"Ver actividad de " + fullName(u)}
+                                                                onClick={() => fn_mostrarActividad(u)}
+                                                                aria-label={
+                                                                    "Ver actividad de " +
+                                                                    fn_obtenerNombreCompleto(u)
+                                                                }
                                                             >
                                                                 Ver actividad
-                                                            </Button>
+                                                            </Boton>
                                                         </div>
                                                     </td>
                                                 </tr>
@@ -542,7 +571,7 @@ export function ViviReportsWorkspace() {
                                         </tbody>
                                     </table>
                                 ) : (
-                                    activity && (
+                                    v_actividad && (
                                         <table className={styles.table}>
                                             <thead>
                                                 <tr>
@@ -555,7 +584,7 @@ export function ViviReportsWorkspace() {
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {activity.items.map((e) => (
+                                                {v_actividad.items.map((e) => (
                                                     <tr key={e.tipo + e.id}>
                                                         <td>
                                                             <strong>
@@ -586,10 +615,10 @@ export function ViviReportsWorkspace() {
                                                         </td>
                                                         <td>
                                                             <span className={local.badge}>
-                                                                {viviStateLabel(e.estado)}
+                                                                {fn_obtenerEtiquetaEstadoVivi(e.estado)}
                                                             </span>
                                                         </td>
-                                                        <td>{formatDate(e.registradoEn)}</td>
+                                                        <td>{fn_formatearFecha(e.registradoEn)}</td>
                                                     </tr>
                                                 ))}
                                             </tbody>
@@ -600,53 +629,69 @@ export function ViviReportsWorkspace() {
                         )}
                         <footer className={local.pagination}>
                             <p className={styles.muted}>
-                                {result.items.length
-                                    ? `${result.offset + 1}–${result.offset + result.items.length}`
+                                {v_resultado.items.length
+                                    ? `${v_resultado.offset + 1}–${v_resultado.offset + v_resultado.items.length}`
                                     : "0"}{" "}
-                                de {result.resumen.total} · Páginas de hasta {result.limite}
+                                de {v_resultado.resumen.total} · Páginas de hasta {v_resultado.limite}
                             </p>
                             <div className={styles.actions}>
-                                <Button
+                                <Boton
                                     variant="outlined"
                                     state={
-                                        busy || result.offset === 0 || Boolean(error) ? "disabled" : "default"
+                                        v_estaOcupado || v_resultado.offset === 0 || Boolean(v_error)
+                                            ? "disabled"
+                                            : "default"
                                     }
                                     onClick={() =>
-                                        void load(kind, Math.max(0, result.offset - result.limite), applied!)
+                                        void fn_cargar(
+                                            v_tipo,
+                                            Math.max(0, v_resultado.offset - v_resultado.limite),
+                                            v_aplicado!,
+                                        )
                                     }
                                 >
                                     Anterior
-                                </Button>
-                                <Button
+                                </Boton>
+                                <Boton
                                     variant="outlined"
-                                    state={busy || !result.hayMas || Boolean(error) ? "disabled" : "default"}
-                                    onClick={() => void load(kind, result.offset + result.limite, applied!)}
+                                    state={
+                                        v_estaOcupado || !v_resultado.hayMas || Boolean(v_error)
+                                            ? "disabled"
+                                            : "default"
+                                    }
+                                    onClick={() =>
+                                        void fn_cargar(
+                                            v_tipo,
+                                            v_resultado.offset + v_resultado.limite,
+                                            v_aplicado!,
+                                        )
+                                    }
                                 >
                                     Siguiente
-                                </Button>
+                                </Boton>
                             </div>
                         </footer>
                     </div>
                 </section>
             )}
-            {detailId && (
-                <section ref={detailSection} className={styles.card} aria-label="Datos de inscripción">
+            {v_idDetalle && (
+                <section ref={v_seccionDetalle} className={styles.card} aria-label="Datos de inscripción">
                     <header className={local.heading}>
-                        <h2>Datos de inscripción · Usuario {detailId}</h2>
-                        <Button variant="outlined" onClick={closeDetail}>
+                        <h2>Datos de inscripción · Usuario {v_idDetalle}</h2>
+                        <Boton variant="outlined" onClick={fn_cerrarDetalle}>
                             Cerrar ficha
-                        </Button>
+                        </Boton>
                     </header>
-                    {detailBusy && <Skeleton variant="detail" label="Cargando ficha…" />}
-                    {detailError && (
+                    {v_estaDetalleOcupado && <Esqueleto variant="detail" label="Cargando ficha…" />}
+                    {v_errorDetalle && (
                         <div role="alert">
-                            <p>{detailError}</p>
-                            <Button variant="outlined" onClick={() => void showUser(detailId)}>
+                            <p>{v_errorDetalle}</p>
+                            <Boton variant="outlined" onClick={() => void fn_mostrarUsuario(v_idDetalle)}>
                                 Reintentar ficha
-                            </Button>
+                            </Boton>
                         </div>
                     )}
-                    {detail && (
+                    {v_detalle && (
                         <>
                             <p className={styles.muted}>
                                 Datos declarados por el usuario. La placa del perfil no acredita propiedad del
@@ -654,30 +699,30 @@ export function ViviReportsWorkspace() {
                             </p>
                             <dl className={local.details}>
                                 {[
-                                    ["Nombres", detail.nombres],
-                                    ["Apellidos", detail.apellidos],
-                                    ["Correo", detail.correo],
-                                    ["Teléfono", detail.telefono],
-                                    ["Cuenta", detail.activo ? "Activa" : "Inactiva"],
-                                    ["Inscripción", formatDate(detail.registradoEn)],
-                                    ["DPI", detail.dpi],
-                                    ["NIT", detail.nit],
-                                    ["Fecha de nacimiento", detail.fechaNacimiento],
-                                    ["Sexo (código)", detail.sexo],
-                                    ["Etnia (código)", detail.etnia],
-                                    ["País ISO", detail.pais],
-                                    ["Departamento (código)", detail.departamento],
-                                    ["Municipio (código)", detail.municipio],
-                                    ["Zona", detail.zona],
-                                    ["Dirección", detail.direccion],
+                                    ["Nombres", v_detalle.nombres],
+                                    ["Apellidos", v_detalle.apellidos],
+                                    ["Correo", v_detalle.correo],
+                                    ["Teléfono", v_detalle.telefono],
+                                    ["Cuenta", v_detalle.activo ? "Activa" : "Inactiva"],
+                                    ["Inscripción", fn_formatearFecha(v_detalle.registradoEn)],
+                                    ["DPI", v_detalle.dpi],
+                                    ["NIT", v_detalle.nit],
+                                    ["Fecha de nacimiento", v_detalle.fechaNacimiento],
+                                    ["Sexo (código)", v_detalle.sexo],
+                                    ["Etnia (código)", v_detalle.etnia],
+                                    ["País ISO", v_detalle.pais],
+                                    ["Departamento (código)", v_detalle.departamento],
+                                    ["Municipio (código)", v_detalle.municipio],
+                                    ["Zona", v_detalle.zona],
+                                    ["Dirección", v_detalle.direccion],
                                     [
                                         "Placa declarada",
-                                        [detail.tipoPlacaDeclarada, detail.placaDeclarada]
+                                        [v_detalle.tipoPlacaDeclarada, v_detalle.placaDeclarada]
                                             .filter(Boolean)
                                             .join(" ") || null,
                                     ],
-                                    ["Avisos vehiculares", detail.avisos],
-                                    ["Reportes de incidentes", detail.reportes],
+                                    ["Avisos vehiculares", v_detalle.avisos],
+                                    ["Reportes de incidentes", v_detalle.reportes],
                                 ].map(([label, value]) => (
                                     <div key={String(label)}>
                                         <dt>{label}</dt>
@@ -685,9 +730,9 @@ export function ViviReportsWorkspace() {
                                     </div>
                                 ))}
                             </dl>
-                            <Button onClick={() => showActivity(detail)}>
+                            <Boton onClick={() => fn_mostrarActividad(v_detalle)}>
                                 Consultar actividad de este usuario
-                            </Button>
+                            </Boton>
                         </>
                     )}
                 </section>

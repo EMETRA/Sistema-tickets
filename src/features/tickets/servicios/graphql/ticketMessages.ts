@@ -9,7 +9,7 @@
  * - Los mensajes incluyen: usuario, fecha, texto y archivos adjuntos
  * - Retorna mensajes del más antiguo al más reciente
  */
-export const GET_TICKET_MESSAGES_QUERY = `
+export const CONSULTA_OBTENER_MENSAJES_TICKET = `
   query GetTicketMessages($ticketId: ID!) {
     ticketMessages(ticketId: $ticketId) {
       archivos {

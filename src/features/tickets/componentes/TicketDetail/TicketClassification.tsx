@@ -1,15 +1,15 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
-import { platformKey, usePlatformQuery } from "@/compartido/plataforma/query";
+import { fn_obtenerClavePlataforma, useConsultaPlataforma } from "@/compartido/plataforma/query";
 import { useEffect, useState, useMemo } from "react";
-import { Button } from "@/components/atoms/Button";
-import { platformCommand, PlatformError } from "@/compartido/plataforma/client";
-import { AdministrativeChangeCancelled } from "@/compartido/api/administrative-confirmation";
-import { TagInput } from "@/components/molecules/TagInput/TagInput";
+import { Boton } from "@/components/atoms/Button";
+import { fn_obtenerComandoPlataforma, ErrorPlataforma } from "@/compartido/plataforma/client";
+import { CambioAdministrativoCancelado } from "@/compartido/api/administrative-confirmation";
+import { EntradaEtiqueta } from "@/components/molecules/TagInput/TagInput";
 import styles from "./TicketClassification.module.scss";
-import { Skeleton } from "@/components/atoms/Skeleton";
-type Tag = { id: string; nombre: string; color?: string | null };
-export function TicketClassification({
+import { Esqueleto } from "@/components/atoms/Skeleton";
+type Etiqueta = { id: string; nombre: string; color?: string | null };
+export function ClasificacionTicket({
     ticketId,
     catalog,
     editable,
@@ -22,7 +22,7 @@ export function TicketClassification({
     catalogReady = true,
 }: {
     ticketId: string;
-    catalog: Tag[];
+    catalog: Etiqueta[];
     editable: boolean;
     admin: boolean;
     onSaved: () => Promise<void>;
@@ -32,77 +32,83 @@ export function TicketClassification({
     onCatalogChanged?: () => Promise<unknown>;
     catalogReady?: boolean;
 }) {
-    const queryClient = useQueryClient();
-    const [draft, setDraft] = useState<string[] | null>(null),
-        [busy, setBusy] = useState(false),
-        [actionError, setError] = useState("");
-    const [createdTags, setCreatedTags] = useState<Tag[]>([]),
-        [catalogMessage, setCatalogMessage] = useState("");
-    const [actionReference, setReference] = useState<string>();
-    const [saved, setSaved] = useState(false);
-    type RawTags = {
+    const v_clienteConsulta = useQueryClient();
+    const [v_borrador, fn_asignarBorrador] = useState<string[] | null>(null),
+        [v_estaOcupado, fn_asignarEstaOcupado] = useState(false),
+        [v_errorAccion, fn_asignarErrorAccion] = useState("");
+    const [v_etiquetasCreadas, fn_asignarEtiquetasCreadas] = useState<Etiqueta[]>([]),
+        [v_mensajeCatalogo, fn_asignarMensajeCatalogo] = useState("");
+    const [v_referenciaAccion, fn_asignarReferenciaAccion] = useState<string>();
+    const [v_estaGuardado, fn_asignarEstaGuardado] = useState(false);
+    type EtiquetasCrudas = {
         version: number;
         etiquetas: { id: number; nombre: string; color: string | null }[];
         puedeEditar: boolean;
     };
-    const tagsPath = `/tickets/${ticketId}/tags`;
-    const tagsQuery = usePlatformQuery<RawTags>(tagsPath);
-    const applied = useMemo(
+    const v_rutaEtiquetas = `/tickets/${ticketId}/tags`;
+    const v_consultaEtiquetas = useConsultaPlataforma<EtiquetasCrudas>(v_rutaEtiquetas);
+    const v_aplicado = useMemo(
         () =>
-            tagsQuery.data
+            v_consultaEtiquetas.data
                 ? {
-                      ...tagsQuery.data,
-                      etiquetas: tagsQuery.data.etiquetas.map((tag) => ({ ...tag, id: String(tag.id) })),
+                      ...v_consultaEtiquetas.data,
+                      etiquetas: v_consultaEtiquetas.data.etiquetas.map((tag) => ({
+                          ...tag,
+                          id: String(tag.id),
+                      })),
                   }
                 : null,
-        [tagsQuery.data],
+        [v_consultaEtiquetas.data],
     );
     // Selección en edición; sin cambios, coincide con las etiquetas guardadas.
-    const selected = draft ?? applied?.etiquetas.map((tag) => tag.id) ?? [];
-    const loading = tagsQuery.isPending;
-    const loadFailure = tagsQuery.error;
-    const error =
-        actionError ||
-        (loadFailure
-            ? loadFailure instanceof Error
-                ? loadFailure.message
+    const v_seleccionado = v_borrador ?? v_aplicado?.etiquetas.map((tag) => tag.id) ?? [];
+    const v_estaCargando = v_consultaEtiquetas.isPending;
+    const v_falloCarga = v_consultaEtiquetas.error;
+    const v_error =
+        v_errorAccion ||
+        (v_falloCarga
+            ? v_falloCarga instanceof Error
+                ? v_falloCarga.message
                 : "No se pudieron consultar las etiquetas."
             : "");
-    const reference =
-        actionReference ?? (loadFailure instanceof PlatformError ? loadFailure.reference : undefined);
+    const v_referencia =
+        v_referenciaAccion ?? (v_falloCarga instanceof ErrorPlataforma ? v_falloCarga.reference : undefined);
     // Avisa al detalle del ticket cuántas etiquetas tiene y que no hay cambios pendientes.
     useEffect(() => {
-        onCountChange(applied ? applied.etiquetas.length : null);
-        if (applied) onDirtyChange(false);
-    }, [applied, onCountChange, onDirtyChange]);
-    const savedTags = applied?.etiquetas || [];
-    const same = (ids: string[]) =>
-        ids.length === savedTags.length && savedTags.every((tag) => ids.includes(tag.id));
-    const dirty = !same(selected);
-    const options = [
-        ...new Map([...savedTags, ...createdTags, ...catalog].map((tag) => [tag.id, tag])).values(),
+        onCountChange(v_aplicado ? v_aplicado.etiquetas.length : null);
+        if (v_aplicado) onDirtyChange(false);
+    }, [v_aplicado, onCountChange, onDirtyChange]);
+    const v_etiquetasGuardadas = v_aplicado?.etiquetas || [];
+    const fn_esMismo = (ids: string[]) =>
+        ids.length === v_etiquetasGuardadas.length &&
+        v_etiquetasGuardadas.every((tag) => ids.includes(tag.id));
+    const v_estaModificado = !fn_esMismo(v_seleccionado);
+    const v_opciones = [
+        ...new Map(
+            [...v_etiquetasGuardadas, ...v_etiquetasCreadas, ...catalog].map((tag) => [tag.id, tag]),
+        ).values(),
     ];
-    const fold = (value: string) =>
+    const fn_plegar = (value: string) =>
         value
             .normalize("NFD")
             .replace(/[\u0300-\u036f]/g, "")
             .toLocaleLowerCase("es")
             .trim()
             .replace(/\s+/g, " ");
-    function select(next: string[]) {
-        setDraft(next);
-        setSaved(false);
-        onDirtyChange(!same(next));
-        setError("");
+    function fn_seleccionar(next: string[]) {
+        fn_asignarBorrador(next);
+        fn_asignarEstaGuardado(false);
+        onDirtyChange(!fn_esMismo(next));
+        fn_asignarErrorAccion("");
     }
-    async function save() {
-        if (!applied) return;
-        setBusy(true);
+    async function fn_guardar() {
+        if (!v_aplicado) return;
+        fn_asignarEstaOcupado(true);
         onBusyChange(true);
-        setError("");
-        setReference(undefined);
+        fn_asignarErrorAccion("");
+        fn_asignarReferenciaAccion(undefined);
         try {
-            const result = await platformCommand<{
+            const v_resultado = await fn_obtenerComandoPlataforma<{
                 version: number;
                 etiquetas: {
                     id: number;
@@ -113,49 +119,55 @@ export function TicketClassification({
                 `/tickets/${Number(ticketId)}/tags`,
                 "POST",
                 {
-                    version: applied.version,
-                    tagIds: selected.map(Number).sort((a, b) => a - b),
+                    version: v_aplicado.version,
+                    tagIds: v_seleccionado.map(Number).sort((a, b) => a - b),
                 },
                 admin,
                 `Clasificar ticket #${ticketId}: ${
-                    options
-                        .filter((tag) => selected.includes(tag.id))
+                    v_opciones
+                        .filter((tag) => v_seleccionado.includes(tag.id))
                         .map((tag) => tag.nombre)
                         .join(", ") || "Sin etiquetas"
                 }`,
             );
             // La ficha guarda la clasificación aplicada; la edición vuelve a «sin cambios».
-            queryClient.setQueryData<RawTags>(platformKey(tagsPath), (previous) =>
-                previous ? { ...previous, version: result.version, etiquetas: result.etiquetas } : previous,
+            v_clienteConsulta.setQueryData<EtiquetasCrudas>(
+                fn_obtenerClavePlataforma(v_rutaEtiquetas),
+                (previous) =>
+                    previous
+                        ? { ...previous, version: v_resultado.version, etiquetas: v_resultado.etiquetas }
+                        : previous,
             );
-            setDraft(null);
+            fn_asignarBorrador(null);
             onDirtyChange(false);
-            onCountChange(result.etiquetas.length);
+            onCountChange(v_resultado.etiquetas.length);
             await onSaved();
-            setCatalogMessage("");
-            setSaved(true);
+            fn_asignarMensajeCatalogo("");
+            fn_asignarEstaGuardado(true);
         } catch (failure) {
-            if (!(failure instanceof AdministrativeChangeCancelled)) {
-                setError(
+            if (!(failure instanceof CambioAdministrativoCancelado)) {
+                fn_asignarErrorAccion(
                     failure instanceof Error
                         ? failure.message
                         : "No se pudieron guardar las etiquetas. Conservamos tu selección para reintentar.",
                 );
-                setReference(failure instanceof PlatformError ? failure.reference : undefined);
+                fn_asignarReferenciaAccion(
+                    failure instanceof ErrorPlataforma ? failure.reference : undefined,
+                );
             }
         } finally {
-            setBusy(false);
+            fn_asignarEstaOcupado(false);
             onBusyChange(false);
         }
     }
-    async function manageCatalog(initial = false, name = "") {
-        setBusy(true);
+    async function fn_gestionarCatalogo(initial = false, name = "") {
+        fn_asignarEstaOcupado(true);
         onBusyChange(true);
-        setError("");
-        setCatalogMessage("");
-        setReference(undefined);
+        fn_asignarErrorAccion("");
+        fn_asignarMensajeCatalogo("");
+        fn_asignarReferenciaAccion(undefined);
         try {
-            const result = await platformCommand<{
+            const v_resultado = await fn_obtenerComandoPlataforma<{
                 etiquetas: {
                     id: number;
                     nombre: string;
@@ -169,30 +181,39 @@ export function TicketClassification({
                 initial ? "Crear etiquetas iniciales de trabajo" : "Crear etiqueta " + name,
             );
             if (!initial) {
-                const tag = result.etiquetas.find((t) => fold(t.nombre.trim()) === fold(name.trim()));
-                if (!tag)
+                const v_etiqueta = v_resultado.etiquetas.find(
+                    (t) => fn_plegar(t.nombre.trim()) === fn_plegar(name.trim()),
+                );
+                if (!v_etiqueta)
                     throw new Error(
                         "La etiqueta se creó pero no pudo seleccionarse. Actualiza el catálogo antes de continuar.",
                     );
-                const created = { ...tag, id: String(tag.id) };
-                setCreatedTags((previous) => [...previous.filter((t) => t.id !== created.id), created]);
-                if (!selected.includes(created.id)) select([...selected, created.id]);
+                const v_creado = { ...v_etiqueta, id: String(v_etiqueta.id) };
+                fn_asignarEtiquetasCreadas((previous) => [
+                    ...previous.filter((t) => t.id !== v_creado.id),
+                    v_creado,
+                ]);
+                if (!v_seleccionado.includes(v_creado.id)) fn_seleccionar([...v_seleccionado, v_creado.id]);
             }
             await onCatalogChanged?.();
-            setCatalogMessage(
+            fn_asignarMensajeCatalogo(
                 initial
                     ? "Catálogo inicial disponible. Ya puedes escoger etiquetas."
                     : "Etiqueta creada y seleccionada. Guarda las etiquetas para aplicarla al ticket.",
             );
             return true;
         } catch (failure) {
-            if (!(failure instanceof AdministrativeChangeCancelled)) {
-                setError(failure instanceof Error ? failure.message : "No se pudo actualizar el catálogo");
-                setReference(failure instanceof PlatformError ? failure.reference : undefined);
+            if (!(failure instanceof CambioAdministrativoCancelado)) {
+                fn_asignarErrorAccion(
+                    failure instanceof Error ? failure.message : "No se pudo actualizar el catálogo",
+                );
+                fn_asignarReferenciaAccion(
+                    failure instanceof ErrorPlataforma ? failure.reference : undefined,
+                );
             }
             return false;
         } finally {
-            setBusy(false);
+            fn_asignarEstaOcupado(false);
             onBusyChange(false);
         }
     }
@@ -204,107 +225,109 @@ export function TicketClassification({
                         El catálogo está vacío. Puedes cargar Mantenimiento, Reporte, Formulario, Instalación,
                         Limpieza y Diagnóstico.
                     </p>
-                    <Button
+                    <Boton
                         type="button"
                         variant="outlined"
-                        state={busy ? "loading" : "default"}
-                        onClick={() => void manageCatalog(true)}
+                        state={v_estaOcupado ? "loading" : "default"}
+                        onClick={() => void fn_gestionarCatalogo(true)}
                     >
                         Crear etiquetas iniciales
-                    </Button>
+                    </Boton>
                 </section>
             )}
-            {catalogMessage && <p role="status">{catalogMessage}</p>}
-            {error && applied && !(editable && applied.puedeEditar) && (
+            {v_mensajeCatalogo && <p role="status">{v_mensajeCatalogo}</p>}
+            {v_error && v_aplicado && !(editable && v_aplicado.puedeEditar) && (
                 <p role="alert">
-                    {error}
-                    {reference ? " Referencia: " + reference : ""}
+                    {v_error}
+                    {v_referencia ? " Referencia: " + v_referencia : ""}
                 </p>
             )}
-            {!(applied && editable && applied.puedeEditar) && (
+            {!(v_aplicado && editable && v_aplicado.puedeEditar) && (
                 <div className={styles.applied} aria-label="Etiquetas guardadas">
-                    {savedTags.length ? (
-                        savedTags.map((tag) => <span key={tag.id}>{tag.nombre}</span>)
+                    {v_etiquetasGuardadas.length ? (
+                        v_etiquetasGuardadas.map((tag) => <span key={tag.id}>{tag.nombre}</span>)
                     ) : (
                         <p>Sin etiquetas guardadas.</p>
                     )}
                 </div>
             )}
-            {loading && <Skeleton variant="lines" rows={2} label="Consultando clasificación…" />}
-            {!loading && error && !applied && (
+            {v_estaCargando && <Esqueleto variant="lines" rows={2} label="Consultando clasificación…" />}
+            {!v_estaCargando && v_error && !v_aplicado && (
                 <div role="alert">
-                    <p>{error}</p>
-                    {reference && <p>Referencia: {reference}</p>}
-                    <Button
+                    <p>{v_error}</p>
+                    {v_referencia && <p>Referencia: {v_referencia}</p>}
+                    <Boton
                         variant="outlined"
                         onClick={() => {
-                            setDraft(null);
-                            setError("");
-                            setReference(undefined);
-                            void tagsQuery.refetch();
+                            fn_asignarBorrador(null);
+                            fn_asignarErrorAccion("");
+                            fn_asignarReferenciaAccion(undefined);
+                            void v_consultaEtiquetas.refetch();
                         }}
                     >
                         Reintentar etiquetas
-                    </Button>
+                    </Boton>
                 </div>
             )}
-            {!loading && applied && editable && applied.puedeEditar ? (
+            {!v_estaCargando && v_aplicado && editable && v_aplicado.puedeEditar ? (
                 <form
                     onSubmit={(event) => {
                         event.preventDefault();
-                        void save();
+                        void fn_guardar();
                     }}
                 >
                     <p>
                         Clasifica el trabajo realizado. Guarda al menos una etiqueta antes de resolver el
                         ticket.
                     </p>
-                    <TagInput
-                        options={options}
-                        value={selected}
-                        onChange={select}
-                        disabled={busy || !catalogReady}
-                        onCreate={admin && catalogReady ? (name) => manageCatalog(false, name) : undefined}
+                    <EntradaEtiqueta
+                        options={v_opciones}
+                        value={v_seleccionado}
+                        onChange={fn_seleccionar}
+                        disabled={v_estaOcupado || !catalogReady}
+                        onCreate={
+                            admin && catalogReady ? (name) => fn_gestionarCatalogo(false, name) : undefined
+                        }
                     />
                     <p className={styles.count}>
-                        {selected.length} de 10 seleccionadas
-                        {dirty ? " · Cambios sin guardar" : ""}
+                        {v_seleccionado.length} de 10 seleccionadas
+                        {v_estaModificado ? " · Cambios sin guardar" : ""}
                     </p>
-                    {saved && <p role="status">Etiquetas guardadas.</p>}
-                    {error && (
+                    {v_estaGuardado && <p role="status">Etiquetas guardadas.</p>}
+                    {v_error && (
                         <div role="alert">
-                            <p>{error}</p>
-                            {reference && <p>Referencia: {reference}</p>}
-                            <Button
+                            <p>{v_error}</p>
+                            {v_referencia && <p>Referencia: {v_referencia}</p>}
+                            <Boton
                                 type="button"
                                 variant="outlined"
-                                state={busy ? "disabled" : "default"}
+                                state={v_estaOcupado ? "disabled" : "default"}
                                 onClick={() => {
-                                    setDraft(null);
-                                    setError("");
-                                    setReference(undefined);
-                                    void tagsQuery.refetch();
+                                    fn_asignarBorrador(null);
+                                    fn_asignarErrorAccion("");
+                                    fn_asignarReferenciaAccion(undefined);
+                                    void v_consultaEtiquetas.refetch();
                                 }}
                             >
                                 Actualizar etiquetas guardadas
-                            </Button>
+                            </Boton>
                             <p>
                                 Actualizar recupera la clasificación del servidor y descarta la selección
                                 pendiente.
                             </p>
                         </div>
                     )}
-                    <Button
+                    <Boton
                         type="submit"
                         fullWidth
-                        state={busy ? "loading" : !dirty ? "disabled" : "default"}
+                        state={v_estaOcupado ? "loading" : !v_estaModificado ? "disabled" : "default"}
                     >
                         Guardar etiquetas
-                    </Button>
+                    </Boton>
                 </form>
             ) : (
-                !loading &&
-                applied && (
+                !v_estaCargando &&
+                v_aplicado && (
                     <p>
                         Las etiquetas se gestionan por el responsable después de la asignación, mientras el
                         ticket está abierto.

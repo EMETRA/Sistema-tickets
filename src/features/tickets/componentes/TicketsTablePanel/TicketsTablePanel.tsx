@@ -1,19 +1,19 @@
 "use client";
 import React, { useId, useMemo, useState } from "react";
 import classNames from "classnames";
-import { Button } from "@/components/atoms/Button";
-import { ModalContent } from "@/components/molecules/ModalContent";
-import { InlineAlert } from "@/components/molecules/InlineAlert";
-import { TicketStateChip } from "@/features/tickets/componentes/TicketStateChip";
-import { AssignedChip } from "@/features/tickets/componentes/AssignedChip";
-import ModalUserSelect from "@/features/tickets/componentes/ModalUserSelect";
-import { TicketDetail } from "@/features/tickets/componentes/TicketDetail";
-import { useAuthStore } from "@/compartido/estado/useAuthStore";
-import type { TicketsTablePanelProps } from "./types";
+import { Boton } from "@/components/atoms/Button";
+import { ContenidoModal } from "@/components/molecules/ModalContent";
+import { AlertaEnLinea } from "@/components/molecules/InlineAlert";
+import { ChipEstadoTicket } from "@/features/tickets/componentes/TicketStateChip";
+import { ChipAsignado } from "@/features/tickets/componentes/AssignedChip";
+import ModalSeleccionUsuario from "@/features/tickets/componentes/ModalUserSelect";
+import { DetalleTicket } from "@/features/tickets/componentes/TicketDetail";
+import { useAlmacenAutenticacion } from "@/compartido/estado/useAuthStore";
+import type { PropsPanelTablaTickets } from "./types";
 import styles from "./TicketsTablePanel.module.scss";
-import { Skeleton } from "@/components/atoms/Skeleton";
+import { Esqueleto } from "@/components/atoms/Skeleton";
 
-export const TicketsTablePanel: React.FC<TicketsTablePanelProps> = ({
+export const PanelTablaTickets: React.FC<PropsPanelTablaTickets> = ({
     tickets,
     onDelete,
     onAssign,
@@ -24,34 +24,35 @@ export const TicketsTablePanel: React.FC<TicketsTablePanelProps> = ({
     className,
     onTicketUpdated,
 }) => {
-    const searchId = useId(),
-        filtersId = useId();
-    const firstLoad = loading && !tickets.length;
-    const [selectedFilter, setSelectedFilter] = useState("all");
-    const [selectedStatus, setSelectedStatus] = useState("all");
-    const [query, setQuery] = useState("");
-    const [filtersOpen, setFiltersOpen] = useState(false);
-    const [page, setPage] = useState(0);
-    const [ticketToDelete, setTicketToDelete] = useState<string | null>(null);
-    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-    const [hiddenTicketIds, setHiddenTicketIds] = useState<Array<string | number>>([]);
-    const [pendingCancellation, setPendingCancellation] = useState<{
+    const v_idBusqueda = useId(),
+        v_idFiltros = useId();
+    const v_esPrimeraCarga = loading && !tickets.length;
+    const [v_filtroSeleccionado, fn_asignarFiltroSeleccionado] = useState("all");
+    const [v_estadoSeleccionado, fn_asignarEstadoSeleccionado] = useState("all");
+    const [v_consulta, fn_asignarConsulta] = useState("");
+    const [v_estaFiltrosAbiertos, fn_asignarEstaFiltrosAbiertos] = useState(false);
+    const [v_pagina, fn_asignarPagina] = useState(0);
+    const [v_ticketPorEliminar, fn_asignarTicketPorEliminar] = useState<string | null>(null);
+    const [v_estaModalEliminacionAbierto, fn_asignarEstaModalEliminacionAbierto] = useState(false);
+    const [v_idsTicketOcultos, fn_asignarIdsTicketOcultos] = useState<Array<string | number>>([]);
+    const [v_cancelacionPendiente, fn_asignarCancelacionPendiente] = useState<{
         id: string;
         title: string;
     } | null>(null);
-    const [openAssignedChipModal, setOpenAssignedChipModal] = useState(false);
-    const [ticketToAssign, setTicketToAssign] = useState<string | null>(null);
-    const [isAssigning, setIsAssigning] = useState(false);
-    const [selectedTickedId, setSelectedTicketId] = useState<string | null>(null);
-    const role = useAuthStore((state) => state.getRole());
-    const filteredTickets = useMemo(
+    const [v_estaAbiertoModalChipAsignado, fn_asignarEstaAbiertoModalChipAsignado] = useState(false);
+    const [v_ticketPorAsignar, fn_asignarTicketPorAsignar] = useState<string | null>(null);
+    const [v_estaAsignando, fn_asignarEstaAsignando] = useState(false);
+    const [v_idTicketSeleccionado, fn_asignarIdTicketSeleccionado] = useState<string | null>(null);
+    const v_rol = useAlmacenAutenticacion((state) => state.getRole());
+    const v_ticketsFiltrados = useMemo(
         () =>
             tickets.filter((ticket) => {
-                if (hiddenTicketIds.includes(ticket.id)) return false;
-                if (selectedFilter === "asignado" && !ticket.assignedTo) return false;
-                if (selectedFilter === "sin_asignar" && ticket.assignedTo) return false;
-                if (selectedStatus !== "all" && ticket.status.state !== selectedStatus) return false;
-                const text = [
+                if (v_idsTicketOcultos.includes(ticket.id)) return false;
+                if (v_filtroSeleccionado === "asignado" && !ticket.assignedTo) return false;
+                if (v_filtroSeleccionado === "sin_asignar" && ticket.assignedTo) return false;
+                if (v_estadoSeleccionado !== "all" && ticket.status.state !== v_estadoSeleccionado)
+                    return false;
+                const v_texto = [
                     ticket.code || ticket.id,
                     ticket.title,
                     ticket.user.name,
@@ -59,106 +60,109 @@ export const TicketsTablePanel: React.FC<TicketsTablePanelProps> = ({
                 ]
                     .join(" ")
                     .toLocaleLowerCase("es");
-                return text.includes(query.trim().toLocaleLowerCase("es"));
+                return v_texto.includes(v_consulta.trim().toLocaleLowerCase("es"));
             }),
-        [tickets, hiddenTicketIds, selectedFilter, selectedStatus, query],
+        [tickets, v_idsTicketOcultos, v_filtroSeleccionado, v_estadoSeleccionado, v_consulta],
     );
-    const pageCount = Math.max(1, Math.ceil(filteredTickets.length / 10));
-    const currentPage = Math.min(page, pageCount - 1);
-    const rows = filteredTickets.slice(currentPage * 10, (currentPage + 1) * 10);
-    const statuses = [
+    const v_conteoPagina = Math.max(1, Math.ceil(v_ticketsFiltrados.length / 10));
+    const v_paginaActual = Math.min(v_pagina, v_conteoPagina - 1);
+    const v_filas = v_ticketsFiltrados.slice(v_paginaActual * 10, (v_paginaActual + 1) * 10);
+    const v_estados = [
         ...new Map(tickets.map((ticket) => [ticket.status.state, ticket.status.label])).entries(),
     ];
-    const openTicket = (id: string) => (onOpenTicket ? onOpenTicket(id) : setSelectedTicketId(id));
+    const fn_abrirTicket = (id: string) =>
+        onOpenTicket ? onOpenTicket(id) : fn_asignarIdTicketSeleccionado(id);
     // Manejar apertura del modal de eliminación
-    const handleDeleteClick = (ticketId: string) => {
-        if (pendingCancellation) {
+    const fn_manejarEliminacionClic = (ticketId: string) => {
+        if (v_cancelacionPendiente) {
             return;
         }
 
-        setTicketToDelete(ticketId);
-        setIsDeleteModalOpen(true);
+        fn_asignarTicketPorEliminar(ticketId);
+        fn_asignarEstaModalEliminacionAbierto(true);
     };
 
     // Confirmar cancelación y mostrar ventana para revertir
-    const handleConfirmDelete = () => {
-        if (ticketToDelete !== null) {
-            const selectedTicket = tickets.find((ticket) => ticket.id === ticketToDelete);
-            setHiddenTicketIds((prev) => (prev.includes(ticketToDelete) ? prev : [...prev, ticketToDelete]));
-            setPendingCancellation({
-                id: ticketToDelete,
-                title: selectedTicket?.title || "Ticket",
+    const fn_manejarConfirmacionEliminacion = () => {
+        if (v_ticketPorEliminar !== null) {
+            const v_ticketSeleccionado = tickets.find((ticket) => ticket.id === v_ticketPorEliminar);
+            fn_asignarIdsTicketOcultos((prev) =>
+                prev.includes(v_ticketPorEliminar) ? prev : [...prev, v_ticketPorEliminar],
+            );
+            fn_asignarCancelacionPendiente({
+                id: v_ticketPorEliminar,
+                title: v_ticketSeleccionado?.title || "Ticket",
             });
-            setIsDeleteModalOpen(false);
-            setTicketToDelete(null);
+            fn_asignarEstaModalEliminacionAbierto(false);
+            fn_asignarTicketPorEliminar(null);
         }
     };
 
     // Cancelar eliminación
-    const handleCancelDelete = () => {
-        setIsDeleteModalOpen(false);
-        setTicketToDelete(null);
+    const fn_manejarCancelacionEliminacion = () => {
+        fn_asignarEstaModalEliminacionAbierto(false);
+        fn_asignarTicketPorEliminar(null);
     };
 
-    const handleUndoCancellation = () => {
-        if (!pendingCancellation) {
+    const fn_manejarDeshacerCancelacion = () => {
+        if (!v_cancelacionPendiente) {
             return;
         }
 
-        setHiddenTicketIds((prev) => prev.filter((id) => id !== pendingCancellation.id));
-        setPendingCancellation(null);
+        fn_asignarIdsTicketOcultos((prev) => prev.filter((id) => id !== v_cancelacionPendiente.id));
+        fn_asignarCancelacionPendiente(null);
     };
 
-    const handleFinalizeCancellation = async () => {
-        if (!pendingCancellation) {
+    const fn_manejarFinalizacionCancelacion = async () => {
+        if (!v_cancelacionPendiente) {
             return;
         }
 
-        const ticketId = pendingCancellation.id;
-        setPendingCancellation(null);
+        const v_idTicket = v_cancelacionPendiente.id;
+        fn_asignarCancelacionPendiente(null);
 
         if (!onDelete) {
             return;
         }
 
         try {
-            await onDelete(ticketId);
+            await onDelete(v_idTicket);
         } catch (error) {
             console.error("Error cancelando ticket:", error);
             // En caso de error, devolver el ticket a la lista.
-            setHiddenTicketIds((prev) => prev.filter((id) => id !== ticketId));
+            fn_asignarIdsTicketOcultos((prev) => prev.filter((id) => id !== v_idTicket));
             return;
         }
 
-        setHiddenTicketIds((prev) => prev.filter((id) => id !== ticketId));
+        fn_asignarIdsTicketOcultos((prev) => prev.filter((id) => id !== v_idTicket));
     };
 
-    const handleAssignClick = (ticketId: string) => {
-        setTicketToAssign(ticketId);
-        setOpenAssignedChipModal(true);
+    const fn_manejarAsignacionClic = (ticketId: string) => {
+        fn_asignarTicketPorAsignar(ticketId);
+        fn_asignarEstaAbiertoModalChipAsignado(true);
     };
 
-    const handleAssignConfirm = async (selectedUserId: string) => {
-        if (ticketToAssign === null) {
-            setOpenAssignedChipModal(false);
+    const fn_manejarAsignacionConfirmacion = async (selectedUserId: string) => {
+        if (v_ticketPorAsignar === null) {
+            fn_asignarEstaAbiertoModalChipAsignado(false);
             return;
         }
 
         if (!onAssign) {
-            setOpenAssignedChipModal(false);
-            setTicketToAssign(null);
+            fn_asignarEstaAbiertoModalChipAsignado(false);
+            fn_asignarTicketPorAsignar(null);
             return;
         }
 
         try {
-            setIsAssigning(true);
-            await onAssign(ticketToAssign, selectedUserId);
+            fn_asignarEstaAsignando(true);
+            await onAssign(v_ticketPorAsignar, selectedUserId);
         } catch (error) {
             console.error("Error asignando ticket:", error);
         } finally {
-            setIsAssigning(false);
-            setOpenAssignedChipModal(false);
-            setTicketToAssign(null);
+            fn_asignarEstaAsignando(false);
+            fn_asignarEstaAbiertoModalChipAsignado(false);
+            fn_asignarTicketPorAsignar(null);
         }
     };
 
@@ -166,62 +170,58 @@ export const TicketsTablePanel: React.FC<TicketsTablePanelProps> = ({
         <section className={classNames(styles.panel, className)} aria-label="Listado de tickets">
             <div className={styles.toolbar}>
                 <div className={styles.search}>
-                    <label htmlFor={searchId}>Buscar tickets</label>
+                    <label htmlFor={v_idBusqueda}>Buscar tickets</label>
                     <input
-                        id={searchId}
+                        id={v_idBusqueda}
                         type="search"
                         placeholder="Buscar por código, asunto o persona"
-                        value={query}
+                        value={v_consulta}
                         onChange={(event) => {
-                            setQuery(event.target.value);
-                            setPage(0);
+                            fn_asignarConsulta(event.target.value);
+                            fn_asignarPagina(0);
                         }}
                     />
                 </div>
                 <div className={styles.controls}>
-                    <Button
+                    <Boton
                         variant="outlined"
-                        aria-expanded={filtersOpen}
-                        aria-controls={filtersId}
-                        onClick={() => setFiltersOpen(!filtersOpen)}
+                        aria-expanded={v_estaFiltrosAbiertos}
+                        aria-controls={v_idFiltros}
+                        onClick={() => fn_asignarEstaFiltrosAbiertos(!v_estaFiltrosAbiertos)}
                     >
                         Filtros
-                        {selectedFilter !== "all" || selectedStatus !== "all" ? " · Activos" : ""}
-                    </Button>
+                        {v_filtroSeleccionado !== "all" || v_estadoSeleccionado !== "all" ? " · Activos" : ""}
+                    </Boton>
                     {onRefresh && (
-                        <Button
+                        <Boton
                             variant="outlined"
                             onClick={onRefresh}
                             state={loading ? "disabled" : "default"}
                         >
                             {loading ? "Actualizando…" : "Actualizar"}
-                        </Button>
+                        </Boton>
                     )}
-                    {onExport && ["ADMINISTRADOR", "TECNICO", "DESARROLLADOR"].includes(role || "") && (
-                        <Button
-                            variant="outlined"
-                            onClick={onExport}
-                            state={loading ? "disabled" : "default"}
-                        >
+                    {onExport && ["ADMINISTRADOR", "TECNICO", "DESARROLLADOR"].includes(v_rol || "") && (
+                        <Boton variant="outlined" onClick={onExport} state={loading ? "disabled" : "default"}>
                             Exportar
-                        </Button>
+                        </Boton>
                     )}
                 </div>
             </div>
-            {filtersOpen && (
-                <div id={filtersId} className={styles.filters}>
+            {v_estaFiltrosAbiertos && (
+                <div id={v_idFiltros} className={styles.filters}>
                     <label>
                         Estado
                         <select
                             aria-label="Estado"
-                            value={selectedStatus}
+                            value={v_estadoSeleccionado}
                             onChange={(event) => {
-                                setSelectedStatus(event.target.value);
-                                setPage(0);
+                                fn_asignarEstadoSeleccionado(event.target.value);
+                                fn_asignarPagina(0);
                             }}
                         >
                             <option value="all">Todos los estados</option>
-                            {statuses.map(([value, label]) => (
+                            {v_estados.map(([value, label]) => (
                                 <option key={value} value={value}>
                                     {label}
                                 </option>
@@ -232,10 +232,10 @@ export const TicketsTablePanel: React.FC<TicketsTablePanelProps> = ({
                         Asignación
                         <select
                             aria-label="Asignación"
-                            value={selectedFilter}
+                            value={v_filtroSeleccionado}
                             onChange={(event) => {
-                                setSelectedFilter(event.target.value);
-                                setPage(0);
+                                fn_asignarFiltroSeleccionado(event.target.value);
+                                fn_asignarPagina(0);
                             }}
                         >
                             <option value="all">Todas las asignaciones</option>
@@ -246,10 +246,10 @@ export const TicketsTablePanel: React.FC<TicketsTablePanelProps> = ({
                     <button
                         className={styles.link}
                         onClick={() => {
-                            setSelectedStatus("all");
-                            setSelectedFilter("all");
-                            setQuery("");
-                            setPage(0);
+                            fn_asignarEstadoSeleccionado("all");
+                            fn_asignarFiltroSeleccionado("all");
+                            fn_asignarConsulta("");
+                            fn_asignarPagina(0);
                         }}
                     >
                         Limpiar filtros
@@ -257,8 +257,8 @@ export const TicketsTablePanel: React.FC<TicketsTablePanelProps> = ({
                 </div>
             )}
             {/* Primera carga: skeleton en lugar de la tabla; al actualizar se conservan las filas. */}
-            {firstLoad ? (
-                <Skeleton variant="table" rows={6} label="Cargando tickets…" />
+            {v_esPrimeraCarga ? (
+                <Esqueleto variant="table" rows={6} label="Cargando tickets…" />
             ) : (
                 <div className={styles.tableRegion}>
                     <table className={styles.table}>
@@ -276,12 +276,12 @@ export const TicketsTablePanel: React.FC<TicketsTablePanelProps> = ({
                             </tr>
                         </thead>
                         <tbody>
-                            {rows.map((ticket) => (
+                            {v_filas.map((ticket) => (
                                 <tr key={ticket.id}>
                                     <td>
                                         <button
                                             className={styles.code}
-                                            onClick={() => openTicket(ticket.id)}
+                                            onClick={() => fn_abrirTicket(ticket.id)}
                                             aria-label={"Abrir ticket " + (ticket.code || ticket.id)}
                                         >
                                             {ticket.code || "#" + ticket.id}
@@ -290,7 +290,7 @@ export const TicketsTablePanel: React.FC<TicketsTablePanelProps> = ({
                                     <td>
                                         <button
                                             className={styles.subject}
-                                            onClick={() => openTicket(ticket.id)}
+                                            onClick={() => fn_abrirTicket(ticket.id)}
                                             aria-label={"Ver detalle de " + ticket.title}
                                         >
                                             {ticket.title}
@@ -301,20 +301,20 @@ export const TicketsTablePanel: React.FC<TicketsTablePanelProps> = ({
                                         {ticket.user.department && <small>{ticket.user.department}</small>}
                                     </td>
                                     <td>
-                                        <TicketStateChip
+                                        <ChipEstadoTicket
                                             label={ticket.status.label}
                                             state={ticket.status.state}
                                         />
                                     </td>
                                     <td>
-                                        {role === "ADMINISTRADOR" && onAssign ? (
-                                            <AssignedChip
+                                        {v_rol === "ADMINISTRADOR" && onAssign ? (
+                                            <ChipAsignado
                                                 assigned={!!ticket.assignedTo}
                                                 userName={ticket.assignedTo?.name}
                                                 avatarSrc={ticket.assignedTo?.avatarSrc}
                                                 avatarInitials={ticket.assignedTo?.initials}
                                                 onClick={() => {
-                                                    if (!isAssigning) handleAssignClick(ticket.id);
+                                                    if (!v_estaAsignando) fn_manejarAsignacionClic(ticket.id);
                                                 }}
                                             />
                                         ) : (
@@ -324,16 +324,16 @@ export const TicketsTablePanel: React.FC<TicketsTablePanelProps> = ({
                                     <td className={styles.date}>{ticket.date}</td>
                                     <td>
                                         {onDelete &&
-                                            (role === "ADMINISTRADOR" ||
-                                                (role === "USUARIO" && !ticket.assignedTo)) &&
+                                            (v_rol === "ADMINISTRADOR" ||
+                                                (v_rol === "USUARIO" && !ticket.assignedTo)) &&
                                             !["cancelado", "completado", "resuelto"].includes(
                                                 ticket.status.state,
                                             ) && (
                                                 <button
                                                     className={styles.cancel}
                                                     aria-label={"Cancelar ticket " + ticket.title}
-                                                    disabled={!!pendingCancellation || isAssigning}
-                                                    onClick={() => handleDeleteClick(ticket.id)}
+                                                    disabled={!!v_cancelacionPendiente || v_estaAsignando}
+                                                    onClick={() => fn_manejarEliminacionClic(ticket.id)}
                                                 >
                                                     Cancelar
                                                 </button>
@@ -345,7 +345,7 @@ export const TicketsTablePanel: React.FC<TicketsTablePanelProps> = ({
                     </table>
                 </div>
             )}
-            {!loading && !rows.length && (
+            {!loading && !v_filas.length && (
                 <div className={styles.empty}>
                     <strong>{tickets.length ? "No hay coincidencias" : "Todavía no hay tickets"}</strong>
                     <p>
@@ -355,60 +355,64 @@ export const TicketsTablePanel: React.FC<TicketsTablePanelProps> = ({
                     </p>
                 </div>
             )}
-            {!firstLoad && (
+            {!v_esPrimeraCarga && (
                 <footer className={styles.footer}>
                     <span>
-                        {filteredTickets.length} {filteredTickets.length === 1 ? "registro" : "registros"}
+                        {v_ticketsFiltrados.length}{" "}
+                        {v_ticketsFiltrados.length === 1 ? "registro" : "registros"}
                     </span>
                     <nav aria-label="Paginación de tickets">
-                        <button disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>
+                        <button
+                            disabled={v_paginaActual === 0}
+                            onClick={() => fn_asignarPagina(v_paginaActual - 1)}
+                        >
                             Anterior
                         </button>
                         <span aria-current="page">
-                            {currentPage + 1} de {pageCount}
+                            {v_paginaActual + 1} de {v_conteoPagina}
                         </span>
                         <button
-                            disabled={currentPage >= pageCount - 1}
-                            onClick={() => setPage(currentPage + 1)}
+                            disabled={v_paginaActual >= v_conteoPagina - 1}
+                            onClick={() => fn_asignarPagina(v_paginaActual + 1)}
                         >
                             Siguiente
                         </button>
                     </nav>
                 </footer>
             )}
-            <ModalContent
-                isOpen={isDeleteModalOpen}
-                onClose={handleCancelDelete}
-                onConfirm={handleConfirmDelete}
+            <ContenidoModal
+                isOpen={v_estaModalEliminacionAbierto}
+                onClose={fn_manejarCancelacionEliminacion}
+                onConfirm={fn_manejarConfirmacionEliminacion}
                 title="Cancelar ticket"
                 description="El ticket se conservará en el historial de cancelados."
                 confirmLabel="Confirmar"
                 cancelLabel="Volver"
             />
-            <InlineAlert
-                isOpen={!!pendingCancellation}
-                onClose={handleFinalizeCancellation}
-                onAction={handleUndoCancellation}
+            <AlertaEnLinea
+                isOpen={!!v_cancelacionPendiente}
+                onClose={fn_manejarFinalizacionCancelacion}
+                onAction={fn_manejarDeshacerCancelacion}
                 title="Revertir cancelación"
                 description="Puedes revertirla antes de que termine la espera."
                 actionLabel="Revertir"
                 duration={6}
             />
-            <ModalUserSelect
-                isOpen={openAssignedChipModal}
+            <ModalSeleccionUsuario
+                isOpen={v_estaAbiertoModalChipAsignado}
                 onClose={() => {
-                    setOpenAssignedChipModal(false);
-                    setTicketToAssign(null);
+                    fn_asignarEstaAbiertoModalChipAsignado(false);
+                    fn_asignarTicketPorAsignar(null);
                 }}
-                onConfirm={handleAssignConfirm}
+                onConfirm={fn_manejarAsignacionConfirmacion}
             />
-            <TicketDetail
-                isOpen={!!selectedTickedId}
-                onClose={() => setSelectedTicketId(null)}
-                ticketId={selectedTickedId || ""}
+            <DetalleTicket
+                isOpen={!!v_idTicketSeleccionado}
+                onClose={() => fn_asignarIdTicketSeleccionado(null)}
+                ticketId={v_idTicketSeleccionado || ""}
                 onTicketUpdated={onTicketUpdated}
             />
         </section>
     );
 };
-export default TicketsTablePanel;
+export default PanelTablaTickets;

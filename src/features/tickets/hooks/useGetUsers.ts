@@ -1,32 +1,32 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
-import { apiFetch } from "@/compartido/api/graphql/client";
-import type { User } from "@/features/tickets/servicios/graphql/usuarios.types";
+import { fn_consultarApi } from "@/compartido/api/graphql/client";
+import type { Usuario } from "@/features/tickets/servicios/graphql/usuarios.types";
 
-export function useGetUsers() {
-    const [data, setData] = useState<User[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<Error | null>(null);
+export function useObtenerUsuarios() {
+    const [v_datos, fn_asignarDatos] = useState<Usuario[]>([]);
+    const [v_estaCargando, fn_asignarEstaCargando] = useState(false);
+    const [v_error, fn_asignarError] = useState<Error | null>(null);
 
-    const refetch = useCallback(async () => {
-        setLoading(true);
-        setError(null);
+    const fn_recargar = useCallback(async () => {
+        fn_asignarEstaCargando(true);
+        fn_asignarError(null);
 
         try {
-            const response = await apiFetch<{ users: User[] }>('/api/users');
-            setData(response.users || []);
+            const v_respuesta = await fn_consultarApi<{ users: Usuario[] }>('/api/users');
+            fn_asignarDatos(v_respuesta.users || []);
         } catch (err) {
-            const error = err instanceof Error ? err : new Error(String(err));
-            setError(error);
+            const v_error = err instanceof Error ? err : new Error(String(err));
+            fn_asignarError(v_error);
         } finally {
-            setLoading(false);
+            fn_asignarEstaCargando(false);
         }
     }, []);
 
     useEffect(() => {
-        refetch();
-    }, [refetch]);
+        fn_recargar();
+    }, [fn_recargar]);
 
-    return { data, loading, error, refetch };
+    return { data: v_datos, loading: v_estaCargando, error: v_error, refetch: fn_recargar };
 }

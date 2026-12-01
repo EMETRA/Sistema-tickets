@@ -1,32 +1,32 @@
 "use client";
 import Link from "next/link";
-import { usePlatform } from "@/compartido/plataforma/context";
+import { usePlataforma } from "@/compartido/plataforma/context";
 import {
-    setAccessibility,
-    setTheme,
-    useAccessibility,
-    useThemePreference,
-    type TextSize,
-    type ThemePreference,
+    fn_asignarAccesibilidad,
+    fn_asignarTema,
+    useAccesibilidad,
+    usePreferenciaTema,
+    type TamanoTexto,
+    type PreferenciaTema,
 } from "@/compartido/plataforma/theme";
-import { useAuthStore } from "@/compartido/estado/useAuthStore";
-import { startTour } from "@/features/recorrido/servicios/tour";
-import { WorkspaceIcon } from "@/components/atoms/WorkspaceIcon/WorkspaceIcon";
+import { useAlmacenAutenticacion } from "@/compartido/estado/useAuthStore";
+import { fn_iniciarRecorrido } from "@/features/recorrido/servicios/tour";
+import { IconoEspacio } from "@/components/atoms/WorkspaceIcon/WorkspaceIcon";
 import styles from "./SettingsView.module.scss";
 
-const THEMES: { id: ThemePreference; label: string; hint: string }[] = [
+const TEMAS: { id: PreferenciaTema; label: string; hint: string }[] = [
     { id: "light", label: "Claro", hint: "Fondo claro, ideal para oficinas iluminadas." },
     { id: "dark", label: "Oscuro", hint: "Reduce el brillo en ambientes con poca luz." },
     { id: "system", label: "Según el sistema", hint: "Sigue la apariencia de tu equipo y cambia sola." },
 ];
 
-const TEXT_SIZES: { id: TextSize; label: string; hint: string; scale: number }[] = [
+const TAMANOS_TEXTO: { id: TamanoTexto; label: string; hint: string; scale: number }[] = [
     { id: "normal", label: "Normal", hint: "Tamaño estándar", scale: 1 },
     { id: "large", label: "Grande", hint: "Un poco más grande", scale: 1.18 },
     { id: "xlarge", label: "Muy grande", hint: "Para leer sin esfuerzo", scale: 1.38 },
 ];
 
-function Toggle({
+function Interruptor({
     id,
     label,
     hint,
@@ -61,13 +61,16 @@ function Toggle({
 }
 
 /** Ajustes personales del panel: apariencia y accesos a la cuenta y a la administración. */
-export function SettingsView() {
-    const preference = useThemePreference();
-    const a11y = useAccessibility();
-    const customized = a11y.textSize !== "normal" || a11y.contrast !== "normal" || a11y.motion !== "system";
-    const { data } = usePlatform();
-    const role = useAuthStore((s) => s.getRole());
-    const admin = data?.actor.admin || role === "ADMINISTRADOR";
+export function VistaAjustes() {
+    const v_preferencia = usePreferenciaTema();
+    const v_accesibilidad = useAccesibilidad();
+    const v_esPersonalizado =
+        v_accesibilidad.textSize !== "normal" ||
+        v_accesibilidad.contrast !== "normal" ||
+        v_accesibilidad.motion !== "system";
+    const { data: v_datos } = usePlataforma();
+    const v_rol = useAlmacenAutenticacion((s) => s.getRole());
+    const v_esAdministrador = v_datos?.actor.admin || v_rol === "ADMINISTRADOR";
     return (
         <div className={styles.settings}>
             <section className={styles.section} aria-labelledby="ajustes-apariencia">
@@ -79,14 +82,14 @@ export function SettingsView() {
                     </p>
                 </header>
                 <div className={styles.themes} role="radiogroup" aria-labelledby="ajustes-apariencia">
-                    {THEMES.map((t) => (
+                    {TEMAS.map((t) => (
                         <button
                             key={t.id}
                             type="button"
                             role="radio"
-                            aria-checked={preference === t.id}
+                            aria-checked={v_preferencia === t.id}
                             className={styles.theme}
-                            onClick={() => setTheme(t.id)}
+                            onClick={() => fn_asignarTema(t.id)}
                         >
                             <span className={styles.preview} data-preview={t.id} aria-hidden="true">
                                 <span className={styles.previewSide} />
@@ -122,14 +125,14 @@ export function SettingsView() {
                 <div className={styles.group}>
                     <h3 id="ajustes-texto">Tamaño del texto</h3>
                     <div className={styles.sizes} role="radiogroup" aria-labelledby="ajustes-texto">
-                        {TEXT_SIZES.map((t) => (
+                        {TAMANOS_TEXTO.map((t) => (
                             <button
                                 key={t.id}
                                 type="button"
                                 role="radio"
-                                aria-checked={a11y.textSize === t.id}
+                                aria-checked={v_accesibilidad.textSize === t.id}
                                 className={styles.size}
-                                onClick={() => setAccessibility("textSize", t.id)}
+                                onClick={() => fn_asignarAccesibilidad("textSize", t.id)}
                             >
                                 <span
                                     className={styles.sample}
@@ -153,29 +156,29 @@ export function SettingsView() {
                     </p>
                 </div>
                 <div className={styles.group}>
-                    <Toggle
+                    <Interruptor
                         id="ajustes-contraste"
                         label="Alto contraste"
                         hint="Textos más oscuros, bordes más marcados y enlaces subrayados. Útil con reflejos en la pantalla o si te cuesta distinguir los textos grises."
-                        checked={a11y.contrast === "more"}
-                        onChange={(on) => setAccessibility("contrast", on ? "more" : "normal")}
+                        checked={v_accesibilidad.contrast === "more"}
+                        onChange={(on) => fn_asignarAccesibilidad("contrast", on ? "more" : "normal")}
                     />
-                    <Toggle
+                    <Interruptor
                         id="ajustes-animaciones"
                         label="Reducir animaciones"
                         hint="Quita desplazamientos y transiciones. Si tu equipo ya lo pide, el panel lo respeta aunque esté apagado."
-                        checked={a11y.motion === "reduce"}
-                        onChange={(on) => setAccessibility("motion", on ? "reduce" : "system")}
+                        checked={v_accesibilidad.motion === "reduce"}
+                        onChange={(on) => fn_asignarAccesibilidad("motion", on ? "reduce" : "system")}
                     />
                 </div>
-                {customized && (
+                {v_esPersonalizado && (
                     <button
                         type="button"
                         className={styles.reset}
                         onClick={() => {
-                            setAccessibility("textSize", "normal");
-                            setAccessibility("contrast", "normal");
-                            setAccessibility("motion", "system");
+                            fn_asignarAccesibilidad("textSize", "normal");
+                            fn_asignarAccesibilidad("contrast", "normal");
+                            fn_asignarAccesibilidad("motion", "system");
                         }}
                     >
                         Restablecer valores normales
@@ -192,7 +195,7 @@ export function SettingsView() {
                             Puedes repetirlo las veces que quieras.
                         </small>
                     </span>
-                    <button type="button" className={styles.reset} onClick={startTour}>
+                    <button type="button" className={styles.reset} onClick={fn_iniciarRecorrido}>
                         Ver recorrido
                     </button>
                 </div>
@@ -205,14 +208,14 @@ export function SettingsView() {
                 </header>
                 <div className={styles.links}>
                     <Link href="/mi-perfil">
-                        <WorkspaceIcon name="user-solid" size={18} />
+                        <IconoEspacio name="user-solid" size={18} />
                         <span>
                             Mi perfil
                             <small>Tus datos, tu unidad y tus accesos.</small>
                         </span>
                     </Link>
                     <Link href="/notificaciones">
-                        <WorkspaceIcon name="bell-regular" size={18} />
+                        <IconoEspacio name="bell-regular" size={18} />
                         <span>
                             Notificaciones
                             <small>Avisos del panel y de tus solicitudes.</small>
@@ -221,7 +224,7 @@ export function SettingsView() {
                 </div>
             </section>
 
-            {admin && (
+            {v_esAdministrador && (
                 <section className={styles.section} aria-labelledby="ajustes-admin">
                     <header>
                         <h2 id="ajustes-admin">Administración</h2>
@@ -229,21 +232,21 @@ export function SettingsView() {
                     </header>
                     <div className={styles.links}>
                         <Link href="/espacio/accesos">
-                            <WorkspaceIcon name="user-lock-solid" size={18} />
+                            <IconoEspacio name="user-lock-solid" size={18} />
                             <span>
                                 Personas y accesos
                                 <small>Perfiles, roles y permisos de cada colaborador.</small>
                             </span>
                         </Link>
                         <Link href="/espacio/solicitudes">
-                            <WorkspaceIcon name="user-lock-solid" size={18} />
+                            <IconoEspacio name="user-lock-solid" size={18} />
                             <span>
                                 Solicitudes de acceso
                                 <small>Peticiones de acceso y de cuentas nuevas.</small>
                             </span>
                         </Link>
                         <Link href="/espacio/organizacion">
-                            <WorkspaceIcon name="people-group-solid" size={18} />
+                            <IconoEspacio name="people-group-solid" size={18} />
                             <span>
                                 Personal y equipos
                                 <small>Equipos de trabajo y responsabilidades.</small>
@@ -255,4 +258,4 @@ export function SettingsView() {
         </div>
     );
 }
-export default SettingsView;
+export default VistaAjustes;

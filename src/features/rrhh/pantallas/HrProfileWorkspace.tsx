@@ -1,40 +1,40 @@
 "use client";
-import { usePlatformQuery } from "@/compartido/plataforma/query";
+import { useConsultaPlataforma } from "@/compartido/plataforma/query";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, useMemo } from "react";
-import { Button } from "@/components/atoms/Button";
-import { InventoryCatalog } from "@/features/registros/componentes/ResourceWorkspace/InventoryPicker";
-import { useAuthStore } from "@/compartido/estado/useAuthStore";
-import { platformCommand, PlatformError } from "@/compartido/plataforma/client";
+import { Boton } from "@/components/atoms/Button";
+import { CatalogoInventario } from "@/features/registros/componentes/ResourceWorkspace/InventoryPicker";
+import { useAlmacenAutenticacion } from "@/compartido/estado/useAuthStore";
+import { fn_obtenerComandoPlataforma, ErrorPlataforma } from "@/compartido/plataforma/client";
 import {
-    HR_STATES,
-    hrDate,
-    hrDraft,
-    type HrAnswer,
-    type HrMine,
-    type HrProfile,
-    type HrReview,
+    ESTADOS_RRHH,
+    fn_obtenerFechaRrhh,
+    fn_obtenerBorradorRrhh,
+    type RespuestaRrhh,
+    type PropioRrhh,
+    type PerfilRrhh,
+    type RevisionRrhh,
 } from "@/features/rrhh/servicios/hr";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 import local from "./HrWorkspace.module.scss";
-import { HrCollectionView, HrCollectionEditor } from "./HrCollections";
-import { HR_COLLECTIONS } from "@/features/rrhh/servicios/hr-extended";
-import { Skeleton } from "@/components/atoms/Skeleton";
-export const hrError = (e: unknown) =>
+import { VistaColeccionRrhh, EditorColeccionRrhh } from "./HrCollections";
+import { COLECCIONES_RRHH } from "@/features/rrhh/servicios/hr-extended";
+import { Esqueleto } from "@/components/atoms/Skeleton";
+export const fn_obtenerErrorRrhh = (e: unknown) =>
     (e instanceof Error ? e.message : "No se pudo completar la operación.") +
-    (e instanceof PlatformError && e.reference ? " Referencia: " + e.reference : "");
-export function HrSubmission({ data }: { data: Pick<HrReview, "campana" | "entrega" | "estado"> }) {
-    const delivery = data.entrega;
-    if (!delivery) return <p>No se ha enviado una actualización.</p>;
+    (e instanceof ErrorPlataforma && e.reference ? " Referencia: " + e.reference : "");
+export function EnvioRrhh({ data }: { data: Pick<RevisionRrhh, "campana" | "entrega" | "estado"> }) {
+    const v_entrega = data.entrega;
+    if (!v_entrega) return <p>No se ha enviado una actualización.</p>;
     return (
         <div>
             <p>
-                <strong>{HR_STATES[data.estado]}</strong> · Envío {delivery.revision} ·{" "}
-                {hrDate(delivery.enviadoEn)}
+                <strong>{ESTADOS_RRHH[data.estado]}</strong> · Envío {v_entrega.revision} ·{" "}
+                {fn_obtenerFechaRrhh(v_entrega.enviadoEn)}
             </p>
             <p>
-                {delivery.aplicadoEn
-                    ? "Datos editables aplicados: " + hrDate(delivery.aplicadoEn)
+                {v_entrega.aplicadoEn
+                    ? "Datos editables aplicados: " + fn_obtenerFechaRrhh(v_entrega.aplicadoEn)
                     : data.estado === "ANTERIOR"
                       ? "Esta versión no aplicó cambios al registro oficial."
                       : "Los cambios editables están pendientes de aplicación."}
@@ -52,46 +52,46 @@ export function HrSubmission({ data }: { data: Pick<HrReview, "campana" | "entre
                     </thead>
                     <tbody>
                         {data.campana.campos.map((f) => {
-                            const a = delivery.respuestas[f.codigo];
+                            const v_a = v_entrega.respuestas[f.codigo];
                             return (
                                 <tr key={f.codigo}>
                                     <th scope="row">
-                                        {HR_COLLECTIONS[f.codigo]?.label || f.codigo.replace(/_/g, " ")}
+                                        {COLECCIONES_RRHH[f.codigo]?.label || f.codigo.replace(/_/g, " ")}
                                     </th>
                                     <td>
-                                        <HrCollectionView
+                                        <VistaColeccionRrhh
                                             code={f.codigo}
-                                            value={delivery.original[f.codigo]}
+                                            value={v_entrega.original[f.codigo]}
                                         />
                                     </td>
                                     <td>
                                         {f.modo === "CONFIRMAR" ? (
-                                            a?.confirmacion === "CORREGIR" ? (
+                                            v_a?.confirmacion === "CORREGIR" ? (
                                                 "Solicita corrección"
                                             ) : (
                                                 "Confirma correcto"
                                             )
                                         ) : (
-                                            <HrCollectionView code={f.codigo} value={a?.valor} />
+                                            <VistaColeccionRrhh code={f.codigo} value={v_a?.valor} />
                                         )}
                                     </td>
-                                    <td>{a?.observacion || "—"}</td>
+                                    <td>{v_a?.observacion || "—"}</td>
                                 </tr>
                             );
                         })}
                     </tbody>
                 </table>
             </div>
-            {delivery.observacion && (
+            {v_entrega.observacion && (
                 <p>
                     <strong>Observación general: </strong>
-                    {delivery.observacion}
+                    {v_entrega.observacion}
                 </p>
             )}
-            {delivery.revisiones.map((r, i) => (
+            {v_entrega.revisiones.map((r, i) => (
                 <div className={local.reviewNote} key={i}>
                     <strong>
-                        {r.actor} · {hrDate(r.fecha)}
+                        {r.actor} · {fn_obtenerFechaRrhh(r.fecha)}
                     </strong>
                     <p>{r.observacion}</p>
                 </div>
@@ -99,210 +99,215 @@ export function HrSubmission({ data }: { data: Pick<HrReview, "campana" | "entre
         </div>
     );
 }
-function HrUpdateForm({ id, onSent }: { id: string; onSent: () => void }) {
+function FormularioActualizacionRrhh({ id, onSent }: { id: string; onSent: () => void }) {
     // Solo lo que la persona cambió; el borrador completo se arma con los datos oficiales (hrDraft).
     // Las confirmaciones («Correcto» / «Corregir») valen para la versión cargada: si la campaña se
     // vuelve a consultar, se piden de nuevo (como hacía hrDraft al recargar) y se conservan los valores.
-    const [edits, setEdits] = useState<Record<string, HrAnswer>>({}),
-        [confirmations, setConfirmations] = useState<{
+    const [v_ediciones, fn_asignarEdiciones] = useState<Record<string, RespuestaRrhh>>({}),
+        [v_confirmaciones, fn_asignarConfirmaciones] = useState<{
             at: number;
-            values: Record<string, HrAnswer["confirmacion"]>;
+            values: Record<string, RespuestaRrhh["confirmacion"]>;
         }>({ at: 0, values: {} }),
-        [note, setNote] = useState(""),
-        [actionError, setError] = useState(""),
-        [message, setMessage] = useState(""),
-        [busy, setBusy] = useState(false);
-    const active = useRef(true),
-        flight = useRef(false);
-    const campaign = usePlatformQuery<HrMine>("/hr/me/campaigns/" + encodeURIComponent(id));
-    const data = campaign.data ?? null;
-    const loadedAt = campaign.dataUpdatedAt;
-    const answers = useMemo(() => {
-        if (!data) return {};
-        const draft = hrDraft(data, edits);
-        if (confirmations.at !== loadedAt) return draft;
-        for (const [code, confirmacion] of Object.entries(confirmations.values))
-            if (draft[code] && confirmacion) draft[code] = { ...draft[code], confirmacion };
-        return draft;
-    }, [data, edits, confirmations, loadedAt]);
-    const error = actionError || (campaign.error ? hrError(campaign.error) : "");
-    const load = async () => {
-        setError("");
-        await campaign.refetch();
+        [v_nota, fn_asignarNota] = useState(""),
+        [v_errorAccion, fn_asignarErrorAccion] = useState(""),
+        [v_mensaje, fn_asignarMensaje] = useState(""),
+        [v_estaOcupado, fn_asignarEstaOcupado] = useState(false);
+    const v_activo = useRef(true),
+        v_enCurso = useRef(false);
+    const v_campana = useConsultaPlataforma<PropioRrhh>("/hr/me/campaigns/" + encodeURIComponent(id));
+    const v_datos = v_campana.data ?? null;
+    const v_cargadoEn = v_campana.dataUpdatedAt;
+    const v_respuestas = useMemo(() => {
+        if (!v_datos) return {};
+        const v_borrador = fn_obtenerBorradorRrhh(v_datos, v_ediciones);
+        if (v_confirmaciones.at !== v_cargadoEn) return v_borrador;
+        for (const [code, confirmacion] of Object.entries(v_confirmaciones.values))
+            if (v_borrador[code] && confirmacion) v_borrador[code] = { ...v_borrador[code], confirmacion };
+        return v_borrador;
+    }, [v_datos, v_ediciones, v_confirmaciones, v_cargadoEn]);
+    const v_error = v_errorAccion || (v_campana.error ? fn_obtenerErrorRrhh(v_campana.error) : "");
+    const fn_cargar = async () => {
+        fn_asignarErrorAccion("");
+        await v_campana.refetch();
     };
     useEffect(() => {
-        active.current = true;
+        v_activo.current = true;
         return () => {
-            active.current = false;
+            v_activo.current = false;
         };
     }, []);
-    async function submit(event: FormEvent) {
+    async function fn_enviar(event: FormEvent) {
         event.preventDefault();
-        if (!data || flight.current) return;
-        flight.current = true;
-        setBusy(true);
-        setError("");
-        setMessage("");
+        if (!v_datos || v_enCurso.current) return;
+        v_enCurso.current = true;
+        fn_asignarEstaOcupado(true);
+        fn_asignarErrorAccion("");
+        fn_asignarMensaje("");
         try {
-            await platformCommand(
+            await fn_obtenerComandoPlataforma(
                 "/hr/me/campaigns/" + id + "/submit",
                 "POST",
                 {
-                    version: data.version,
-                    huella: data.perfil.huella,
-                    respuestas: answers,
-                    observacion: note,
+                    version: v_datos.version,
+                    huella: v_datos.perfil.huella,
+                    respuestas: v_respuestas,
+                    observacion: v_nota,
                 },
                 false,
                 "Enviar mi actualización de datos",
             );
-            if (!active.current) return;
-            setMessage(
-                data.campana.modo === "AL_ENVIAR"
+            if (!v_activo.current) return;
+            fn_asignarMensaje(
+                v_datos.campana.modo === "AL_ENVIAR"
                     ? "Actualización registrada. Los campos editables se aplicaron; las solicitudes de corrección se enviaron a RRHH."
                     : "Actualización enviada. RRHH revisará los cambios antes de aplicarlos.",
             );
             onSent();
             window.dispatchEvent(new Event("tickets-hr-updated"));
-            await load();
+            await fn_cargar();
         } catch (e) {
-            if (active.current) setError(hrError(e));
+            if (v_activo.current) fn_asignarErrorAccion(fn_obtenerErrorRrhh(e));
         } finally {
-            flight.current = false;
-            if (active.current) setBusy(false);
+            v_enCurso.current = false;
+            if (v_activo.current) fn_asignarEstaOcupado(false);
         }
     }
-    const open = Boolean(data?.campana.ventana === "ABIERTA" && Date.parse(data.campana.fin) > Date.now()),
-        editable =
-            open && Boolean(data?.perfil.vinculado) && ["PENDIENTE", "DEVUELTA"].includes(data?.estado || "");
-    function answer(code: string, value: HrAnswer) {
-        const { confirmacion, ...rest } = value;
-        if (confirmacion)
-            setConfirmations((prior) => ({
-                at: loadedAt,
-                values: { ...(prior.at === loadedAt ? prior.values : {}), [code]: confirmacion },
+    const v_estaAbierto = Boolean(
+            v_datos?.campana.ventana === "ABIERTA" && Date.parse(v_datos.campana.fin) > Date.now(),
+        ),
+        v_esEditable =
+            v_estaAbierto &&
+            Boolean(v_datos?.perfil.vinculado) &&
+            ["PENDIENTE", "DEVUELTA"].includes(v_datos?.estado || "");
+    function fn_responder(code: string, value: RespuestaRrhh) {
+        const { confirmacion: v_confirmacion, ...v_resto } = value;
+        if (v_confirmacion)
+            fn_asignarConfirmaciones((prior) => ({
+                at: v_cargadoEn,
+                values: { ...(prior.at === v_cargadoEn ? prior.values : {}), [code]: v_confirmacion },
             }));
-        setEdits((prior) => ({
+        fn_asignarEdiciones((prior) => ({
             ...prior,
-            [code]: { ...answers[code], ...prior[code], ...rest },
+            [code]: { ...v_respuestas[code], ...prior[code], ...v_resto },
         }));
     }
     return (
         <section className={styles.card} aria-label="Actualizar mis datos">
             <div className={styles.toolbar}>
-                <h2>{data?.campana.nombre || "Actualización de datos"}</h2>
+                <h2>{v_datos?.campana.nombre || "Actualización de datos"}</h2>
                 <Link href="/mi-perfil">Volver a mis datos</Link>
             </div>
-            {error && (
+            {v_error && (
                 <div role="alert" className={styles.error}>
-                    {error}
+                    {v_error}
                     <p>
                         Conservamos lo que has escrito. Al recargar los datos tendrás que confirmar otra vez
                         los campos de solo confirmación.
                     </p>
-                    <Button
+                    <Boton
                         variant="outlined"
-                        state={busy ? "disabled" : "default"}
-                        onClick={() => void load()}
+                        state={v_estaOcupado ? "disabled" : "default"}
+                        onClick={() => void fn_cargar()}
                     >
                         Recargar datos oficiales
-                    </Button>
+                    </Boton>
                 </div>
             )}
-            {message && (
+            {v_mensaje && (
                 <p role="status" className={local.success}>
-                    {message}
+                    {v_mensaje}
                 </p>
             )}
-            {!data && !error && <Skeleton variant="detail" label="Cargando la campaña…" />}
-            {data && (
+            {!v_datos && !v_error && <Esqueleto variant="detail" label="Cargando la campaña…" />}
+            {v_datos && (
                 <>
-                    <p>{data.campana.descripcion}</p>
+                    <p>{v_datos.campana.descripcion}</p>
                     <p>
                         <strong>
-                            {data.campana.ventana === "CERRADA"
+                            {v_datos.campana.ventana === "CERRADA"
                                 ? "Campaña cerrada"
-                                : data.campana.ventana === "PROGRAMADA"
+                                : v_datos.campana.ventana === "PROGRAMADA"
                                   ? "Aún no inicia"
                                   : "Actualización obligatoria"}
                         </strong>{" "}
-                        · Del {hrDate(data.campana.inicio)} al {hrDate(data.campana.fin)}
+                        · Del {fn_obtenerFechaRrhh(v_datos.campana.inicio)} al{" "}
+                        {fn_obtenerFechaRrhh(v_datos.campana.fin)}
                     </p>
                     <p>
-                        {data.campana.modo === "AL_ENVIAR"
+                        {v_datos.campana.modo === "AL_ENVIAR"
                             ? "Los campos editables se aplicarán al registro oficial cuando envíes."
                             : "Los cambios quedarán pendientes de aprobación de RRHH."}{" "}
                         Los datos de solo confirmación no se modifican desde este formulario.
                     </p>
-                    {!data.perfil.vinculado && (
+                    {!v_datos.perfil.vinculado && (
                         <p role="alert" className={styles.error}>
-                            {data.perfil.mensaje}
+                            {v_datos.perfil.mensaje}
                         </p>
                     )}
-                    {data.estado === "DEVUELTA" && data.entrega?.revisiones.at(-1) && (
+                    {v_datos.estado === "DEVUELTA" && v_datos.entrega?.revisiones.at(-1) && (
                         <p className={styles.error}>
-                            RRHH solicita correcciones: {data.entrega.revisiones.at(-1)?.observacion}
+                            RRHH solicita correcciones: {v_datos.entrega.revisiones.at(-1)?.observacion}
                         </p>
                     )}
-                    {editable ? (
-                        <form onSubmit={submit}>
-                            <fieldset disabled={busy} className={local.fieldset}>
+                    {v_esEditable ? (
+                        <form onSubmit={fn_enviar}>
+                            <fieldset disabled={v_estaOcupado} className={local.fieldset}>
                                 <legend>Revisa los campos solicitados por RRHH</legend>
-                                {data.campana.campos.map((selection) => {
-                                    const field = data.perfil.campos.find(
+                                {v_datos.campana.campos.map((selection) => {
+                                    const v_campo = v_datos.perfil.campos.find(
                                         (f) => f.codigo === selection.codigo,
                                     );
-                                    if (!field)
+                                    if (!v_campo)
                                         return (
                                             <p role="alert" key={selection.codigo}>
                                                 El campo {selection.codigo} no está disponible. Contacta con
                                                 RRHH.
                                             </p>
                                         );
-                                    const value = answers[field.codigo] || {};
+                                    const v_valor = v_respuestas[v_campo.codigo] || {};
                                     return (
-                                        <div className={local.question} key={field.codigo}>
-                                            <label htmlFor={"hr-" + field.codigo}>
-                                                <strong>{field.etiqueta}</strong>
+                                        <div className={local.question} key={v_campo.codigo}>
+                                            <label htmlFor={"hr-" + v_campo.codigo}>
+                                                <strong>{v_campo.etiqueta}</strong>
                                                 {selection.obligatorio ? " *" : ""}
                                             </label>
                                             <div className={styles.muted}>
                                                 En RRHH:{" "}
-                                                <HrCollectionView
-                                                    code={field.codigo}
-                                                    value={data.perfil.datos[field.codigo]}
+                                                <VistaColeccionRrhh
+                                                    code={v_campo.codigo}
+                                                    value={v_datos.perfil.datos[v_campo.codigo]}
                                                 />
                                             </div>
-                                            {selection.modo === "EDITAR" && field.tipo === "coleccion" ? (
-                                                <HrCollectionEditor
-                                                    code={field.codigo}
-                                                    value={value.valor}
-                                                    disabled={busy || !editable}
+                                            {selection.modo === "EDITAR" && v_campo.tipo === "coleccion" ? (
+                                                <EditorColeccionRrhh
+                                                    code={v_campo.codigo}
+                                                    value={v_valor.valor}
+                                                    disabled={v_estaOcupado || !v_esEditable}
                                                     onChange={(valor) =>
-                                                        answer(field.codigo, {
+                                                        fn_responder(v_campo.codigo, {
                                                             valor,
                                                         })
                                                     }
                                                 />
                                             ) : selection.modo === "EDITAR" ? (
                                                 <input
-                                                    id={"hr-" + field.codigo}
+                                                    id={"hr-" + v_campo.codigo}
                                                     className={styles.control}
                                                     type={
-                                                        field.tipo === "fecha"
+                                                        v_campo.tipo === "fecha"
                                                             ? "date"
-                                                            : /CORREO/.test(field.codigo)
+                                                            : /CORREO/.test(v_campo.codigo)
                                                               ? "email"
                                                               : "text"
                                                     }
                                                     inputMode={
-                                                        field.tipo === "numero" ? "decimal" : undefined
+                                                        v_campo.tipo === "numero" ? "decimal" : undefined
                                                     }
-                                                    maxLength={Math.min(field.maximo, 2000)}
-                                                    value={value.valor ?? ""}
-                                                    required={selection.obligatorio || !field.permiteNulo}
+                                                    maxLength={Math.min(v_campo.maximo, 2000)}
+                                                    value={v_valor.valor ?? ""}
+                                                    required={selection.obligatorio || !v_campo.permiteNulo}
                                                     onChange={(e) =>
-                                                        answer(field.codigo, {
+                                                        fn_responder(v_campo.codigo, {
                                                             valor: e.target.value,
                                                         })
                                                     }
@@ -310,18 +315,18 @@ function HrUpdateForm({ id, onSent }: { id: string; onSent: () => void }) {
                                             ) : (
                                                 <>
                                                     <select
-                                                        id={"hr-" + field.codigo}
+                                                        id={"hr-" + v_campo.codigo}
                                                         className={styles.control}
                                                         required
-                                                        value={value.confirmacion || ""}
+                                                        value={v_valor.confirmacion || ""}
                                                         onChange={(e) =>
-                                                            answer(field.codigo, {
+                                                            fn_responder(v_campo.codigo, {
                                                                 confirmacion: e.target
-                                                                    .value as HrAnswer["confirmacion"],
+                                                                    .value as RespuestaRrhh["confirmacion"],
                                                                 observacion:
                                                                     e.target.value === "CORRECTO"
                                                                         ? ""
-                                                                        : value.observacion,
+                                                                        : v_valor.observacion,
                                                             })
                                                         }
                                                     >
@@ -333,19 +338,21 @@ function HrUpdateForm({ id, onSent }: { id: string; onSent: () => void }) {
                                                             Necesito solicitar una corrección
                                                         </option>
                                                     </select>
-                                                    {value.confirmacion === "CORREGIR" && (
+                                                    {v_valor.confirmacion === "CORREGIR" && (
                                                         <div className={styles.field}>
-                                                            <label htmlFor={"hr-observacion-" + field.codigo}>
+                                                            <label
+                                                                htmlFor={"hr-observacion-" + v_campo.codigo}
+                                                            >
                                                                 ¿Qué debe revisar RRHH? *
                                                             </label>
                                                             <textarea
-                                                                id={"hr-observacion-" + field.codigo}
+                                                                id={"hr-observacion-" + v_campo.codigo}
                                                                 className={styles.control}
                                                                 required
                                                                 maxLength={2000}
-                                                                value={value.observacion || ""}
+                                                                value={v_valor.observacion || ""}
                                                                 onChange={(e) =>
-                                                                    answer(field.codigo, {
+                                                                    fn_responder(v_campo.codigo, {
                                                                         observacion: e.target.value,
                                                                     })
                                                                 }
@@ -366,22 +373,22 @@ function HrUpdateForm({ id, onSent }: { id: string; onSent: () => void }) {
                                     <textarea
                                         className={styles.control}
                                         id="hr-note"
-                                        value={note}
+                                        value={v_nota}
                                         maxLength={2000}
-                                        onChange={(e) => setNote(e.target.value)}
+                                        onChange={(e) => fn_asignarNota(e.target.value)}
                                     />
                                 </div>
                                 <p className={styles.muted}>
                                     Revisa todos los datos antes de enviar. Podrás volver a completarlos si
                                     RRHH solicita correcciones dentro del plazo.
                                 </p>
-                                <Button type="submit" state={busy ? "loading" : "default"}>
+                                <Boton type="submit" state={v_estaOcupado ? "loading" : "default"}>
                                     Enviar actualización
-                                </Button>
+                                </Boton>
                             </fieldset>
                         </form>
-                    ) : data.entrega ? (
-                        <HrSubmission data={data} />
+                    ) : v_datos.entrega ? (
+                        <EnvioRrhh data={v_datos} />
                     ) : (
                         <p>No puedes enviar datos fuera del periodo de actualización.</p>
                     )}
@@ -390,16 +397,16 @@ function HrUpdateForm({ id, onSent }: { id: string; onSent: () => void }) {
         </section>
     );
 }
-export function HrProfileWorkspace({ campaignId }: { campaignId?: string }) {
-    const [filter, setFilter] = useState(""),
-        [view, setView] = useState("datos");
-    const token = useAuthStore((s) => s.token),
-        userId = useAuthStore((s) => s.getUserId());
-    const query = usePlatformQuery<HrProfile>(token ? "/hr/me" : null);
-    const profile = query.data ?? null;
-    const error = query.error ? hrError(query.error) : "";
-    const load = () => query.refetch();
-    const groups = profile ? [...new Set(profile.campos.map((f) => f.grupo))] : [];
+export function EspacioPerfilRrhh({ campaignId }: { campaignId?: string }) {
+    const [v_filtro, fn_asignarFiltro] = useState(""),
+        [v_vista, fn_asignarVista] = useState("datos");
+    const v_token = useAlmacenAutenticacion((s) => s.token),
+        v_idUsuario = useAlmacenAutenticacion((s) => s.getUserId());
+    const v_consulta = useConsultaPlataforma<PerfilRrhh>(v_token ? "/hr/me" : null);
+    const v_perfil = v_consulta.data ?? null;
+    const v_error = v_consulta.error ? fn_obtenerErrorRrhh(v_consulta.error) : "";
+    const fn_cargar = () => v_consulta.refetch();
+    const v_grupos = v_perfil ? [...new Set(v_perfil.campos.map((f) => f.grupo))] : [];
     return (
         <div className={styles.page}>
             <div className={styles.toolbar}>
@@ -409,45 +416,49 @@ export function HrProfileWorkspace({ campaignId }: { campaignId?: string }) {
                         Tus datos registrados en Recursos Humanos y tus campañas de actualización.
                     </p>
                 </div>
-                <Button onClick={() => void load()} variant="outlined">
+                <Boton onClick={() => void fn_cargar()} variant="outlined">
                     Actualizar perfil
-                </Button>
+                </Boton>
             </div>
-            {error && (
+            {v_error && (
                 <p role="alert" className={styles.error}>
-                    {error}
+                    {v_error}
                 </p>
             )}
             {campaignId ? (
-                <HrUpdateForm key={campaignId + String(userId)} id={campaignId} onSent={() => void load()} />
+                <FormularioActualizacionRrhh
+                    key={campaignId + String(v_idUsuario)}
+                    id={campaignId}
+                    onSent={() => void fn_cargar()}
+                />
             ) : (
                 <>
-                    {!profile && !error && <Skeleton variant="detail" label="Cargando tus datos…" />}
-                    {profile && (
+                    {!v_perfil && !v_error && <Esqueleto variant="detail" label="Cargando tus datos…" />}
+                    {v_perfil && (
                         <>
                             <section className={styles.card} aria-label="Campañas para mí">
                                 <h2>Actualización de datos</h2>
-                                {!profile.campanas.length && (
+                                {!v_perfil.campanas.length && (
                                     <p>No tienes campañas asignadas en este momento.</p>
                                 )}
-                                {profile.campanas.map((c) => (
+                                {v_perfil.campanas.map((c) => (
                                     <article key={c.id} className={local.campaign}>
                                         <div>
                                             <h3>{c.nombre}</h3>
                                             <p>
                                                 <strong>
                                                     {c.ventana === "CERRADA"
-                                                        ? "Campaña cerrada · " + HR_STATES[c.estado]
+                                                        ? "Campaña cerrada · " + ESTADOS_RRHH[c.estado]
                                                         : c.ventana === "PROGRAMADA"
                                                           ? "Programada"
                                                           : c.pendiente
                                                             ? "Obligatoria · Pendiente"
-                                                            : HR_STATES[c.estado]}
+                                                            : ESTADOS_RRHH[c.estado]}
                                                 </strong>{" "}
                                                 ·{" "}
                                                 {c.ventana === "PROGRAMADA"
-                                                    ? "Apertura: " + hrDate(c.inicio)
-                                                    : "Cierre: " + hrDate(c.fin)}
+                                                    ? "Apertura: " + fn_obtenerFechaRrhh(c.inicio)
+                                                    : "Cierre: " + fn_obtenerFechaRrhh(c.fin)}
                                             </p>
                                         </div>
                                         <Link href={"/mi-perfil?campana=" + encodeURIComponent(c.id)}>
@@ -457,30 +468,34 @@ export function HrProfileWorkspace({ campaignId }: { campaignId?: string }) {
                                 ))}
                             </section>
                             <div className={styles.tabs}>
-                                <Button variant="outlined" onClick={() => setView("datos")}>
+                                <Boton variant="outlined" onClick={() => fn_asignarVista("datos")}>
                                     Datos de RRHH
-                                </Button>
-                                <Button variant="outlined" onClick={() => setView("bienes")}>
+                                </Boton>
+                                <Boton variant="outlined" onClick={() => fn_asignarVista("bienes")}>
                                     Bienes asignados
-                                </Button>
+                                </Boton>
                             </div>
-                            {view === "bienes" ? (
-                                <InventoryCatalog usuarioId={String(userId)} title="Mis bienes asignados" />
-                            ) : profile.vinculado ? (
+                            {v_vista === "bienes" ? (
+                                <CatalogoInventario
+                                    usuarioId={String(v_idUsuario)}
+                                    title="Mis bienes asignados"
+                                />
+                            ) : v_perfil.vinculado ? (
                                 <>
                                     <section className={styles.card}>
                                         <h2>
                                             {[
-                                                profile.datos.PRIMER_NOMBRE,
-                                                profile.datos.SEGUNDO_NOMBRE,
-                                                profile.datos.PRIMER_APELLIDO,
-                                                profile.datos.SEGUNDO_APELLIDO,
+                                                v_perfil.datos.PRIMER_NOMBRE,
+                                                v_perfil.datos.SEGUNDO_NOMBRE,
+                                                v_perfil.datos.PRIMER_APELLIDO,
+                                                v_perfil.datos.SEGUNDO_APELLIDO,
                                             ]
                                                 .filter(Boolean)
                                                 .join(" ") || "Mi ficha de RRHH"}
                                         </h2>
                                         <p>
-                                            Empresa {profile.empresa} · Código de empleado {profile.empleado}
+                                            Empresa {v_perfil.empresa} · Código de empleado{" "}
+                                            {v_perfil.empleado}
                                         </p>
                                         <p className={styles.muted}>
                                             Esta es tu ficha oficial de RRHH. Las campañas indican qué campos
@@ -492,30 +507,30 @@ export function HrProfileWorkspace({ campaignId }: { campaignId?: string }) {
                                             <input
                                                 id="hr-search"
                                                 className={styles.control}
-                                                value={filter}
-                                                onChange={(e) => setFilter(e.target.value)}
+                                                value={v_filtro}
+                                                onChange={(e) => fn_asignarFiltro(e.target.value)}
                                             />
                                         </div>
                                     </section>
-                                    {groups.map((group) => {
-                                        const fields = profile.campos.filter(
+                                    {v_grupos.map((group) => {
+                                        const v_campos = v_perfil.campos.filter(
                                             (f) =>
                                                 f.grupo === group &&
                                                 (f.etiqueta + " " + f.codigo)
                                                     .toLowerCase()
-                                                    .includes(filter.toLowerCase()),
+                                                    .includes(v_filtro.toLowerCase()),
                                         );
-                                        return fields.length ? (
+                                        return v_campos.length ? (
                                             <section key={group} className={styles.card}>
                                                 <h2>{group}</h2>
                                                 <dl className={local.profileGrid}>
-                                                    {fields.map((f) => (
+                                                    {v_campos.map((f) => (
                                                         <div key={f.codigo}>
                                                             <dt>{f.etiqueta}</dt>
                                                             <dd>
-                                                                <HrCollectionView
+                                                                <VistaColeccionRrhh
                                                                     code={f.codigo}
-                                                                    value={profile.datos[f.codigo]}
+                                                                    value={v_perfil.datos[f.codigo]}
                                                                 />
                                                             </dd>
                                                         </div>
@@ -528,7 +543,7 @@ export function HrProfileWorkspace({ campaignId }: { campaignId?: string }) {
                             ) : (
                                 <section className={styles.card}>
                                     <h2>Vínculo con RRHH pendiente</h2>
-                                    <p>{profile.mensaje}</p>
+                                    <p>{v_perfil.mensaje}</p>
                                 </section>
                             )}
                         </>

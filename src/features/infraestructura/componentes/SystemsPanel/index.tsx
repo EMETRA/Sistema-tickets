@@ -1,2 +1,2 @@
-export { SystemsPortfolio } from "./SystemsPortfolio";
-export { SystemDossier } from "./SystemDossier";
+export { PortafolioSistemas } from "./SystemsPortfolio";
+export { ExpedienteSistema } from "./SystemDossier";

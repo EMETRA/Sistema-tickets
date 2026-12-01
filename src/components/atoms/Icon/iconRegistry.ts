@@ -9,7 +9,7 @@
  */
 
 /** Nombres de archivo en public/svgs (sin .svg) */
-export const ICON_FILES = [
+export const ARCHIVOS_ICONO = [
     "bars-solid",
     "plus-solid",
     "table-cells-large-solid",
@@ -130,37 +130,39 @@ export const ICON_FILES = [
     "xmark-solid",
 ] as const;
 
-export type SvgFileName = (typeof ICON_FILES)[number];
+export type NombreArchivoSvg = (typeof ARCHIVOS_ICONO)[number];
 
 /** Nombre de ícono = nombre del archivo SVG (sin .svg) */
-export type IconName = SvgFileName;
+export type NombreIcono = NombreArchivoSvg;
 
 /** Fallback cuando el nombre no existe (API / typo / vacío). */
-export const DEFAULT_ICON_FILE: SvgFileName = "svg";
+export const ARCHIVO_ICONO_PREDETERMINADO: NombreArchivoSvg = "svg";
 
-const ICON_FILE_SET: ReadonlySet<string> = new Set(ICON_FILES);
+const CONJUNTO_ARCHIVO_ICONO: ReadonlySet<string> = new Set(ARCHIVOS_ICONO);
 
-export function isIconName(value: string): value is IconName {
-    return ICON_FILE_SET.has(value);
+export function fn_esNombreIcono(value: string): value is NombreIcono {
+    return CONJUNTO_ARCHIVO_ICONO.has(value);
 }
 
 /**
  * Resuelve un nombre al archivo SVG.
  * Solo acepta nombres que existen en ICON_FILES; si no, usa DEFAULT_ICON_FILE.
  */
-export function resolveIconFile(name: string): SvgFileName {
-    if (!name.trim()) return DEFAULT_ICON_FILE;
+export function fn_resolverArchivoIcono(name: string): NombreArchivoSvg {
+    if (!name.trim()) return ARCHIVO_ICONO_PREDETERMINADO;
 
-    if (isIconName(name)) return name;
+    if (fn_esNombreIcono(name)) return name;
 
     if (process.env.NODE_ENV === "development") {
-        console.warn(`[Icon] Ícono desconocido "${name}". Usando fallback "${DEFAULT_ICON_FILE}".`);
+        console.warn(
+            `[Icon] Ícono desconocido "${name}". Usando fallback "${ARCHIVO_ICONO_PREDETERMINADO}".`,
+        );
     }
 
-    return DEFAULT_ICON_FILE;
+    return ARCHIVO_ICONO_PREDETERMINADO;
 }
 
 /** Ruta pública lista para Image / mask-image. */
-export function getIconSrc(name: string): string {
-    return `/svgs/${resolveIconFile(name)}.svg`;
+export function fn_obtenerOrigenIcono(name: string): string {
+    return `/svgs/${fn_resolverArchivoIcono(name)}.svg`;
 }

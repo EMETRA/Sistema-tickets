@@ -1,2 +1,2 @@
-export { default as Skeleton } from "./Skeleton";
+export { default as Esqueleto } from "./Skeleton";
 export * from "./types";

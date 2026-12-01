@@ -1,9 +1,9 @@
-export type FileDropzoneVariant = "default" | "compact";
+export type VarianteZonaArrastreArchivo = "default" | "compact";
 
 /**
  * Propiedades del componente FileDropzone.
  */
-export interface FileDropzoneProps {
+export interface PropsZonaArrastreArchivo {
     onFiles: (files: File[]) => void;
     rejectedFiles?: string[];
     className?: string;
@@ -14,7 +14,7 @@ export interface FileDropzoneProps {
      * - compact: sin ícono, con botón de selección
      * @default "default"
      */
-    variant?: FileDropzoneVariant;
+    variant?: VarianteZonaArrastreArchivo;
 
     /**
      * Texto principal

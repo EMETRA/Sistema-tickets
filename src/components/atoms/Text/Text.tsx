@@ -1,8 +1,8 @@
-import { TextProps } from "./types";
+import { PropsTexto } from "./types";
 import styles from "./Text.module.scss";
 import classNames from "classnames";
 
-export const Text = ({ children, variant = "body", className }: TextProps) => {
+export const Texto = ({ children, variant = "body", className }: PropsTexto) => {
     return <p className={classNames(styles.text, styles[variant], className)}>{children}</p>;
 };
-export default Text;
+export default Texto;

@@ -5,7 +5,7 @@
  * - empresa
  * - nombre
  */
-export const GET_FUNCIONES_POR_USUARIO_EMPRESAS_QUERY = `
+export const CONSULTA_OBTENER_FUNCIONES_POR_USUARIO_EMPRESAS = `
   query FuncionesPorUsuarioEmpresas {
     funcionesPorUsuarioEmpresas {
       empresa

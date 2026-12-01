@@ -1,14 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { TopBar } from "./TopBar";
+import { BarraSuperior } from "./TopBar";
 
-const meta: Meta<typeof TopBar> = {
+const META: Meta<typeof BarraSuperior> = {
     title: "Organisms/TopBar",
-    component: TopBar,
+    component: BarraSuperior,
 };
 
-export default meta;
+export default META;
 
-export const PaginaPrincipal: StoryObj<typeof TopBar> = {
+export const PaginaPrincipal: StoryObj<typeof BarraSuperior> = {
     args: {
         title: "Pagina Principal",
         iconName: "house-solid",
@@ -19,7 +19,7 @@ export const PaginaPrincipal: StoryObj<typeof TopBar> = {
     },
 };
 
-export const VistaEquipo: StoryObj<typeof TopBar> = {
+export const VistaEquipo: StoryObj<typeof BarraSuperior> = {
     args: {
         title: "Equipo",
         iconName: "users-solid",

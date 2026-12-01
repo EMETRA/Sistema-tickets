@@ -1,3 +1,3 @@
-export { PeopleDirectoryView } from "./PeopleDirectoryView";
-export { TeamsBoard } from "./TeamsBoard";
-export type { OrganizationPerson } from "./types";
+export { VistaDirectorioPersonas } from "./PeopleDirectoryView";
+export { TableroEquipos } from "./TeamsBoard";
+export type { PersonaOrganizacion } from "./types";

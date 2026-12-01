@@ -1,7 +1,7 @@
 "use client";
 import { useId, useState } from "react";
 import styles from "./AccessChoices.module.scss";
-export function AccessChoices({
+export function OpcionesAcceso({
     label,
     options,
     value,
@@ -16,26 +16,26 @@ export function AccessChoices({
     disabled?: boolean;
     readOnly?: boolean;
 }) {
-    const [query, setQuery] = useState("");
-    const countId = useId();
-    const visible = options.filter((option) =>
+    const [v_consulta, fn_asignarConsulta] = useState("");
+    const v_idConteo = useId();
+    const v_visible = options.filter((option) =>
         (option.nombre + " " + (option.descripcion || ""))
             .toLocaleLowerCase("es-GT")
-            .includes(query.toLocaleLowerCase("es-GT")),
+            .includes(v_consulta.toLocaleLowerCase("es-GT")),
     );
     return (
-        <fieldset className={styles.field} aria-describedby={countId}>
+        <fieldset className={styles.field} aria-describedby={v_idConteo}>
             <legend>{label}</legend>
             <input
                 type="search"
                 aria-label={"Filtrar " + label.toLocaleLowerCase("es-GT")}
                 placeholder="Buscar por nombre o descripción…"
-                value={query}
+                value={v_consulta}
                 disabled={disabled}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => fn_asignarConsulta(event.target.value)}
             />
             <div className={styles.choices}>
-                {visible.map((option) => (
+                {v_visible.map((option) => (
                     <label
                         key={option.id}
                         className={value.includes(option.id) ? styles.selected : undefined}
@@ -58,10 +58,10 @@ export function AccessChoices({
                         </span>
                     </label>
                 ))}
-                {!visible.length && <p>No hay opciones que coincidan con la búsqueda.</p>}
+                {!v_visible.length && <p>No hay opciones que coincidan con la búsqueda.</p>}
             </div>
-            <small id={countId}>
-                {value.length} seleccionadas · {options.length} disponibles · {visible.length} mostradas
+            <small id={v_idConteo}>
+                {value.length} seleccionadas · {options.length} disponibles · {v_visible.length} mostradas
             </small>
         </fieldset>
     );

@@ -1,5 +1,5 @@
-import type { SelectOption } from "@/components/atoms/Select/types";
-import type { LabelOption } from "@/components/molecules/LabelChipGroup/types";
+import type { OpcionSelector } from "@/components/atoms/Select/types";
+import type { OpcionEtiqueta } from "@/components/molecules/LabelChipGroup/types";
 
 /**
  * Recurso del formulario de noticias: imagen o video de YouTube.
@@ -8,7 +8,7 @@ import type { LabelOption } from "@/components/molecules/LabelChipGroup/types";
  * - `youtubeId` con valor: video de YouTube; `url` es https://www.youtube.com/watch?v=ID
  *   (los videos no se suben: se guardan como enlace)
  */
-export interface NewsFormFile {
+export interface ArchivoFormularioNoticias {
     id: string;
     name: string;
     /** null = desconocido (los recursos guardados no incluyen tamaño) */
@@ -22,20 +22,20 @@ export interface NewsFormFile {
 /**
  * Sección de contenido de la noticia.
  */
-export interface NewsFormSection {
+export interface SeccionFormularioNoticias {
     contenidoHtmlOriginal?: string;
     contenidoOriginal?: string;
     id: string;
     encabezado: string;
     contenido: string;
     /** Imagen o video de YouTube de la sección (el nombre se conserva por compatibilidad). */
-    imagen: NewsFormFile | null;
+    imagen: ArchivoFormularioNoticias | null;
 }
 
 /**
  * Valores del formulario. Los nombres de campo siguen el input GraphQL (en español).
  */
-export interface NewsFormValues {
+export interface ValoresFormularioNoticias {
     ubicacion?: string;
     latitud?: string;
     longitud?: string;
@@ -57,15 +57,15 @@ export interface NewsFormValues {
     slug: string;
     /** Texto del input; vacío = sin tiempo de lectura */
     tiempoLectura: string;
-    archivoPrincipal: NewsFormFile | null;
-    secciones: NewsFormSection[];
-    galeria: NewsFormFile[];
+    archivoPrincipal: ArchivoFormularioNoticias | null;
+    secciones: SeccionFormularioNoticias[];
+    galeria: ArchivoFormularioNoticias[];
 }
 
 /**
  * Campos de texto/select editables con onFieldChange.
  */
-export type NewsFormTextField =
+export type CampoTextoFormularioNoticias =
     | "ubicacion"
     | "latitud"
     | "longitud"
@@ -81,27 +81,27 @@ export type NewsFormTextField =
 /**
  * Errores por ruta del campo, p. ej. "titulo" o "secciones.1.contenido".
  */
-export type NewsFormErrors = Record<string, string>;
+export type ErroresFormularioNoticias = Record<string, string>;
 
-export type NewsSectionField = "encabezado" | "contenido";
+export type CampoSeccionNoticias = "encabezado" | "contenido";
 
 /**
  * Opciones de los selects del formulario.
  */
-export interface NewsFormOptions {
-    categorias: SelectOption[];
+export interface OpcionesFormularioNoticias {
+    categorias: OpcionSelector[];
     /** Hijas de la categoría seleccionada */
-    subcategorias: SelectOption[];
-    idiomas: SelectOption[];
-    visibilidades: SelectOption[];
+    subcategorias: OpcionSelector[];
+    idiomas: OpcionSelector[];
+    visibilidades: OpcionSelector[];
     /** Catálogo de etiquetas */
-    etiquetas: LabelOption[];
+    etiquetas: OpcionEtiqueta[];
 }
 
 /**
  * Tipos de archivo aceptados por cada zona de carga (atributo accept).
  */
-export interface NewsFormAccept {
+export interface AceptacionFormularioNoticias {
     principal: string;
     seccion: string;
     galeria: string;
@@ -117,16 +117,16 @@ export interface NewsFormAccept {
 /**
  * Props del componente NewsForm
  */
-export interface NewsFormProps {
+export interface PropsFormularioNoticias {
     /**
      * Título de la pantalla ("Crear noticia" / "Editar noticia")
      */
     heading: string;
 
-    values: NewsFormValues;
-    errors: NewsFormErrors;
-    options: NewsFormOptions;
-    accept: NewsFormAccept;
+    values: ValoresFormularioNoticias;
+    errors: ErroresFormularioNoticias;
+    options: OpcionesFormularioNoticias;
+    accept: AceptacionFormularioNoticias;
 
     /**
      * Deshabilita las acciones mientras se procesa algo
@@ -136,14 +136,14 @@ export interface NewsFormProps {
 
     onTitleChange: (value: string) => void;
     onSlugChange: (value: string) => void;
-    onFieldChange: (field: NewsFormTextField, value: string) => void;
+    onFieldChange: (field: CampoTextoFormularioNoticias, value: string) => void;
 
     onTagsChange: (etiquetaIds: string[]) => void;
 
     onMainFileChange: (file: File | null) => void;
 
     onAddSection: () => void;
-    onSectionChange: (sectionId: string, field: NewsSectionField, value: string) => void;
+    onSectionChange: (sectionId: string, field: CampoSeccionNoticias, value: string) => void;
     onSectionImageChange: (sectionId: string, file: File | null) => void;
     onMoveSection: (sectionId: string, direction: "up" | "down") => void;
     onRemoveSection: (sectionId: string) => void;

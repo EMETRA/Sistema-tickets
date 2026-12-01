@@ -3,22 +3,22 @@ import classNames from "classnames";
 import {
     EstadoNoticia,
     EstadoNotificacion,
-    type NoticiaListRow,
+    type FilaListaNoticia,
 } from "@/features/comunicacion/servicios/graphql/COM03/types";
-import { ToggleButton } from "@/components/atoms/ToggleButton";
-import type { ToggleButtonOption } from "@/components/atoms/ToggleButton";
-import { LabelChip } from "@/components/atoms/LabelChip";
-import { Button } from "@/components/atoms/Button";
-import { Icon } from "@/components/atoms/Icon";
-import { SearchField } from "@/components/molecules/SearchField";
-import type { NewsFilter, NewsTablePanelProps } from "./types";
+import { BotonAlternar } from "@/components/atoms/ToggleButton";
+import type { OpcionBotonAlternar } from "@/components/atoms/ToggleButton";
+import { ChipEtiqueta } from "@/components/atoms/LabelChip";
+import { Boton } from "@/components/atoms/Button";
+import { Icono } from "@/components/atoms/Icon";
+import { CampoBusqueda } from "@/components/molecules/SearchField";
+import type { FiltroNoticias, PropsPanelTablaNoticias } from "./types";
 import styles from "./NewsTablePanel.module.scss";
-import NewsActivity from "../NewsActivity/NewsActivity";
+import ActividadNoticias from "../NewsActivity/NewsActivity";
 
-type ColumnKey = "titulo" | "estado" | "notificacion" | "autor" | "responsables" | "fecha" | "acciones";
+type ClaveColumna = "titulo" | "estado" | "notificacion" | "autor" | "responsables" | "fecha" | "acciones";
 
 /** Columnas de la tabla, en orden. Notificación y Acciones se pueden ocultar por props. */
-const COLUMNS: { key: ColumnKey; label: string }[] = [
+const COLUMNAS: { key: ClaveColumna; label: string }[] = [
     { key: "titulo", label: "Título" },
     { key: "estado", label: "Estado" },
     { key: "notificacion", label: "Notificación" },
@@ -27,7 +27,7 @@ const COLUMNS: { key: ColumnKey; label: string }[] = [
     { key: "fecha", label: "Fecha" },
     { key: "acciones", label: "Acciones" },
 ];
-const FILTER_OPTIONS: ToggleButtonOption[] = [
+const OPCIONES_FILTRO: OpcionBotonAlternar[] = [
     { label: "Todas", value: "all" },
     { label: "Publicadas", value: EstadoNoticia.PUBLICADA },
     { label: "Borradores", value: EstadoNoticia.BORRADOR },
@@ -35,14 +35,14 @@ const FILTER_OPTIONS: ToggleButtonOption[] = [
     { label: "Archivadas", value: EstadoNoticia.ARCHIVADA },
 ];
 
-const ESTADO_NOTICIA_LABEL: Record<EstadoNoticia, string> = {
+const ETIQUETA_ESTADO_NOTICIA: Record<EstadoNoticia, string> = {
     [EstadoNoticia.PROGRAMADA]: "Programada",
     [EstadoNoticia.PUBLICADA]: "Publicada",
     [EstadoNoticia.BORRADOR]: "Borrador",
     [EstadoNoticia.ARCHIVADA]: "Archivada",
 };
 
-const ESTADO_NOTIFICACION_LABEL: Record<EstadoNotificacion, string> = {
+const ETIQUETA_ESTADO_NOTIFICACION: Record<EstadoNotificacion, string> = {
     [EstadoNotificacion.ENVIADO]: "Enviada al proveedor",
     [EstadoNotificacion.PENDIENTE]: "Pendiente",
     [EstadoNotificacion.ERROR]: "Error",
@@ -53,7 +53,7 @@ const ESTADO_NOTIFICACION_LABEL: Record<EstadoNotificacion, string> = {
     [EstadoNotificacion.NO_DISPONIBLE]: "Sin dato disponible",
 };
 
-const PILL_CLASS: Record<EstadoNoticia | EstadoNotificacion, string> = {
+const CLASE_PASTILLA: Record<EstadoNoticia | EstadoNotificacion, string> = {
     [EstadoNoticia.PROGRAMADA]: styles["pill--warning"],
     [EstadoNoticia.PUBLICADA]: styles["pill--success"],
     [EstadoNoticia.BORRADOR]: styles["pill--neutral"],
@@ -68,26 +68,26 @@ const PILL_CLASS: Record<EstadoNoticia | EstadoNotificacion, string> = {
     [EstadoNotificacion.NO_DISPONIBLE]: styles["pill--neutral"],
 };
 
-const EMPTY_VALUE = "—";
+const VALOR_VACIO = "—";
 
-const dateFormatter = new Intl.DateTimeFormat("es-GT", {
+const FORMATEADOR_FECHA = new Intl.DateTimeFormat("es-GT", {
     timeZone: "America/Guatemala",
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
 });
 
-function formatFecha(fecha: string | null): string {
-    if (!fecha) return EMPTY_VALUE;
-    const date = new Date(fecha);
-    return Number.isNaN(date.getTime()) ? EMPTY_VALUE : dateFormatter.format(date);
+function fn_formatearFecha(fecha: string | null): string {
+    if (!fecha) return VALOR_VACIO;
+    const v_fecha = new Date(fecha);
+    return Number.isNaN(v_fecha.getTime()) ? VALOR_VACIO : FORMATEADOR_FECHA.format(v_fecha);
 }
 
 /**
  * Componente NewsTablePanel - Listado de noticias con tabs, buscador,
  * estado de carga (skeleton) y estado vacío.
  */
-const NewsTablePanel: React.FC<NewsTablePanelProps> = ({
+const PanelTablaNoticias: React.FC<PropsPanelTablaNoticias> = ({
     noticias,
     loading = false,
     notificationsLoading = false,
@@ -105,7 +105,7 @@ const NewsTablePanel: React.FC<NewsTablePanelProps> = ({
     onRetry,
     className,
 }) => {
-    const renderNotification = (noticia: NoticiaListRow) => {
+    const fn_dibujarNotificacion = (noticia: FilaListaNoticia) => {
         if (notificationsLoading) {
             return (
                 <span
@@ -115,34 +115,34 @@ const NewsTablePanel: React.FC<NewsTablePanelProps> = ({
             );
         }
         if (!noticia.estadoNotificacion) {
-            return <span className={styles.muted}>{EMPTY_VALUE}</span>;
+            return <span className={styles.muted}>{VALOR_VACIO}</span>;
         }
         return (
-            <LabelChip
-                label={ESTADO_NOTIFICACION_LABEL[noticia.estadoNotificacion]}
-                className={classNames(styles.pill, PILL_CLASS[noticia.estadoNotificacion])}
+            <ChipEtiqueta
+                label={ETIQUETA_ESTADO_NOTIFICACION[noticia.estadoNotificacion]}
+                className={classNames(styles.pill, CLASE_PASTILLA[noticia.estadoNotificacion])}
             />
         );
     };
 
-    const renderActions = (noticia: NoticiaListRow) => {
+    const fn_dibujarAcciones = (noticia: FilaListaNoticia) => {
         if (noticia.estado === EstadoNoticia.ARCHIVADA) {
             return (
-                <Button
+                <Boton
                     rounded
                     color="success"
                     className={styles.actionButton}
                     onClick={() => onRestore?.(noticia.id)}
                 >
                     Restaurar
-                </Button>
+                </Boton>
             );
         }
 
         // No hay borrado (README "Noticias CMS" sección 3): todas, incluidos los borradores, se archivan.
         return (
             <>
-                <Button
+                <Boton
                     rounded
                     variant="outlined"
                     color="neutral-light"
@@ -150,52 +150,52 @@ const NewsTablePanel: React.FC<NewsTablePanelProps> = ({
                     onClick={() => onEdit?.(noticia.id)}
                 >
                     Editar
-                </Button>
-                <Button rounded className={styles.actionButton} onClick={() => onArchive?.(noticia.id)}>
+                </Boton>
+                <Boton rounded className={styles.actionButton} onClick={() => onArchive?.(noticia.id)}>
                     Archivar
-                </Button>
+                </Boton>
             </>
         );
     };
 
-    const visibleColumns = COLUMNS.filter(
+    const v_columnasVisibles = COLUMNAS.filter(
         (column) =>
             (column.key !== "notificacion" || showNotifications) && (column.key !== "acciones" || canEdit),
     );
 
-    const renderCell = (key: ColumnKey, noticia: NoticiaListRow) => {
+    const fn_dibujarCelda = (key: ClaveColumna, noticia: FilaListaNoticia) => {
         switch (key) {
             case "titulo":
                 return <span className={styles.title}>{noticia.titulo}</span>;
             case "estado":
                 return (
-                    <LabelChip
-                        label={ESTADO_NOTICIA_LABEL[noticia.estado]}
-                        className={classNames(styles.pill, PILL_CLASS[noticia.estado])}
+                    <ChipEtiqueta
+                        label={ETIQUETA_ESTADO_NOTICIA[noticia.estado]}
+                        className={classNames(styles.pill, CLASE_PASTILLA[noticia.estado])}
                     />
                 );
             case "notificacion":
-                return renderNotification(noticia);
+                return fn_dibujarNotificacion(noticia);
             case "autor":
                 return <span className={styles.text}>{noticia.autor}</span>;
             case "responsables":
-                return <NewsActivity compact activity={noticia.actividadEditorial} />;
+                return <ActividadNoticias compact activity={noticia.actividadEditorial} />;
             case "fecha":
-                return <span className={styles.text}>{formatFecha(noticia.fecha)}</span>;
+                return <span className={styles.text}>{fn_formatearFecha(noticia.fecha)}</span>;
             case "acciones":
-                return <div className={styles.actions}>{renderActions(noticia)}</div>;
+                return <div className={styles.actions}>{fn_dibujarAcciones(noticia)}</div>;
         }
     };
 
-    const renderBody = () => {
+    const fn_dibujarCuerpo = () => {
         if (errorMessage)
             return (
                 <div className={styles.errorState} role="alert">
                     <h2>No fue posible cargar las noticias</h2>
                     <p>{errorMessage}</p>
-                    <Button variant="outlined" onClick={onRetry}>
+                    <Boton variant="outlined" onClick={onRetry}>
                         Reintentar noticias
-                    </Button>
+                    </Boton>
                 </div>
             );
         if (loading)
@@ -209,7 +209,7 @@ const NewsTablePanel: React.FC<NewsTablePanelProps> = ({
         if (!noticias.length)
             return (
                 <div className={styles.emptyState}>
-                    <Icon name="file-lines-regular" size={24} />
+                    <Icono name="file-lines-regular" size={24} />
                     <h2>
                         {isEmpty ? "Aún no hay noticias" : "No hay noticias que coincidan con el filtro."}
                     </h2>
@@ -219,7 +219,7 @@ const NewsTablePanel: React.FC<NewsTablePanelProps> = ({
                             : "Prueba con otro título o restablece los filtros."}
                     </p>
                     {!isEmpty && (
-                        <Button
+                        <Boton
                             variant="outlined"
                             onClick={() => {
                                 onFilterChange("all");
@@ -227,7 +227,7 @@ const NewsTablePanel: React.FC<NewsTablePanelProps> = ({
                             }}
                         >
                             Limpiar filtros
-                        </Button>
+                        </Boton>
                     )}
                 </div>
             );
@@ -237,7 +237,7 @@ const NewsTablePanel: React.FC<NewsTablePanelProps> = ({
                     <caption>Noticias del filtro seleccionado</caption>
                     <thead>
                         <tr>
-                            {visibleColumns.map((c) => (
+                            {v_columnasVisibles.map((c) => (
                                 <th key={c.key} scope="col">
                                     {c.label}
                                 </th>
@@ -247,9 +247,9 @@ const NewsTablePanel: React.FC<NewsTablePanelProps> = ({
                     <tbody>
                         {noticias.map((n) => (
                             <tr key={n.id}>
-                                {visibleColumns.map((c) => (
+                                {v_columnasVisibles.map((c) => (
                                     <td key={c.key} data-column={c.key}>
-                                        {renderCell(c.key, n)}
+                                        {fn_dibujarCelda(c.key, n)}
                                     </td>
                                 ))}
                             </tr>
@@ -263,15 +263,15 @@ const NewsTablePanel: React.FC<NewsTablePanelProps> = ({
     return (
         <div className={classNames(styles.NewsTablePanel, className)}>
             <div className={styles.toolbar}>
-                <ToggleButton
+                <BotonAlternar
                     variant="segmented"
-                    options={FILTER_OPTIONS}
+                    options={OPCIONES_FILTRO}
                     value={filter}
-                    onChange={(value) => onFilterChange(value as NewsFilter)}
+                    onChange={(value) => onFilterChange(value as FiltroNoticias)}
                     disabled={loading}
                 />
 
-                <SearchField
+                <CampoBusqueda
                     value={search}
                     placeholder="Buscar noticia"
                     onChange={onSearchChange}
@@ -280,9 +280,9 @@ const NewsTablePanel: React.FC<NewsTablePanelProps> = ({
                 />
             </div>
 
-            {renderBody()}
+            {fn_dibujarCuerpo()}
         </div>
     );
 };
 
-export default NewsTablePanel;
+export default PanelTablaNoticias;

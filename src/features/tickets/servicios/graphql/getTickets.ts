@@ -9,7 +9,7 @@
  * - Soporta filtros: estadoId, categoriaId, usuarioAsignadoId, prioridadId.
  * - Retorna todos los campos del ticket
  */
-export const GET_TICKETS_QUERY = `
+export const CONSULTA_OBTENER_TICKETS = `
   query Tickets($filters: TicketFilterInput) {
     tickets(filters: $filters) {
       asignado {

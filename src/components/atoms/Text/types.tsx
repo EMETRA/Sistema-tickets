@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
-export type TextVariant = "body" | "muted" | "caption" | "overline" | "navLabel";
-export interface TextProps {
+export type VarianteTexto = "body" | "muted" | "caption" | "overline" | "navLabel";
+export interface PropsTexto {
     children: ReactNode;
-    variant?: TextVariant;
+    variant?: VarianteTexto;
     className?: string;
 }

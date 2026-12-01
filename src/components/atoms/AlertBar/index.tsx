@@ -1,2 +1,2 @@
-export { default as AlertBar } from "./AlertBar";
+export { default as BarraAlerta } from "./AlertBar";
 export * from "./types";

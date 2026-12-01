@@ -1,4 +1,4 @@
-export const SEND_EMAIL_NOTIFICATION_MUTATION = `
+export const MUTACION_ENVIAR_NOTIFICACION_CORREO = `
     mutation EnviarNotificacionCorreo($input: EnviarNotificacionCorreoInput!, $pdf: Upload!) {
         enviarNotificacionCorreo(input: $input, pdf: $pdf) {
             success

@@ -1,2 +1,2 @@
-export { default as LoadingModal } from "./LoadingModal";
-export type { LoadingModalProps } from "./types";
+export { default as ModalCargando } from "./LoadingModal";
+export type { PropsModalCargando } from "./types";

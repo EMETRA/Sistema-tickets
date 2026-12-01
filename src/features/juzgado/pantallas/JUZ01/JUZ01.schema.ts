@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const JUZ01Schema = z.object({
+export const EsquemaJUZ01 = z.object({
     caseNumber: z
         .string()
         .trim()
@@ -9,4 +9,4 @@ export const JUZ01Schema = z.object({
         }),
 });
 
-export type JUZ01FormValues = z.infer<typeof JUZ01Schema>;
+export type ValoresFormularioJUZ01 = z.infer<typeof EsquemaJUZ01>;

@@ -1,35 +1,35 @@
 "use client";
-import { usePlatformQueries } from "@/compartido/plataforma/query";
-import type { PageResult, PlatformRecord } from "@/compartido/plataforma/types";
-import { daysFromToday } from "../AssetsPanel/assetDates";
-import { portsUsed } from "./networkStyle";
+import { useConsultasPlataforma } from "@/compartido/plataforma/query";
+import type { ResultadoPagina, RegistroPlataforma } from "@/compartido/plataforma/types";
+import { fn_obtenerDiasDesdeHoy } from "../AssetsPanel/assetDates";
+import { fn_obtenerPuertosUsados } from "./networkStyle";
 import tiles from "../AssetsPanel/AssetsPanel.module.scss";
 
 /** Resumen de la red: tamaño, enlaces activos, ocupación de puertos y revisiones pendientes. */
-export function NetworkOverview({
+export function ResumenRed({
     revision = 0,
     onSelect,
 }: {
     revision?: number;
     onSelect: (tab: string) => void;
 }) {
-    const lists = usePlatformQueries<PageResult<PlatformRecord>>(
+    const v_listas = useConsultasPlataforma<ResultadoPagina<RegistroPlataforma>>(
         ["/records/dispositivos?limit=100", "/records/conexiones?limit=100"],
         { revision },
     );
-    const [d, e] = lists.data;
-    const edges = e?.items || [];
-    const totalPorts = d ? d.items.reduce((n, r) => n + (Number(r.datos.puertos) || 0), 0) : 0;
-    const usedPorts = d ? d.items.reduce((n, r) => n + portsUsed(r, edges), 0) : 0;
-    const counts = d
+    const [v_d, v_e] = v_listas.data;
+    const v_bordes = v_e?.items || [];
+    const v_puertosTotal = v_d ? v_d.items.reduce((n, r) => n + (Number(r.datos.puertos) || 0), 0) : 0;
+    const v_puertosUsados = v_d ? v_d.items.reduce((n, r) => n + fn_obtenerPuertosUsados(r, v_bordes), 0) : 0;
+    const v_conteos = v_d
         ? {
-              devices: d.total,
-              links: edges.filter((x) => x.estado !== "INACTIVO").length,
-              inactive: edges.filter((x) => x.estado === "INACTIVO").length,
-              occupancy: totalPorts ? Math.round((usedPorts / totalPorts) * 100) : undefined,
-              stale: d.items.filter((r) => {
-                  const days = daysFromToday(r.datos.ultimaRevision);
-                  return days === null || days < -180;
+              devices: v_d.total,
+              links: v_bordes.filter((x) => x.estado !== "INACTIVO").length,
+              inactive: v_bordes.filter((x) => x.estado === "INACTIVO").length,
+              occupancy: v_puertosTotal ? Math.round((v_puertosUsados / v_puertosTotal) * 100) : undefined,
+              stale: v_d.items.filter((r) => {
+                  const v_dias = fn_obtenerDiasDesdeHoy(r.datos.ultimaRevision);
+                  return v_dias === null || v_dias < -180;
               }).length,
           }
         : ({} as {
@@ -39,39 +39,39 @@ export function NetworkOverview({
               occupancy?: number;
               stale?: number;
           });
-    const items = [
+    const v_elementos = [
         {
             tab: "dispositivos",
             label: "Dispositivos",
-            value: counts.devices,
+            value: v_conteos.devices,
             hint: "Registrados en la red",
             tone: "info",
         },
         {
             tab: "conexiones",
             label: "Enlaces activos",
-            value: counts.links,
-            hint: counts.inactive ? `${counts.inactive} inactivos` : "Todos activos",
+            value: v_conteos.links,
+            hint: v_conteos.inactive ? `${v_conteos.inactive} inactivos` : "Todos activos",
             tone: "neutral",
         },
         {
             tab: "mapa",
             label: "Ocupación de puertos",
-            value: counts.occupancy === undefined ? undefined : counts.occupancy + "%",
+            value: v_conteos.occupancy === undefined ? undefined : v_conteos.occupancy + "%",
             hint: "Puertos con enlace",
-            tone: (counts.occupancy || 0) > 85 ? "danger" : "neutral",
+            tone: (v_conteos.occupancy || 0) > 85 ? "danger" : "neutral",
         },
         {
             tab: "dispositivos",
             label: "Sin revisión reciente",
-            value: counts.stale,
+            value: v_conteos.stale,
             hint: "Más de 180 días o sin registro",
-            tone: counts.stale ? "warning" : "neutral",
+            tone: v_conteos.stale ? "warning" : "neutral",
         },
     ];
     return (
         <div className={tiles.overview} role="group" aria-label="Resumen de la red">
-            {items.map((t) => (
+            {v_elementos.map((t) => (
                 <button
                     key={t.label}
                     type="button"
@@ -87,4 +87,4 @@ export function NetworkOverview({
         </div>
     );
 }
-export default NetworkOverview;
+export default ResumenRed;

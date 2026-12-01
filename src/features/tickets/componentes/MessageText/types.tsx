@@ -1,11 +1,11 @@
-import { AvatarProps } from "@/components/atoms/Avatar";
-import { FileProps } from "@/components/atoms/File";
+import { PropsAvatar } from "@/components/atoms/Avatar";
+import { PropsArchivo } from "@/components/atoms/File";
 
-export interface MessageTextProps {
+export interface PropsTextoMensaje {
     userName: string;
     text: string;
     timestamp: string;
-    avatarProps: AvatarProps;
-    files?: FileProps[];
+    avatarProps: PropsAvatar;
+    files?: PropsArchivo[];
     className?: string;
 }

@@ -1,24 +1,24 @@
 "use client";
-import { meetingLink, meetingPlace } from "@/features/calendario/servicios/meeting";
+import { fn_obtenerEnlaceReunion, fn_obtenerLugarReunion } from "@/features/calendario/servicios/meeting";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { usePlatformQueries } from "@/compartido/plataforma/query";
-import { usePlatform } from "@/compartido/plataforma/context";
+import { useConsultasPlataforma } from "@/compartido/plataforma/query";
+import { usePlataforma } from "@/compartido/plataforma/context";
 import {
-    activitiesForDay,
-    activityScope,
-    activityTime,
-    calendarDate,
-    monthCells,
-    shiftCalendarDay,
+    fn_obtenerActividadesParaDia,
+    fn_obtenerAlcanceActividad,
+    fn_obtenerHoraActividad,
+    fn_obtenerFechaCalendario,
+    fn_obtenerCeldasMes,
+    fn_desplazarDiaCalendario,
 } from "@/features/calendario/servicios/calendar";
-import { guatemalaDay } from "@/compartido/plataforma/dates";
-import type { PageResult, PlatformRecord } from "@/compartido/plataforma/types";
+import { fn_obtenerDiaGuatemala } from "@/compartido/plataforma/dates";
+import type { ResultadoPagina, RegistroPlataforma } from "@/compartido/plataforma/types";
 import styles from "./CalendarRail.module.scss";
-import { Skeleton } from "@/components/atoms/Skeleton";
+import { Esqueleto } from "@/components/atoms/Skeleton";
 
-type Scope = "EQUIPO" | "EMPRESA" | "PRIVADA";
-type OpsEvent = {
+type Alcance = "EQUIPO" | "EMPRESA" | "PRIVADA";
+type EventoOperaciones = {
     id: string;
     day: string;
     time?: string;
@@ -29,15 +29,19 @@ type OpsEvent = {
     href: string;
 };
 
-const cap = (text: string) => text.charAt(0).toLocaleUpperCase("es-GT") + text.slice(1);
-const DEPLOY_TONE: Record<string, string> = { CORRECTO: "success", FALLIDO: "danger", REVERTIDO: "warning" };
-const ENV: Record<string, string> = { PRODUCCION: "Producción", QA: "QA", DESARROLLO: "Desarrollo" };
+const fn_obtenerTope = (text: string) => text.charAt(0).toLocaleUpperCase("es-GT") + text.slice(1);
+const TONO_DESPLIEGUE: Record<string, string> = {
+    CORRECTO: "success",
+    FALLIDO: "danger",
+    REVERTIDO: "warning",
+};
+const ENTORNO: Record<string, string> = { PRODUCCION: "Producción", QA: "QA", DESARROLLO: "Desarrollo" };
 
 /**
  * Columna lateral del calendario con minicalendario, agenda de hoy,
  * filtros con conteo y la operación de Informática del periodo.
  */
-export function CalendarRail({
+export function RielCalendario({
     anchor,
     today,
     from,
@@ -53,92 +57,100 @@ export function CalendarRail({
     today: string;
     from: string;
     to: string;
-    records: PlatformRecord[];
-    scopes: Scope[];
-    scopeLabels: Record<Scope, string>;
-    onToggleScope: (scope: Scope) => void;
+    records: RegistroPlataforma[];
+    scopes: Alcance[];
+    scopeLabels: Record<Alcance, string>;
+    onToggleScope: (scope: Alcance) => void;
     onPick: (day: string) => void;
-    onSelect: (record: PlatformRecord) => void;
+    onSelect: (record: RegistroPlataforma) => void;
 }) {
-    const { data } = usePlatform();
+    const { data: v_datos } = usePlataforma();
     // Mes del minicalendario: sigue al periodo visible salvo que la persona lo cambie.
-    const [picked, setPicked] = useState({ anchor, month: anchor });
-    const month = picked.anchor === anchor ? picked.month : anchor;
-    const setMonth = (value: string) => setPicked({ anchor, month: value });
-    const [now, setNow] = useState(() => Date.now());
-    const showOps = !!(
-        data?.definitions.intervenciones?.actions.LEER || data?.definitions.despliegues?.actions.LEER
+    const [v_elegido, fn_asignarElegido] = useState({ anchor, month: anchor });
+    const v_mes = v_elegido.anchor === anchor ? v_elegido.month : anchor;
+    const fn_asignarMes = (value: string) => fn_asignarElegido({ anchor, month: value });
+    const [v_ahora, fn_asignarAhora] = useState(() => Date.now());
+    const v_mostrarOperaciones = !!(
+        v_datos?.definitions.intervenciones?.actions.LEER || v_datos?.definitions.despliegues?.actions.LEER
     );
 
     useEffect(() => {
-        const timer = setInterval(() => setNow(Date.now()), 60000);
-        return () => clearInterval(timer);
+        const v_temporizador = setInterval(() => fn_asignarAhora(Date.now()), 60000);
+        return () => clearInterval(v_temporizador);
     }, []);
 
     // Operación del periodo: revisiones de activos programadas y despliegues.
-    const opsLists = usePlatformQueries<PageResult<PlatformRecord>>(
+    const v_listasOperaciones = useConsultasPlataforma<ResultadoPagina<RegistroPlataforma>>(
         ["intervenciones", "despliegues", "activos", "aplicaciones"].map((t) => `/records/${t}?limit=100`),
-        { enabled: showOps },
+        { enabled: v_mostrarOperaciones },
     );
-    const ops = useMemo<OpsEvent[] | null>(() => {
-        if (!showOps || opsLists.pending) return null;
-        const [work, deploys, assets, apps] = opsLists.data.map((r) => r?.items ?? []);
-        const first = guatemalaDay(new Date(from)),
-            last = guatemalaDay(new Date(Date.parse(to) - 1));
+    const v_operaciones = useMemo<EventoOperaciones[] | null>(() => {
+        if (!v_mostrarOperaciones || v_listasOperaciones.pending) return null;
+        const [v_trabajo, v_despliegues, v_activos, v_apps] = v_listasOperaciones.data.map(
+            (r) => r?.items ?? [],
+        );
+        const v_primero = fn_obtenerDiaGuatemala(new Date(from)),
+            v_ultimo = fn_obtenerDiaGuatemala(new Date(Date.parse(to) - 1));
 
-        const name = (rows: PlatformRecord[], id: unknown) => rows.find((r) => r.id === id)?.nombre;
-        const inRange = (day: string) => day >= first && day <= last;
-        const revisions: OpsEvent[] = work
+        const fn_obtenerNombre = (rows: RegistroPlataforma[], id: unknown) =>
+            rows.find((r) => r.id === id)?.nombre;
+        const fn_estaEnRango = (day: string) => day >= v_primero && day <= v_ultimo;
+        const v_revisiones: EventoOperaciones[] = v_trabajo
             .filter(
                 (w) =>
                     /^\d{4}-\d{2}-\d{2}$/.test(String(w.datos.proximaRevision || "")) &&
-                    inRange(String(w.datos.proximaRevision)),
+                    fn_estaEnRango(String(w.datos.proximaRevision)),
             )
             .map((w) => ({
                 id: "r" + w.id,
                 day: String(w.datos.proximaRevision),
                 kind: "revision" as const,
-                title: "Revisión: " + (name(assets, w.datos.activoId) || w.nombre),
+                title: "Revisión: " + (fn_obtenerNombre(v_activos, w.datos.activoId) || w.nombre),
                 detail: w.nombre,
                 tone: String(w.datos.proximaRevision) < today ? "danger" : "warning",
                 href: "/espacio/inventario?view=mantenimientos",
             }));
-        const releases: OpsEvent[] = deploys
-            .filter((d) => d.datos.fecha && inRange(guatemalaDay(new Date(String(d.datos.fecha)))))
+        const v_versiones: EventoOperaciones[] = v_despliegues
+            .filter(
+                (d) =>
+                    d.datos.fecha && fn_estaEnRango(fn_obtenerDiaGuatemala(new Date(String(d.datos.fecha)))),
+            )
             .map((d) => ({
                 id: "d" + d.id,
-                day: guatemalaDay(new Date(String(d.datos.fecha))),
-                time: activityTime(d.datos.fecha),
+                day: fn_obtenerDiaGuatemala(new Date(String(d.datos.fecha))),
+                time: fn_obtenerHoraActividad(d.datos.fecha),
                 kind: "despliegue" as const,
-                title: `${name(apps, d.datos.aplicacionId) || "Sistema"} ${String(d.datos.revision || "")}`,
-                detail: `${ENV[String(d.datos.entorno)] || d.datos.entorno} · ${String(d.datos.resultado || "").toLowerCase()}`,
-                tone: DEPLOY_TONE[String(d.datos.resultado)] || "neutral",
+                title: `${fn_obtenerNombre(v_apps, d.datos.aplicacionId) || "Sistema"} ${String(d.datos.revision || "")}`,
+                detail: `${ENTORNO[String(d.datos.entorno)] || d.datos.entorno} · ${String(d.datos.resultado || "").toLowerCase()}`,
+                tone: TONO_DESPLIEGUE[String(d.datos.resultado)] || "neutral",
                 href: "/espacio/sistemas",
             }));
-        const events = [...revisions, ...releases].sort(
+        const v_eventos = [...v_revisiones, ...v_versiones].sort(
             (a, b) => a.day.localeCompare(b.day) || (a.time || "").localeCompare(b.time || ""),
         );
-        return events;
-    }, [showOps, opsLists.pending, opsLists.data, from, to, today]);
+        return v_eventos;
+    }, [v_mostrarOperaciones, v_listasOperaciones.pending, v_listasOperaciones.data, from, to, today]);
 
-    const todays = activitiesForDay(records, today)
+    const v_deHoy = fn_obtenerActividadesParaDia(records, today)
         .map((s) => s.record)
-        .filter((r) => scopes.includes(activityScope(r) as Scope))
+        .filter((r) => scopes.includes(fn_obtenerAlcanceActividad(r) as Alcance))
         .sort((a, b) => String(a.datos.inicio).localeCompare(String(b.datos.inicio)));
-    const next = todays.find((r) => Date.parse(String(r.datos.fin)) > now);
-    const minutes = next ? Math.round((Date.parse(String(next.datos.inicio)) - now) / 60000) : null;
-    const counts = (["EQUIPO", "EMPRESA", "PRIVADA"] as Scope[]).map((scope) => ({
+    const v_siguiente = v_deHoy.find((r) => Date.parse(String(r.datos.fin)) > v_ahora);
+    const v_minutos = v_siguiente
+        ? Math.round((Date.parse(String(v_siguiente.datos.inicio)) - v_ahora) / 60000)
+        : null;
+    const v_conteos = (["EQUIPO", "EMPRESA", "PRIVADA"] as Alcance[]).map((scope) => ({
         scope,
-        count: records.filter((r) => activityScope(r) === scope).length,
+        count: records.filter((r) => fn_obtenerAlcanceActividad(r) === scope).length,
     }));
-    const busyDays = new Set(
+    const v_diasOcupados = new Set(
         records.flatMap((r) => {
-            const start = guatemalaDay(new Date(String(r.datos.inicio)));
-            return [start];
+            const v_inicio = fn_obtenerDiaGuatemala(new Date(String(r.datos.inicio)));
+            return [v_inicio];
         }),
     );
-    const cells = monthCells(month);
-    const monthStart = month.slice(0, 8) + "01";
+    const v_celdas = fn_obtenerCeldasMes(v_mes);
+    const v_inicioMes = v_mes.slice(0, 8) + "01";
 
     return (
         <aside className={styles.rail} aria-label="Resumen del calendario">
@@ -147,15 +159,21 @@ export function CalendarRail({
                     <button
                         type="button"
                         aria-label="Mes anterior"
-                        onClick={() => setMonth(shiftCalendarDay(monthStart, -1))}
+                        onClick={() => fn_asignarMes(fn_desplazarDiaCalendario(v_inicioMes, -1))}
                     >
                         ‹
                     </button>
-                    <strong>{cap(calendarDate(monthStart, { month: "long", year: "numeric" }))}</strong>
+                    <strong>
+                        {fn_obtenerTope(
+                            fn_obtenerFechaCalendario(v_inicioMes, { month: "long", year: "numeric" }),
+                        )}
+                    </strong>
                     <button
                         type="button"
                         aria-label="Mes siguiente"
-                        onClick={() => setMonth(shiftCalendarDay(monthStart, 32).slice(0, 8) + "01")}
+                        onClick={() =>
+                            fn_asignarMes(fn_desplazarDiaCalendario(v_inicioMes, 32).slice(0, 8) + "01")
+                        }
                     >
                         ›
                     </button>
@@ -166,19 +184,19 @@ export function CalendarRail({
                             {d}
                         </span>
                     ))}
-                    {cells.map((day, i) =>
+                    {v_celdas.map((day, i) =>
                         day ? (
                             <button
                                 key={day}
                                 type="button"
-                                aria-label={calendarDate(day, {
+                                aria-label={fn_obtenerFechaCalendario(day, {
                                     weekday: "long",
                                     day: "numeric",
                                     month: "long",
                                 })}
                                 aria-current={day === today ? "date" : undefined}
                                 data-selected={day === anchor || undefined}
-                                data-busy={busyDays.has(day) || undefined}
+                                data-busy={v_diasOcupados.has(day) || undefined}
                                 onClick={() => onPick(day)}
                             >
                                 {Number(day.slice(-2))}
@@ -194,63 +212,73 @@ export function CalendarRail({
                 <h3 id="rail-hoy">
                     Hoy{" "}
                     <small>
-                        {cap(calendarDate(today, { weekday: "long", day: "numeric", month: "long" }))}
+                        {fn_obtenerTope(
+                            fn_obtenerFechaCalendario(today, {
+                                weekday: "long",
+                                day: "numeric",
+                                month: "long",
+                            }),
+                        )}
                     </small>
                 </h3>
-                {next && minutes !== null && (
+                {v_siguiente && v_minutos !== null && (
                     <div className={styles.next}>
                         <p>
-                            {minutes <= 0
+                            {v_minutos <= 0
                                 ? "En curso"
-                                : minutes < 60
-                                  ? `En ${minutes} min`
-                                  : `A las ${activityTime(next.datos.inicio)}`}{" "}
-                            · <strong>{next.nombre}</strong>
+                                : v_minutos < 60
+                                  ? `En ${v_minutos} min`
+                                  : `A las ${fn_obtenerHoraActividad(v_siguiente.datos.inicio)}`}{" "}
+                            · <strong>{v_siguiente.nombre}</strong>
                         </p>
-                        {meetingLink(next.datos.lugar) && (
+                        {fn_obtenerEnlaceReunion(v_siguiente.datos.lugar) && (
                             <a
                                 className={styles.joinNext}
-                                href={meetingLink(next.datos.lugar)!}
+                                href={fn_obtenerEnlaceReunion(v_siguiente.datos.lugar)!}
                                 target="_blank"
                                 rel="noreferrer noopener"
                             >
-                                <VideoGlyph /> {minutes <= 10 ? "Unirse ahora" : "Unirse a la reunión"}
+                                <GlifoVideo /> {v_minutos <= 10 ? "Unirse ahora" : "Unirse a la reunión"}
                             </a>
                         )}
                     </div>
                 )}
                 <ul className={styles.today}>
-                    {todays.map((r) => {
-                        const link = meetingLink(r.datos.lugar),
-                            past = Date.parse(String(r.datos.fin)) < now,
-                            room = link ? meetingPlace(r.datos.lugar) : String(r.datos.lugar || "");
+                    {v_deHoy.map((r) => {
+                        const v_enlace = fn_obtenerEnlaceReunion(r.datos.lugar),
+                            v_esPasado = Date.parse(String(r.datos.fin)) < v_ahora,
+                            v_sala = v_enlace
+                                ? fn_obtenerLugarReunion(r.datos.lugar)
+                                : String(r.datos.lugar || "");
                         return (
-                            <li key={r.id} className={link && !past ? styles.withJoin : undefined}>
+                            <li key={r.id} className={v_enlace && !v_esPasado ? styles.withJoin : undefined}>
                                 <button
                                     type="button"
-                                    data-scope={activityScope(r)}
-                                    data-past={past || undefined}
+                                    data-scope={fn_obtenerAlcanceActividad(r)}
+                                    data-past={v_esPasado || undefined}
                                     onClick={() => onSelect(r)}
                                 >
-                                    <span className={styles.time}>{activityTime(r.datos.inicio)}</span>
+                                    <span className={styles.time}>
+                                        {fn_obtenerHoraActividad(r.datos.inicio)}
+                                    </span>
                                     <span className={styles.what}>
                                         {r.nombre}
-                                        {(link || room) && (
+                                        {(v_enlace || v_sala) && (
                                             <small>
-                                                {link && (
+                                                {v_enlace && (
                                                     <>
-                                                        <VideoGlyph /> Virtual{room ? " · " : ""}
+                                                        <GlifoVideo /> Virtual{v_sala ? " · " : ""}
                                                     </>
                                                 )}
-                                                {room}
+                                                {v_sala}
                                             </small>
                                         )}
                                     </span>
                                 </button>
-                                {link && !past && (
+                                {v_enlace && !v_esPasado && (
                                     <a
                                         className={styles.join}
-                                        href={link}
+                                        href={v_enlace}
                                         target="_blank"
                                         rel="noreferrer noopener"
                                         aria-label={"Unirse a " + r.nombre}
@@ -261,14 +289,14 @@ export function CalendarRail({
                             </li>
                         );
                     })}
-                    {!todays.length && <li className={styles.none}>Sin actividades para hoy.</li>}
+                    {!v_deHoy.length && <li className={styles.none}>Sin actividades para hoy.</li>}
                 </ul>
             </section>
 
             <section className={styles.block} aria-labelledby="rail-filtros">
                 <h3 id="rail-filtros">Mostrar</h3>
                 <div className={styles.scopes} role="group" aria-label="Filtrar actividades por visibilidad">
-                    {counts.map(({ scope, count }) => (
+                    {v_conteos.map(({ scope, count }) => (
                         <button
                             key={scope}
                             type="button"
@@ -284,22 +312,25 @@ export function CalendarRail({
                 </div>
             </section>
 
-            {showOps && (
+            {v_mostrarOperaciones && (
                 <section className={styles.block} aria-labelledby="rail-ops">
                     <h3 id="rail-ops">
                         Operación de Informática <small>en este periodo</small>
                     </h3>
                     <ul className={styles.ops}>
-                        {ops === null && (
+                        {v_operaciones === null && (
                             <li aria-hidden="false">
-                                <Skeleton variant="lines" rows={2} label="Cargando operaciones de hoy…" />
+                                <Esqueleto variant="lines" rows={2} label="Cargando operaciones de hoy…" />
                             </li>
                         )}
-                        {ops?.map((e) => (
+                        {v_operaciones?.map((e) => (
                             <li key={e.id} data-tone={e.tone}>
                                 <Link href={e.href}>
                                     <span className={styles.opsDay}>
-                                        {calendarDate(e.day, { weekday: "short", day: "numeric" })}
+                                        {fn_obtenerFechaCalendario(e.day, {
+                                            weekday: "short",
+                                            day: "numeric",
+                                        })}
                                         {e.time && <small>{e.time}</small>}
                                     </span>
                                     <span className={styles.what}>
@@ -312,7 +343,7 @@ export function CalendarRail({
                                 </Link>
                             </li>
                         ))}
-                        {ops?.length === 0 && (
+                        {v_operaciones?.length === 0 && (
                             <li className={styles.none}>Sin revisiones ni despliegues en este periodo.</li>
                         )}
                     </ul>
@@ -321,9 +352,9 @@ export function CalendarRail({
         </aside>
     );
 }
-export default CalendarRail;
+export default RielCalendario;
 
-function VideoGlyph() {
+function GlifoVideo() {
     return (
         <svg
             viewBox="0 0 24 24"

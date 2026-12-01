@@ -25,7 +25,7 @@ export interface ReporteAnuladoTipoInfo {
 /**
  * Respuesta para obtener tipos de reportes
  */
-export interface GetReporteAnuladosTiposResponse {
+export interface RespuestaObtenerReporteAnuladosTipos {
     reporteAnuladosTipos: ReporteAnuladoTipoInfo[];
 }
 
@@ -36,7 +36,7 @@ export interface GetReporteAnuladosTiposResponse {
  * - Fechas válidas del calendario
  * - fechaInicio <= fechaFin
  */
-export interface ReporteAnuladosInput {
+export interface EntradaReporteAnulados {
     fechaInicio: string;
     fechaFin: string;
     tipoReporte: TipoReporteAnulado;
@@ -73,7 +73,7 @@ export interface ReporteAnuladosResultado {
 /**
  * Respuesta para obtener resultados del reporte
  */
-export interface GetReporteAnuladosResultadosResponse {
+export interface RespuestaObtenerReporteAnuladosResultados {
     reporteAnuladosResultados: ReporteAnuladosResultado;
 }
 
@@ -81,7 +81,7 @@ export interface GetReporteAnuladosResultadosResponse {
  * Exportación Excel del reporte (base64)
  * Incluye información de bitácora si está configurada
  */
-export interface ReporteAnuladosExcelExport {
+export interface ExportacionReporteAnuladosExcel {
     filename: string;
     mimeType: string;
     contentBase64: string;
@@ -92,6 +92,6 @@ export interface ReporteAnuladosExcelExport {
 /**
  * Respuesta para exportar a Excel
  */
-export interface GetReporteAnuladosExcelResponse {
-    reporteAnuladosExportExcel: ReporteAnuladosExcelExport;
+export interface RespuestaObtenerReporteAnuladosExcel {
+    reporteAnuladosExportExcel: ExportacionReporteAnuladosExcel;
 }

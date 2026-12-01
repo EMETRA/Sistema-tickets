@@ -1,25 +1,31 @@
 "use client";
 import { useCallback } from "react";
-import { useCreateTicket } from "@/features/tickets/hooks/useCreateTicket";
-import type { TicketFormData } from "@/features/tickets/componentes/TicketCreationPanel/types";
-import { useAuthStore } from "@/compartido/estado/useAuthStore";
+import { useCrearTicket } from "@/features/tickets/hooks/useCreateTicket";
+import type { DatosFormularioTicket } from "@/features/tickets/componentes/TicketCreationPanel/types";
+import { useAlmacenAutenticacion } from "@/compartido/estado/useAuthStore";
 
-export const TICKET_DEPARTMENTS = [
+export const DEPARTAMENTOS_TICKET = [
     { label: "Técnico", value: "1" },
     { label: "Desarrollador", value: "2" },
 ];
 
 /** Flujo único de creación: lo comparten la página /tickets-creation y la ventana. */
-export function useSubmitTicket() {
-    const { createTicket, loading, error, uploadProgress } = useCreateTicket();
-    const userId = useAuthStore((state) => state.getUserId());
-    const role = useAuthStore((state) => state.getRole());
+export function useEnviarTicket() {
+    const {
+        createTicket: fn_crearTicket,
+        loading: v_estaCargando,
+        error: v_error,
+        uploadProgress: v_progresoSubida,
+    } = useCrearTicket();
+    const v_idUsuario = useAlmacenAutenticacion((state) => state.getUserId());
+    const v_rol = useAlmacenAutenticacion((state) => state.getRole());
 
-    const submit = useCallback(
-        async (data: TicketFormData) => {
-            if (!Number.isSafeInteger(Number(userId)) || Number(userId) <= 0) return null;
-            const usuarioAsignadoId = role === "ADMINISTRADOR" && userId ? parseInt(userId, 10) : undefined;
-            const result = await createTicket(
+    const fn_enviar = useCallback(
+        async (data: DatosFormularioTicket) => {
+            if (!Number.isSafeInteger(Number(v_idUsuario)) || Number(v_idUsuario) <= 0) return null;
+            const v_usuarioAsignadoId =
+                v_rol === "ADMINISTRADOR" && v_idUsuario ? parseInt(v_idUsuario, 10) : undefined;
+            const v_resultado = await fn_crearTicket(
                 {
                     titulo: data.subject,
                     descripcion: data.description,
@@ -28,17 +34,17 @@ export function useSubmitTicket() {
                             ? parseInt(data.departmentId, 10)
                             : data.departmentId,
                     prioridadId: 2,
-                    estadoId: usuarioAsignadoId ? 2 : 1,
-                    usuarioCreadorId: Number(userId),
-                    usuarioAsignadoId,
+                    estadoId: v_usuarioAsignadoId ? 2 : 1,
+                    usuarioCreadorId: Number(v_idUsuario),
+                    usuarioAsignadoId: v_usuarioAsignadoId,
                     tiempoEstimado: 60,
                 },
                 data.files.map((f) => f.file),
             );
-            return result.ticket;
+            return v_resultado.ticket;
         },
-        [createTicket, role, userId],
+        [fn_crearTicket, v_rol, v_idUsuario],
     );
 
-    return { submit, loading, error, uploadProgress };
+    return { submit: fn_enviar, loading: v_estaCargando, error: v_error, uploadProgress: v_progresoSubida };
 }

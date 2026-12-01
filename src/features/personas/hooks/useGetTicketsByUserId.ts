@@ -13,7 +13,7 @@
  */
 
 import { useState, useCallback, useEffect } from "react";
-import { apiFetch } from "@/compartido/api/graphql/client";
+import { fn_consultarApi } from "@/compartido/api/graphql/client";
 import { type Ticket } from "@/features/tickets/servicios/graphql/types";
 
 /**
@@ -27,44 +27,44 @@ import { type Ticket } from "@/features/tickets/servicios/graphql/types";
  * const { data, loading, error } = useGetTicketsByUserId('123');
  * ```
  */
-export function useGetTicketsByUserId(userId: string) {
-    const [data, setData] = useState<Ticket[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<Error | null>(null);
+export function useObtenerTicketsPorIdUsuario(userId: string) {
+    const [v_datos, fn_asignarDatos] = useState<Ticket[]>([]);
+    const [v_estaCargando, fn_asignarEstaCargando] = useState(false);
+    const [v_error, fn_asignarError] = useState<Error | null>(null);
 
     /**
    * Ejecuta fetch a /api/tickets con filtros
    */
-    const refetch = useCallback(async () => {
+    const fn_recargar = useCallback(async () => {
         if (!Number.isSafeInteger(Number(userId)) || Number(userId) <= 0) return;
-        setLoading(true);
-        setError(null);
+        fn_asignarEstaCargando(true);
+        fn_asignarError(null);
 
         try {
             // Construir URL
-            const url = `/api/tickets/usuario/${userId}`;
+            const v_url = `/api/tickets/usuario/${userId}`;
 
             // Hacer request al route handler
-            const response = await apiFetch<{ tickets: Ticket[] }>(url);
+            const v_respuesta = await fn_consultarApi<{ tickets: Ticket[] }>(v_url);
 
-            setData(response.tickets || []);
+            fn_asignarDatos(v_respuesta.tickets || []);
         } catch (err) {
-            const error = err instanceof Error ? err : new Error(String(err));
-            setError(error);
+            const v_error = err instanceof Error ? err : new Error(String(err));
+            fn_asignarError(v_error);
         } finally {
-            setLoading(false);
+            fn_asignarEstaCargando(false);
         }
     }, [userId]);
 
     // Auto-fetch cuando los filtros cambien
     useEffect(() => {
-        refetch();
-    }, [refetch]);
+        fn_recargar();
+    }, [fn_recargar]);
 
     return {
-        data,
-        loading,
-        error,
-        refetch,
+        data: v_datos,
+        loading: v_estaCargando,
+        error: v_error,
+        refetch: fn_recargar,
     };
 }

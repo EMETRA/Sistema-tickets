@@ -1,5 +1,8 @@
-import { graphqlRequestClient, apiFetch } from "../../../../compartido/api/graphql/client";
-import { ArchivoJuzgadoError, referenciaArchivo } from "./juzgado-archivo";
+import {
+    fn_obtenerClienteSolicitudGraphql,
+    fn_consultarApi,
+} from "../../../../compartido/api/graphql/client";
+import { ErrorArchivoJuzgado, fn_obtenerReferenciaArchivo } from "./juzgado-archivo";
 export type CoincidenciaJuzgado = {
     codigoCaso: string;
     usoPlaca: string;
@@ -8,21 +11,30 @@ export type CoincidenciaJuzgado = {
     registradaEn: string;
     remision?: string | null;
 };
-export async function buscarCasosJuzgado(prefijo: string): Promise<CoincidenciaJuzgado[]> {
-    const opciones = { variables: { prefijo } };
-    const query = `query BuscarCasos($prefijo: String!) {
+export async function fn_buscarCasosJuzgado(prefijo: string): Promise<CoincidenciaJuzgado[]> {
+    const v_opciones = { variables: { prefijo } };
+    const v_consulta = `query BuscarCasos($prefijo: String!) {
       viviJuzgadoBuscar(prefijo:$prefijo) { codigoCaso usoPlaca placa estado registradaEn remision }
     }`;
     try {
-        return (await graphqlRequestClient<{ viviJuzgadoBuscar: CoincidenciaJuzgado[] }>(query, opciones))
-            .viviJuzgadoBuscar;
+        return (
+            await fn_obtenerClienteSolicitudGraphql<{ viviJuzgadoBuscar: CoincidenciaJuzgado[] }>(
+                v_consulta,
+                v_opciones,
+            )
+        ).viviJuzgadoBuscar;
     } catch (error) {
-        if (!contratoAnterior(error, /^Cannot query field "remision" on type "ViviJuzgadoCoincidencia"\./))
+        if (
+            !fn_esContratoAnterior(
+                error,
+                /^Cannot query field "remision" on type "ViviJuzgadoCoincidencia"\./,
+            )
+        )
             throw error;
         return (
-            await graphqlRequestClient<{ viviJuzgadoBuscar: CoincidenciaJuzgado[] }>(
-                query.replace(" registradaEn remision", " registradaEn"),
-                opciones,
+            await fn_obtenerClienteSolicitudGraphql<{ viviJuzgadoBuscar: CoincidenciaJuzgado[] }>(
+                v_consulta.replace(" registradaEn remision", " registradaEn"),
+                v_opciones,
             )
         ).viviJuzgadoBuscar;
     }
@@ -167,21 +179,21 @@ export type DetalleJuzgado = {
         documentos: DocumentoJuzgado[];
     } | null;
 };
-export type RecepcionInput = {
+export type EntradaRecepcion = {
     codigoCaso: string;
     codigoJuzgado: string;
     requestId: string;
     numeroInterno?: string;
     observacion?: string;
 };
-export type ResolucionInput = {
+export type EntradaResolucion = {
     idExpediente: string;
     fundamento: string;
     requestId: string;
     claveIdempotencia: string;
     versionExpediente?: string;
 };
-export type GestionInput = {
+export type EntradaGestion = {
     idExpediente: string;
     tipoGestion: string;
     observacion: string;
@@ -241,125 +253,132 @@ export const DETALLE_JUZGADO_PMT = DETALLE_JUZGADO_ANALISIS.replace(
         "evidenciasDenuncia { id origen mime tamanoBytes estado capturadaEn }",
     );
 
-function contratoAnterior(error: unknown, campos: RegExp): boolean {
-    const errors = (
+function fn_esContratoAnterior(error: unknown, campos: RegExp): boolean {
+    const v_errores = (
         error as {
             graphQLErrors?: { message?: string; extensions?: { code?: string } }[];
         }
     )?.graphQLErrors;
     return (
-        !!errors?.length &&
-        errors.every(
+        !!v_errores?.length &&
+        v_errores.every(
             (e) => e.extensions?.code === "GRAPHQL_VALIDATION_FAILED" && campos.test(e.message || ""),
         )
     );
 }
 
-export async function consultarCasoJuzgado(codigoCaso: string): Promise<DetalleJuzgado> {
-    const opciones = { variables: { codigoCaso } };
-    const leer = (query: string) =>
-        graphqlRequestClient<{ viviJuzgadoDetalle: DetalleJuzgado }>(query, opciones);
-    let data: { viviJuzgadoDetalle: DetalleJuzgado };
-    const camposPmt =
+export async function fn_consultarCasoJuzgado(codigoCaso: string): Promise<DetalleJuzgado> {
+    const v_opciones = { variables: { codigoCaso } };
+    const fn_leer = (query: string) =>
+        fn_obtenerClienteSolicitudGraphql<{ viviJuzgadoDetalle: DetalleJuzgado }>(query, v_opciones);
+    let v_datos: { viviJuzgadoDetalle: DetalleJuzgado };
+    const v_camposPmt =
         '^Cannot query field "(?:(?:procedimiento|fechaHecho|lugar|latitud|longitud|multa)" on type "ViviJuzgadoCaso|(?:intentos|intentosPrevios)" on type "ViviJuzgadoAnalisis|capturadaEn" on type "ViviJuzgadoEvidencia)"';
-    const camposIa =
+    const v_camposIa =
         '^Cannot query field "(continuoConObservaciones|criterioMotivo|verificacionMotivo|ubicacionVehiculo|verificacionBanqueta)" on type "ViviJuzgadoAnalisis(?:Archivo)?"';
     try {
-        data = await leer(DETALLE_JUZGADO_PMT);
+        v_datos = await fn_leer(DETALLE_JUZGADO_PMT);
     } catch (error) {
-        if (!contratoAnterior(error, new RegExp(camposPmt + "|" + camposIa))) throw error;
-        data = await leer(
-            contratoAnterior(error, new RegExp(camposPmt)) ? DETALLE_JUZGADO_ANALISIS : DETALLE_JUZGADO,
+        if (!fn_esContratoAnterior(error, new RegExp(v_camposPmt + "|" + v_camposIa))) throw error;
+        v_datos = await fn_leer(
+            fn_esContratoAnterior(error, new RegExp(v_camposPmt))
+                ? DETALLE_JUZGADO_ANALISIS
+                : DETALLE_JUZGADO,
         );
     }
-    if (data?.viviJuzgadoDetalle?.codigoCaso !== codigoCaso)
+    if (v_datos?.viviJuzgadoDetalle?.codigoCaso !== codigoCaso)
         throw new Error("No se recibió el caso solicitado");
-    return data.viviJuzgadoDetalle;
+    return v_datos.viviJuzgadoDetalle;
 }
-export async function consultarSedesJuzgado(): Promise<SedeJuzgado[]> {
-    const data = await graphqlRequestClient<{ viviJuzgadoSedes: SedeJuzgado[] }>(
+export async function fn_consultarSedesJuzgado(): Promise<SedeJuzgado[]> {
+    const v_datos = await fn_obtenerClienteSolicitudGraphql<{ viviJuzgadoSedes: SedeJuzgado[] }>(
         "query ViviJuzgadoSedes { viviJuzgadoSedes { codigo nombre direccion horario } }",
     );
-    return data.viviJuzgadoSedes;
+    return v_datos.viviJuzgadoSedes;
 }
-export async function recibirCasoJuzgado(input: RecepcionInput) {
-    return graphqlRequestClient(
+export async function fn_recibirCasoJuzgado(input: EntradaRecepcion) {
+    return fn_obtenerClienteSolicitudGraphql(
         `mutation RecibirCaso($input: RegistrarRecepcionJuzgadoInput!) { viviJuzgadoRegistrarRecepcion(input: $input) { idExpediente codigoCaso estado estadoCaso reutilizada } }`,
         { variables: { input } },
     );
 }
-export async function registrarGestionJuzgado(input: GestionInput) {
-    return graphqlRequestClient(
+export async function fn_registrarGestionJuzgado(input: EntradaGestion) {
+    return fn_obtenerClienteSolicitudGraphql(
         `mutation RegistrarGestion($input: RegistrarGestionJuzgadoInput!) { viviJuzgadoRegistrarGestion(input: $input) { idGestion idExpediente tipoGestion estadoExpediente reutilizada } }`,
         { variables: { input } },
     );
 }
-export async function resolverCasoJuzgado(
+export async function fn_resolverCasoJuzgado(
     decision: "ACOGIDA" | "NO_ACOGIDA",
-    input: ResolucionInput,
+    input: EntradaResolucion,
 ): Promise<ResultadoJudicial> {
-    const operation = decision === "ACOGIDA" ? "viviJuzgadoResolverAcogida" : "viviJuzgadoResolverNoAcogida";
-    const type = decision === "ACOGIDA" ? "ResolverAcogidaInput" : "ResolverNoAcogidaInput";
-    const data = await graphqlRequestClient<Record<string, ResultadoJudicial>>(
-        `mutation ResolverCaso($input: ${type}!) { ${operation}(input: $input) { idResolucion codigoCaso estadoCaso estadoExpediente decision reutilizada estadoDocumento documento { id tipoDocumento numeroVersion versionPlantilla mime tamanoBytes generadoEn } ${decision === "NO_ACOGIDA" ? "remision { ciudad serie numero }" : ""} } }`,
+    const v_operacion =
+        decision === "ACOGIDA" ? "viviJuzgadoResolverAcogida" : "viviJuzgadoResolverNoAcogida";
+    const v_tipo = decision === "ACOGIDA" ? "ResolverAcogidaInput" : "ResolverNoAcogidaInput";
+    const v_datos = await fn_obtenerClienteSolicitudGraphql<Record<string, ResultadoJudicial>>(
+        `mutation ResolverCaso($input: ${v_tipo}!) { ${v_operacion}(input: $input) { idResolucion codigoCaso estadoCaso estadoExpediente decision reutilizada estadoDocumento documento { id tipoDocumento numeroVersion versionPlantilla mime tamanoBytes generadoEn } ${decision === "NO_ACOGIDA" ? "remision { ciudad serie numero }" : ""} } }`,
         { variables: { input } },
     );
-    return data[operation];
+    return v_datos[v_operacion];
 }
-export function generarDocumentoJuzgado(id: string) {
-    return apiFetch<DocumentoJuzgado>(
+export function fn_generarDocumentoJuzgado(id: string) {
+    return fn_consultarApi<DocumentoJuzgado>(
         `/api/JUZ01/resoluciones/${encodeURIComponent(id)}/documento/generar`,
         undefined,
         { method: "POST" },
     );
 }
-export async function obtenerArchivoJuzgado(
+export async function fn_obtenerArchivoJuzgado(
     tipo: "evidencias" | "documentos",
     id: string,
     signal?: AbortSignal,
 ) {
-    const { useAuthStore } = await import("@/compartido/estado/useAuthStore");
-    const token = useAuthStore.getState().token;
-    const response = await fetch(`/api/JUZ01/${tipo}/${encodeURIComponent(id)}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+    const { useAlmacenAutenticacion } = await import("@/compartido/estado/useAuthStore");
+    const v_token = useAlmacenAutenticacion.getState().token;
+    const v_respuesta = await fetch(`/api/JUZ01/${tipo}/${encodeURIComponent(id)}`, {
+        headers: v_token ? { Authorization: `Bearer ${v_token}` } : {},
         cache: "no-store",
         signal,
     });
-    if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new ArchivoJuzgadoError(response.status, body.codigo, body.referencia);
+    if (!v_respuesta.ok) {
+        const v_cuerpo = await v_respuesta.json().catch(() => ({}));
+        throw new ErrorArchivoJuzgado(v_respuesta.status, v_cuerpo.codigo, v_cuerpo.referencia);
     }
     if (
         !/^(image\/(jpeg|png)|video\/mp4|application\/(pdf|octet-stream))(;|$)/i.test(
-            response.headers.get("content-type") || "",
+            v_respuesta.headers.get("content-type") || "",
         )
     ) {
-        await response.body?.cancel();
-        throw new ArchivoJuzgadoError(502);
+        await v_respuesta.body?.cancel();
+        throw new ErrorArchivoJuzgado(502);
     }
-    return response.blob();
+    return v_respuesta.blob();
 }
-export async function descargarArchivoJuzgado(tipo: "evidencias" | "documentos", id: string, nombre: string) {
-    const blob = await obtenerArchivoJuzgado(tipo, id);
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = nombre;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+export async function fn_descargarArchivoJuzgado(
+    tipo: "evidencias" | "documentos",
+    id: string,
+    nombre: string,
+) {
+    const v_blob = await fn_obtenerArchivoJuzgado(tipo, id);
+    const v_url = URL.createObjectURL(v_blob);
+    const v_enlace = document.createElement("a");
+    v_enlace.href = v_url;
+    v_enlace.download = nombre;
+    document.body.appendChild(v_enlace);
+    v_enlace.click();
+    v_enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(v_url), 1000);
 }
-export function idSolicitudJuzgado(): string {
-    const bytes = crypto.getRandomValues(new Uint8Array(16));
-    return "juz-" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+export function fn_obtenerIdSolicitudJuzgado(): string {
+    const v_bytes = crypto.getRandomValues(new Uint8Array(16));
+    return "juz-" + Array.from(v_bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
-export function mensajeJuzgado(
+export function fn_obtenerMensajeJuzgado(
     error: unknown,
     contexto: "actuacion" | "busqueda" | "documento" = "actuacion",
 ): string {
-    if (error instanceof ArchivoJuzgadoError) return error.message;
-    const e = error as {
+    if (error instanceof ErrorArchivoJuzgado) return error.message;
+    const v_e = error as {
         statusCode?: number;
         referencia?: unknown;
         body?: { referencia?: unknown; codigo?: unknown };
@@ -372,39 +391,40 @@ export function mensajeJuzgado(
             };
         }[];
     };
-    const ext = e.graphQLErrors?.[0]?.extensions;
-    const status = e.statusCode || ext?.statusCode || ext?.originalError?.statusCode;
-    const ref =
-        referenciaArchivo(ext?.referencia) ||
-        referenciaArchivo(e.body?.referencia) ||
-        referenciaArchivo(e.referencia);
-    const referencia = ref ? ` Referencia: ${ref}.` : "";
-    if (status === 401 || ext?.code === "UNAUTHENTICATED")
+    const v_externo = v_e.graphQLErrors?.[0]?.extensions;
+    const v_estado = v_e.statusCode || v_externo?.statusCode || v_externo?.originalError?.statusCode;
+    const v_ref =
+        fn_obtenerReferenciaArchivo(v_externo?.referencia) ||
+        fn_obtenerReferenciaArchivo(v_e.body?.referencia) ||
+        fn_obtenerReferenciaArchivo(v_e.referencia);
+    const v_referencia = v_ref ? ` Referencia: ${v_ref}.` : "";
+    if (v_estado === 401 || v_externo?.code === "UNAUTHENTICATED")
         return "La sesión venció. Vuelve a iniciar sesión.";
-    if (status === 403 || ext?.code === "FORBIDDEN") return "Tu cuenta no tiene permiso para esta operación.";
-    if (status === 404)
+    if (v_estado === 403 || v_externo?.code === "FORBIDDEN")
+        return "Tu cuenta no tiene permiso para esta operación.";
+    if (v_estado === 404)
         return contexto === "documento"
             ? "No se encontró la resolución o el documento. Actualiza el caso para comprobar su estado."
             : "No se encontró el caso o expediente solicitado.";
-    if (status === 409)
+    if (v_estado === 409)
         return contexto === "documento"
             ? "Consulta el estado actual del documento antes de reenviar su generación."
             : "El expediente cambió o ya tiene otra actuación. Consulta su estado actual antes de continuar.";
-    if (ext?.code === "BUSQUEDA_DEMASIADO_AMPLIA")
+    if (v_externo?.code === "BUSQUEDA_DEMASIADO_AMPLIA")
         return "Hay más de 20 coincidencias. Usa los primeros 6 caracteres o el código completo para precisar la búsqueda.";
-    if (status === 400)
+    if (v_estado === 400)
         return contexto === "busqueda"
             ? "Revisa el código. Debe tener entre 3 y 36 caracteres; puedes usar sus primeros 6 caracteres o pegarlo completo."
             : "Revisa los datos de la actuación y vuelve a intentar.";
     if (contexto === "documento")
         return (
-            (e.body?.codigo === "ARCHIVO_ALMACENAMIENTO_NO_CONFIGURADO"
+            (v_e.body?.codigo === "ARCHIVO_ALMACENAMIENTO_NO_CONFIGURADO"
                 ? "La resolución está registrada. Falta configurar el almacenamiento para generar su PDF."
                 : "La resolución está registrada. No fue posible preparar el PDF; reintenta únicamente el documento.") +
-            referencia
+            v_referencia
         );
     return (
         "No se pudo completar la operación. Puedes reintentar la misma solicitud o consultar el estado actual del caso." +
-        referencia
+        v_referencia
     );
 }

@@ -1,106 +1,111 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useEffectEvent } from "react";
 import Link from "next/link";
-import { Button } from "@/components/atoms/Button";
-import { PeriodFilter, formatPeriod } from "@/components/molecules/PeriodFilter";
+import { Boton } from "@/components/atoms/Button";
+import { FiltroPeriodo, fn_formatearPeriodo } from "@/components/molecules/PeriodFilter";
 import mx from "../../metricas/pantallas/MetricsWorkspace.module.scss";
-import { platformFetch, PlatformError } from "@/compartido/plataforma/client";
-import { guatemalaDay } from "@/compartido/plataforma/dates";
-import { displayDate } from "@/compartido/utilidades/displayDate";
+import { fn_consultarPlataforma, ErrorPlataforma } from "@/compartido/plataforma/client";
+import { fn_obtenerDiaGuatemala } from "@/compartido/plataforma/dates";
+import { fn_obtenerFechaVisualizacion } from "@/compartido/utilidades/displayDate";
 import {
-    ticketReportCsv,
-    ticketReportQuery,
-    type TicketLabelReport,
-    type TicketReportSelection,
+    fn_obtenerCsvReporteTicket,
+    fn_obtenerConsultaReporteTicket,
+    type ReporteEtiquetaTicket,
+    type SeleccionReporteTicket,
 } from "@/features/tickets/servicios/ticket-reports";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 import local from "./TicketTagReport.module.scss";
-import { Skeleton } from "@/components/atoms/Skeleton";
+import { Esqueleto } from "@/components/atoms/Skeleton";
 
-export function TicketTagReport() {
-    const [selection, setSelection] = useState<TicketReportSelection>({
-        from: guatemalaDay(new Date(Date.now() - 30 * 86400000)),
-        to: guatemalaDay(),
+export function ReporteEtiquetaTicket() {
+    const [v_seleccion, fn_asignarSeleccion] = useState<SeleccionReporteTicket>({
+        from: fn_obtenerDiaGuatemala(new Date(Date.now() - 30 * 86400000)),
+        to: fn_obtenerDiaGuatemala(),
         tecnicoId: "",
         etiqueta: "",
     });
-    const [applied, setApplied] = useState<TicketReportSelection | null>(null),
-        [result, setResult] = useState<TicketLabelReport | null>(null),
-        [loading, setLoading] = useState(false),
-        [error, setError] = useState(""),
-        [reference, setReference] = useState<string>(),
-        [groupPage, setGroupPage] = useState(0);
-    const request = useRef<AbortController | null>(null);
-    const current = useRef(selection);
-    async function load(offset = 0, filters = selection) {
-        let path: string;
+    const [v_aplicado, fn_asignarAplicado] = useState<SeleccionReporteTicket | null>(null),
+        [v_resultado, fn_asignarResultado] = useState<ReporteEtiquetaTicket | null>(null),
+        [v_estaCargando, fn_asignarEstaCargando] = useState(false),
+        [v_error, fn_asignarError] = useState(""),
+        [v_referencia, fn_asignarReferencia] = useState<string>(),
+        [v_paginaGrupo, fn_asignarPaginaGrupo] = useState(0);
+    const v_solicitud = useRef<AbortController | null>(null);
+    const v_actual = useRef(v_seleccion);
+    async function fn_cargar(offset = 0, filters = v_seleccion) {
+        let v_ruta: string;
         try {
-            path = ticketReportQuery(filters, offset);
+            v_ruta = fn_obtenerConsultaReporteTicket(filters, offset);
         } catch (failure) {
-            setError(failure instanceof Error ? failure.message : "Revisa los filtros.");
+            fn_asignarError(failure instanceof Error ? failure.message : "Revisa los filtros.");
             return;
         }
-        request.current?.abort();
-        const controller = new AbortController();
-        request.current = controller;
-        setLoading(true);
-        setError("");
-        setReference(undefined);
+        v_solicitud.current?.abort();
+        const v_controlador = new AbortController();
+        v_solicitud.current = v_controlador;
+        fn_asignarEstaCargando(true);
+        fn_asignarError("");
+        fn_asignarReferencia(undefined);
         try {
-            const report = await platformFetch<TicketLabelReport>(path, {
-                signal: AbortSignal.any([controller.signal, AbortSignal.timeout(45000)]),
+            const v_reporte = await fn_consultarPlataforma<ReporteEtiquetaTicket>(v_ruta, {
+                signal: AbortSignal.any([v_controlador.signal, AbortSignal.timeout(45000)]),
             });
             if (
-                !report.resumen ||
-                !Array.isArray(report.grupos) ||
-                !Array.isArray(report.items) ||
-                !report.opciones ||
-                !Array.isArray(report.opciones.tecnicos) ||
-                !Array.isArray(report.opciones.etiquetas) ||
-                report.criterio !== "RESUELTOS_POR_FECHA_CIERRE"
+                !v_reporte.resumen ||
+                !Array.isArray(v_reporte.grupos) ||
+                !Array.isArray(v_reporte.items) ||
+                !v_reporte.opciones ||
+                !Array.isArray(v_reporte.opciones.tecnicos) ||
+                !Array.isArray(v_reporte.opciones.etiquetas) ||
+                v_reporte.criterio !== "RESUELTOS_POR_FECHA_CIERRE"
             )
                 throw Error("No se pudo interpretar el reporte de tickets.");
-            if (controller.signal.aborted) return;
-            setResult(report);
-            setApplied({ ...filters });
-            if (offset === 0) setGroupPage(0);
+            if (v_controlador.signal.aborted) return;
+            fn_asignarResultado(v_reporte);
+            fn_asignarAplicado({ ...filters });
+            if (offset === 0) fn_asignarPaginaGrupo(0);
         } catch (failure) {
-            if (!controller.signal.aborted) {
-                setError(failure instanceof Error ? failure.message : "No se pudo consultar el reporte.");
-                setReference(failure instanceof PlatformError ? failure.reference : undefined);
+            if (!v_controlador.signal.aborted) {
+                fn_asignarError(
+                    failure instanceof Error ? failure.message : "No se pudo consultar el reporte.",
+                );
+                fn_asignarReferencia(failure instanceof ErrorPlataforma ? failure.reference : undefined);
             }
         } finally {
-            if (!controller.signal.aborted) setLoading(false);
+            if (!v_controlador.signal.aborted) fn_asignarEstaCargando(false);
         }
     }
     // Carga inicial con el periodo por defecto; después cada filtro se aplica al cambiar.
-    const loadOnMount = useEffectEvent(() => void load());
+    const fn_cargarEnMontaje = useEffectEvent(() => void fn_cargar());
     useEffect(() => {
-        loadOnMount();
-        const current = request;
-        return () => current.current?.abort();
+        fn_cargarEnMontaje();
+        const v_actual = v_solicitud;
+        return () => v_actual.current?.abort();
     }, []);
-    function exportCsv() {
-        if (!result || !applied || !result.grupos.length) return;
-        const url = URL.createObjectURL(
-            new Blob([ticketReportCsv(result, applied)], {
+    function fn_exportarCsv() {
+        if (!v_resultado || !v_aplicado || !v_resultado.grupos.length) return;
+        const v_url = URL.createObjectURL(
+            new Blob([fn_obtenerCsvReporteTicket(v_resultado, v_aplicado)], {
                 type: "text/csv;charset=utf-8",
             }),
         );
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `tickets-por-etiqueta-${applied.from}-${applied.to}.csv`;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        const v_enlace = document.createElement("a");
+        v_enlace.href = v_url;
+        v_enlace.download = `tickets-por-etiqueta-${v_aplicado.from}-${v_aplicado.to}.csv`;
+        v_enlace.click();
+        setTimeout(() => URL.revokeObjectURL(v_url), 10000);
     }
-    const apply = useCallback((patch: Partial<TicketReportSelection>) => {
-        const next = { ...current.current, ...patch };
-        current.current = next;
-        setSelection(next);
-        void load(0, next);
+    const fn_aplicar = useCallback((patch: Partial<SeleccionReporteTicket>) => {
+        const v_siguiente = { ...v_actual.current, ...patch };
+        v_actual.current = v_siguiente;
+        fn_asignarSeleccion(v_siguiente);
+        void fn_cargar(0, v_siguiente);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
-    const applyPeriod = useCallback((from: string, to: string) => apply({ from, to }), [apply]);
+    const fn_aplicarPeriodo = useCallback(
+        (from: string, to: string) => fn_aplicar({ from, to }),
+        [fn_aplicar],
+    );
     return (
         <div className={local.report}>
             <div>
@@ -111,20 +116,24 @@ export function TicketTagReport() {
                 </p>
             </div>
             <div className={mx.filters} role="search" aria-label="Filtros del reporte">
-                <PeriodFilter from={selection.from} to={selection.to} onChange={applyPeriod} />
+                <FiltroPeriodo from={v_seleccion.from} to={v_seleccion.to} onChange={fn_aplicarPeriodo} />
                 <label className={mx.scope}>
                     <span>Técnico</span>
                     <select
                         aria-label="Técnico"
-                        value={selection.tecnicoId}
-                        onChange={(event) => apply({ tecnicoId: event.target.value })}
+                        value={v_seleccion.tecnicoId}
+                        onChange={(event) => fn_aplicar({ tecnicoId: event.target.value })}
                     >
                         <option value="">Todos los técnicos</option>
-                        {selection.tecnicoId &&
-                            !result?.opciones.tecnicos.some(
-                                (item) => String(item.id) === selection.tecnicoId,
-                            ) && <option value={selection.tecnicoId}>Técnico #{selection.tecnicoId}</option>}
-                        {result?.opciones.tecnicos.map((item) => (
+                        {v_seleccion.tecnicoId &&
+                            !v_resultado?.opciones.tecnicos.some(
+                                (item) => String(item.id) === v_seleccion.tecnicoId,
+                            ) && (
+                                <option value={v_seleccion.tecnicoId}>
+                                    Técnico #{v_seleccion.tecnicoId}
+                                </option>
+                            )}
+                        {v_resultado?.opciones.tecnicos.map((item) => (
                             <option key={item.id} value={String(item.id)}>
                                 {item.nombre}
                             </option>
@@ -135,45 +144,45 @@ export function TicketTagReport() {
                     <span>Etiqueta</span>
                     <select
                         aria-label="Etiqueta"
-                        value={selection.etiqueta}
-                        onChange={(event) => apply({ etiqueta: event.target.value })}
+                        value={v_seleccion.etiqueta}
+                        onChange={(event) => fn_aplicar({ etiqueta: event.target.value })}
                     >
                         <option value="">Todas las etiquetas</option>
-                        {result?.opciones.etiquetas.map((item) => (
+                        {v_resultado?.opciones.etiquetas.map((item) => (
                             <option key={item.id} value={item.id}>
                                 {item.nombre}
                             </option>
                         ))}
                     </select>
                 </label>
-                <Button
+                <Boton
                     variant="outlined"
                     className={mx.refresh}
-                    state={loading ? "loading" : "default"}
-                    onClick={() => void load(0, applied || selection)}
+                    state={v_estaCargando ? "loading" : "default"}
+                    onClick={() => void fn_cargar(0, v_aplicado || v_seleccion)}
                 >
                     Actualizar
-                </Button>
+                </Boton>
             </div>
-            {loading && <Skeleton variant="table" rows={6} label="Consultando tickets resueltos…" />}
-            {error && (
+            {v_estaCargando && <Esqueleto variant="table" rows={6} label="Consultando tickets resueltos…" />}
+            {v_error && (
                 <div role="alert" className={styles.error}>
                     <p>
-                        {error}
-                        {result ? " Se conservan los resultados de la última consulta." : ""}
+                        {v_error}
+                        {v_resultado ? " Se conservan los resultados de la última consulta." : ""}
                     </p>
-                    {reference && <p>Referencia: {reference}</p>}
+                    {v_referencia && <p>Referencia: {v_referencia}</p>}
                 </div>
             )}
-            {result && applied && (
+            {v_resultado && v_aplicado && (
                 <>
-                    <p className={mx.caption} hidden={loading}>
-                        Resultados del {formatPeriod(applied.from, applied.to)}
-                        {applied.tecnicoId
-                            ? ` · ${result.opciones.tecnicos.find((item) => String(item.id) === applied.tecnicoId)?.nombre || "Técnico seleccionado"}`
+                    <p className={mx.caption} hidden={v_estaCargando}>
+                        Resultados del {fn_formatearPeriodo(v_aplicado.from, v_aplicado.to)}
+                        {v_aplicado.tecnicoId
+                            ? ` · ${v_resultado.opciones.tecnicos.find((item) => String(item.id) === v_aplicado.tecnicoId)?.nombre || "Técnico seleccionado"}`
                             : " · Todos los técnicos"}
-                        {applied.etiqueta
-                            ? ` · ${result.opciones.etiquetas.find((item) => item.id === applied.etiqueta)?.nombre || "Etiqueta seleccionada"}`
+                        {v_aplicado.etiqueta
+                            ? ` · ${v_resultado.opciones.etiquetas.find((item) => item.id === v_aplicado.etiqueta)?.nombre || "Etiqueta seleccionada"}`
                             : ""}{" "}
                         · Hora de Guatemala.
                     </p>
@@ -181,15 +190,15 @@ export function TicketTagReport() {
                         <dl className={mx.kpis + " " + local.kpis3}>
                             <div className={mx.kpiMain}>
                                 <dt>Tickets resueltos únicos</dt>
-                                <dd>{result.resumen.tickets}</dd>
+                                <dd>{v_resultado.resumen.tickets}</dd>
                             </div>
                             <div>
                                 <dt>Técnicos identificados</dt>
-                                <dd>{result.resumen.tecnicos}</dd>
+                                <dd>{v_resultado.resumen.tecnicos}</dd>
                             </div>
                             <div>
                                 <dt>Sin clasificación histórica</dt>
-                                <dd>{result.resumen.sinClasificacionHistorica}</dd>
+                                <dd>{v_resultado.resumen.sinClasificacionHistorica}</dd>
                             </div>
                         </dl>
                     </section>
@@ -202,21 +211,21 @@ export function TicketTagReport() {
                                     tickets únicos.
                                 </p>
                             </div>
-                            <Button
+                            <Boton
                                 variant="outlined"
-                                state={loading || !result.grupos.length ? "disabled" : "default"}
-                                onClick={exportCsv}
+                                state={v_estaCargando || !v_resultado.grupos.length ? "disabled" : "default"}
+                                onClick={fn_exportarCsv}
                             >
                                 Descargar resumen CSV
-                            </Button>
+                            </Boton>
                         </div>
-                        {result.resumen.sinClasificacionHistorica > 0 && (
+                        {v_resultado.resumen.sinClasificacionHistorica > 0 && (
                             <p className={styles.muted}>
                                 Los cierres anteriores sin clasificación guardada se identifican como «Sin
                                 clasificación histórica».
                             </p>
                         )}
-                        {!result.grupos.length ? (
+                        {!v_resultado.grupos.length ? (
                             <p className={local.empty}>
                                 No hay tickets resueltos para los filtros aplicados.
                             </p>
@@ -235,8 +244,8 @@ export function TicketTagReport() {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {result.grupos
-                                                .slice(groupPage * 50, (groupPage + 1) * 50)
+                                            {v_resultado.grupos
+                                                .slice(v_paginaGrupo * 50, (v_paginaGrupo + 1) * 50)
                                                 .map((item, index) => (
                                                     <tr key={index}>
                                                         <td>{item.tecnico}</td>
@@ -247,30 +256,31 @@ export function TicketTagReport() {
                                         </tbody>
                                     </table>
                                 </div>
-                                {result.grupos.length > 50 && (
+                                {v_resultado.grupos.length > 50 && (
                                     <nav aria-label="Páginas del resumen" className={styles.toolbar}>
                                         <span>
-                                            {result.grupos.length} combinaciones · Página {groupPage + 1}
+                                            {v_resultado.grupos.length} combinaciones · Página{" "}
+                                            {v_paginaGrupo + 1}
                                         </span>
                                         <div className={styles.actions}>
-                                            <Button
+                                            <Boton
                                                 variant="outlined"
-                                                state={groupPage === 0 ? "disabled" : "default"}
-                                                onClick={() => setGroupPage((value) => value - 1)}
+                                                state={v_paginaGrupo === 0 ? "disabled" : "default"}
+                                                onClick={() => fn_asignarPaginaGrupo((value) => value - 1)}
                                             >
                                                 Resumen anterior
-                                            </Button>
-                                            <Button
+                                            </Boton>
+                                            <Boton
                                                 variant="outlined"
                                                 state={
-                                                    (groupPage + 1) * 50 >= result.grupos.length
+                                                    (v_paginaGrupo + 1) * 50 >= v_resultado.grupos.length
                                                         ? "disabled"
                                                         : "default"
                                                 }
-                                                onClick={() => setGroupPage((value) => value + 1)}
+                                                onClick={() => fn_asignarPaginaGrupo((value) => value + 1)}
                                             >
                                                 Resumen siguiente
-                                            </Button>
+                                            </Boton>
                                         </div>
                                     </nav>
                                 )}
@@ -279,7 +289,7 @@ export function TicketTagReport() {
                     </section>
                     <section className={mx.panel}>
                         <h3>Tickets que forman el reporte</h3>
-                        {!result.items.length ? (
+                        {!v_resultado.items.length ? (
                             <p className={local.empty}>No hay tickets en esta página.</p>
                         ) : (
                             <div className={styles.tableRegion}>
@@ -293,7 +303,7 @@ export function TicketTagReport() {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {result.items.map((item) => (
+                                        {v_resultado.items.map((item) => (
                                             <tr key={item.id}>
                                                 <td>
                                                     <Link
@@ -311,7 +321,7 @@ export function TicketTagReport() {
                                                 </td>
                                                 <td>{item.tecnico}</td>
                                                 <td>{item.etiquetas}</td>
-                                                <td>{displayDate(item.resueltoEn)}</td>
+                                                <td>{fn_obtenerFechaVisualizacion(item.resueltoEn)}</td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -320,29 +330,37 @@ export function TicketTagReport() {
                         )}
                         <nav aria-label="Páginas de tickets del reporte" className={styles.toolbar}>
                             <p className={styles.muted}>
-                                {result.total} tickets · Hasta {result.limit} por página
+                                {v_resultado.total} tickets · Hasta {v_resultado.limit} por página
                             </p>
                             <div className={styles.actions}>
-                                <Button
+                                <Boton
                                     variant="outlined"
-                                    state={loading || result.offset === 0 ? "disabled" : "default"}
+                                    state={
+                                        v_estaCargando || v_resultado.offset === 0 ? "disabled" : "default"
+                                    }
                                     onClick={() =>
-                                        void load(Math.max(0, result.offset - result.limit), applied)
+                                        void fn_cargar(
+                                            Math.max(0, v_resultado.offset - v_resultado.limit),
+                                            v_aplicado,
+                                        )
                                     }
                                 >
                                     Tickets anteriores
-                                </Button>
-                                <Button
+                                </Boton>
+                                <Boton
                                     variant="outlined"
                                     state={
-                                        loading || result.offset + result.limit >= result.total
+                                        v_estaCargando ||
+                                        v_resultado.offset + v_resultado.limit >= v_resultado.total
                                             ? "disabled"
                                             : "default"
                                     }
-                                    onClick={() => void load(result.offset + result.limit, applied)}
+                                    onClick={() =>
+                                        void fn_cargar(v_resultado.offset + v_resultado.limit, v_aplicado)
+                                    }
                                 >
                                     Tickets siguientes
-                                </Button>
+                                </Boton>
                             </div>
                         </nav>
                     </section>

@@ -1,19 +1,19 @@
 import type { Meta } from "@storybook/nextjs-vite";
-import { ProfileHeader } from "./index";
+import { EncabezadoPerfil } from "./index";
 import { useState } from "react";
 
-const meta: Meta<typeof ProfileHeader> = {
+const META: Meta<typeof EncabezadoPerfil> = {
     title: "Organisms/ProfileHeader",
-    component: ProfileHeader,
+    component: EncabezadoPerfil,
 };
 
-export default meta;
+export default META;
 
-export const Default = () => {
-    const [view, setView] = useState("perfil");
+export const Predeterminado = () => {
+    const [v_vista, fn_asignarVista] = useState("perfil");
 
     return (
-        <ProfileHeader
+        <EncabezadoPerfil
             bannerSrc="/images/city.png"
             initials="G"
             name="Gildder Alberto Caceres Urizar"
@@ -22,8 +22,8 @@ export const Default = () => {
                 { label: "Perfil", value: "perfil" },
                 { label: "Mantenimiento", value: "mantenimiento" },
             ]}
-            switchValue={view}
-            onSwitchChange={setView}
+            switchValue={v_vista}
+            onSwitchChange={fn_asignarVista}
         />
     );
 };

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { Divider } from "./index";
+import { Divisor } from "./index";
 
-const meta: Meta<typeof Divider> = {
+const META: Meta<typeof Divisor> = {
     title: "Atoms/Divider",
-    component: Divider,
+    component: Divisor,
     tags: ["autodocs"],
     argTypes: {
         orientation: {
@@ -13,23 +13,23 @@ const meta: Meta<typeof Divider> = {
     },
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const Horizontal: Story = {
+export const Horizontal: Historia = {
     args: {
         orientation: "horizontal",
     },
     render: (args) => (
         <div style={{ width: "400px" }}>
             <p style={{ fontFamily: "Montserrat" }}>Texto Superior</p>
-            <Divider {...args} />
+            <Divisor {...args} />
             <p style={{ fontFamily: "Montserrat" }}>Texto Inferior</p>
         </div>
     ),
 };
 
-export const Vertical: Story = {
+export const Vertical: Historia = {
     args: {
         orientation: "vertical",
     },
@@ -43,7 +43,7 @@ export const Vertical: Story = {
             }}
         >
             <span style={{ fontFamily: "Montserrat" }}>Sección A</span>
-            <Divider {...args} />
+            <Divisor {...args} />
             <span style={{ fontFamily: "Montserrat" }}>Sección B</span>
         </div>
     ),

@@ -1,2 +1,2 @@
-export { default as FileItem } from "./FileItem";
-export type { FileItemProps } from "./types";
+export { default as ElementoArchivo } from "./FileItem";
+export type { PropsElementoArchivo } from "./types";

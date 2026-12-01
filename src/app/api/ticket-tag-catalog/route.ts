@@ -1,8 +1,8 @@
-import { falloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/module-response";
 import { NextRequest, NextResponse } from "next/server";
-import { graphqlRequest } from "@/compartido/api/graphql/client";
-import { GET_TICKET_TAG_CATALOG_QUERY } from "@/features/tickets/servicios/graphql/ticketTagCatalog";
-import { type GetTicketTagCatalogResponse } from "@/features/tickets/servicios/graphql/types";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/client";
+import { CONSULTA_OBTENER_CATALOGO_ETIQUETA_TICKET } from "@/features/tickets/servicios/graphql/ticketTagCatalog";
+import { type RespuestaObtenerCatalogoEtiquetaTicket } from "@/features/tickets/servicios/graphql/types";
 
 /**
  * GET /api/ticket-tag-catalog
@@ -14,12 +14,14 @@ import { type GetTicketTagCatalogResponse } from "@/features/tickets/servicios/g
  */
 export async function GET(_request: NextRequest) {
     try {
-        const result = await graphqlRequest<Record<string, unknown>>(GET_TICKET_TAG_CATALOG_QUERY);
+        const v_resultado = await fn_solicitarGraphql<Record<string, unknown>>(
+            CONSULTA_OBTENER_CATALOGO_ETIQUETA_TICKET,
+        );
 
-        const typedResult = result as unknown as GetTicketTagCatalogResponse;
+        const v_resultadoTipado = v_resultado as unknown as RespuestaObtenerCatalogoEtiquetaTicket;
 
-        return NextResponse.json(typedResult);
+        return NextResponse.json(v_resultadoTipado);
     } catch (error) {
-        return falloModulo(error, "ticket-tag-catalog");
+        return fn_responderFalloModulo(error, "ticket-tag-catalog");
     }
 }

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { Button } from ".";
+import { Boton } from ".";
 
-const meta = {
+const META = {
     title: "Atoms/Button",
-    component: Button,
+    component: Boton,
     parameters: {
         layout: "centered",
     },
@@ -41,16 +41,16 @@ const meta = {
             description: "Si el icono se muestra a la izquierda del texto",
         },
     },
-} satisfies Meta<typeof Button>;
+} satisfies Meta<typeof Boton>;
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
 // ============================================
 // CONTAINED BUTTONS
 // ============================================
 
-export const ContainedSuccess: Story = {
+export const ExitoContenido: Historia = {
     args: {
         variant: "contained",
         color: "success",
@@ -58,7 +58,7 @@ export const ContainedSuccess: Story = {
     },
 };
 
-export const ContainedDanger: Story = {
+export const PeligroContenido: Historia = {
     args: {
         variant: "contained",
         color: "danger",
@@ -66,7 +66,7 @@ export const ContainedDanger: Story = {
     },
 };
 
-export const ContainedCancel: Story = {
+export const CancelacionContenida: Historia = {
     args: {
         variant: "contained",
         color: "cancel",
@@ -74,7 +74,7 @@ export const ContainedCancel: Story = {
     },
 };
 
-export const ContainedNeutralLight: Story = {
+export const ContenidoNeutralClaro: Historia = {
     args: {
         variant: "contained",
         color: "neutral-light",
@@ -82,7 +82,7 @@ export const ContainedNeutralLight: Story = {
     },
 };
 
-export const ContainedDefault: Story = {
+export const PredeterminadoContenido: Historia = {
     args: {
         variant: "contained",
         color: "default",
@@ -90,7 +90,7 @@ export const ContainedDefault: Story = {
     },
 };
 
-export const ContainedRounded: Story = {
+export const ContenidoRedondeado: Historia = {
     args: {
         variant: "contained",
         color: "default",
@@ -99,7 +99,7 @@ export const ContainedRounded: Story = {
     },
 };
 
-export const ContainedDisabled: Story = {
+export const ContenidoDeshabilitado: Historia = {
     args: {
         variant: "contained",
         color: "default",
@@ -108,7 +108,7 @@ export const ContainedDisabled: Story = {
     },
 };
 
-export const ContainedLoading: Story = {
+export const ContenidoCargando: Historia = {
     args: {
         variant: "contained",
         color: "default",
@@ -122,7 +122,7 @@ export const ContainedLoading: Story = {
 // OUTLINED BUTTONS
 // ============================================
 
-export const OutlinedSuccess: Story = {
+export const ExitoDelineado: Historia = {
     args: {
         variant: "outlined",
         color: "success",
@@ -130,7 +130,7 @@ export const OutlinedSuccess: Story = {
     },
 };
 
-export const OutlinedDanger: Story = {
+export const PeligroDelineado: Historia = {
     args: {
         variant: "outlined",
         color: "danger",
@@ -138,7 +138,7 @@ export const OutlinedDanger: Story = {
     },
 };
 
-export const OutlinedCancel: Story = {
+export const CancelacionDelineada: Historia = {
     args: {
         variant: "outlined",
         color: "cancel",
@@ -146,7 +146,7 @@ export const OutlinedCancel: Story = {
     },
 };
 
-export const OutlinedNeutralLight: Story = {
+export const DelineadoNeutralClaro: Historia = {
     args: {
         variant: "outlined",
         color: "neutral-light",
@@ -154,7 +154,7 @@ export const OutlinedNeutralLight: Story = {
     },
 };
 
-export const OutlinedDefault: Story = {
+export const PredeterminadoDelineado: Historia = {
     args: {
         variant: "outlined",
         color: "default",
@@ -162,7 +162,7 @@ export const OutlinedDefault: Story = {
     },
 };
 
-export const OutlinedRounded: Story = {
+export const DelineadoRedondeado: Historia = {
     args: {
         variant: "outlined",
         color: "default",
@@ -171,7 +171,7 @@ export const OutlinedRounded: Story = {
     },
 };
 
-export const OutlinedDisabled: Story = {
+export const DelineadoDeshabilitado: Historia = {
     args: {
         variant: "outlined",
         color: "default",
@@ -180,7 +180,7 @@ export const OutlinedDisabled: Story = {
     },
 };
 
-export const OutlinedLoading: Story = {
+export const DelineadoCargando: Historia = {
     args: {
         variant: "outlined",
         color: "default",
@@ -194,7 +194,7 @@ export const OutlinedLoading: Story = {
 // TEXT BUTTONS
 // ============================================
 
-export const TextSuccess: Story = {
+export const ExitoTexto: Historia = {
     args: {
         variant: "text",
         color: "success",
@@ -202,7 +202,7 @@ export const TextSuccess: Story = {
     },
 };
 
-export const TextDanger: Story = {
+export const PeligroTexto: Historia = {
     args: {
         variant: "text",
         color: "danger",
@@ -210,7 +210,7 @@ export const TextDanger: Story = {
     },
 };
 
-export const TextCancel: Story = {
+export const CancelacionTexto: Historia = {
     args: {
         variant: "text",
         color: "cancel",
@@ -218,7 +218,7 @@ export const TextCancel: Story = {
     },
 };
 
-export const TextNeutralLight: Story = {
+export const TextoClaroNeutral: Historia = {
     args: {
         variant: "text",
         color: "neutral-light",
@@ -226,7 +226,7 @@ export const TextNeutralLight: Story = {
     },
 };
 
-export const TextDefault: Story = {
+export const PredeterminadoTexto: Historia = {
     args: {
         variant: "text",
         color: "default",
@@ -234,7 +234,7 @@ export const TextDefault: Story = {
     },
 };
 
-export const TextDisabled: Story = {
+export const TextoDeshabilitado: Historia = {
     args: {
         variant: "text",
         color: "default",
@@ -243,7 +243,7 @@ export const TextDisabled: Story = {
     },
 };
 
-export const TextLoading: Story = {
+export const TextoCargando: Historia = {
     args: {
         variant: "text",
         color: "default",
@@ -257,7 +257,7 @@ export const TextLoading: Story = {
 // BUTTONS WITH ICONS
 // ============================================
 
-export const ContainedWithIconRight: Story = {
+export const ContenidoConIconoDerecho: Historia = {
     args: {
         variant: "contained",
         color: "success",
@@ -266,7 +266,7 @@ export const ContainedWithIconRight: Story = {
     },
 };
 
-export const ContainedWithIconLeft: Story = {
+export const ContenidoConIconoIzquierdo: Historia = {
     args: {
         variant: "contained",
         color: "default",
@@ -276,7 +276,7 @@ export const ContainedWithIconLeft: Story = {
     },
 };
 
-export const OutlinedWithIconRight: Story = {
+export const DelineadoConIconoDerecho: Historia = {
     args: {
         variant: "outlined",
         color: "danger",
@@ -286,7 +286,7 @@ export const OutlinedWithIconRight: Story = {
     },
 };
 
-export const OutlinedWithIconLeft: Story = {
+export const DelineadoConIconoIzquierdo: Historia = {
     args: {
         variant: "outlined",
         color: "default",
@@ -296,7 +296,7 @@ export const OutlinedWithIconLeft: Story = {
     },
 };
 
-export const TextWithIconRight: Story = {
+export const TextoConIconoDerecho: Historia = {
     args: {
         variant: "text",
         color: "default",
@@ -305,7 +305,7 @@ export const TextWithIconRight: Story = {
     },
 };
 
-export const TextWithIconLeft: Story = {
+export const TextoConIconoIzquierdo: Historia = {
     args: {
         variant: "text",
         color: "default",

@@ -1,45 +1,45 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { graphqlRequestClient } from '@/compartido/api/graphql/client';
-import { SEND_EMAIL_NOTIFICATION_MUTATION } from '@/features/notificaciones/servicios/graphql/sendEmailNotification';
+import { fn_obtenerClienteSolicitudGraphql } from '@/compartido/api/graphql/client';
+import { MUTACION_ENVIAR_NOTIFICACION_CORREO } from '@/features/notificaciones/servicios/graphql/sendEmailNotification';
 import type {
-    SendEmailNotificationInput,
-    SendEmailNotificationResponse,
+    EntradaEnviarNotificacionCorreo,
+    RespuestaEnviarNotificacionCorreo,
 } from '@/features/vehiculos/servicios/graphql/types';
 
-export function useSendEmailNotification() {
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<Error | null>(null);
-    const [uploadProgress, setUploadProgress] = useState(0);
+export function useEnviarNotificacionCorreo() {
+    const [v_estaCargando, fn_asignarEstaCargando] = useState(false);
+    const [v_error, fn_asignarError] = useState<Error | null>(null);
+    const [v_progresoSubida, fn_asignarProgresoSubida] = useState(0);
 
-    const sendNotification = useCallback(
-        async (input: SendEmailNotificationInput, pdf: File) => {
-            setLoading(true);
-            setError(null);
-            setUploadProgress(0);
+    const fn_enviarNotificacion = useCallback(
+        async (input: EntradaEnviarNotificacionCorreo, pdf: File) => {
+            fn_asignarEstaCargando(true);
+            fn_asignarError(null);
+            fn_asignarProgresoSubida(0);
 
             try {
-                const result = await graphqlRequestClient<SendEmailNotificationResponse>(
-                    SEND_EMAIL_NOTIFICATION_MUTATION,
+                const v_resultado = await fn_obtenerClienteSolicitudGraphql<RespuestaEnviarNotificacionCorreo>(
+                    MUTACION_ENVIAR_NOTIFICACION_CORREO,
                     {
                         variables: { input, pdf: null },
                         files: [pdf],
                         fileMap: { "0": ["variables.pdf"] },
-                        onProgress: (percent) => setUploadProgress(percent),
+                        onProgress: (percent) => fn_asignarProgresoSubida(percent),
                     }
                 );
-                setLoading(false);
-                return result.enviarNotificacionCorreo;
+                fn_asignarEstaCargando(false);
+                return v_resultado.enviarNotificacionCorreo;
             } catch (err) {
-                const error = err instanceof Error ? err : new Error(String(err));
-                setError(error);
-                setLoading(false);
-                throw error;
+                const v_error = err instanceof Error ? err : new Error(String(err));
+                fn_asignarError(v_error);
+                fn_asignarEstaCargando(false);
+                throw v_error;
             }
         },
         []
     );
 
-    return { sendNotification, loading, error, uploadProgress };
+    return { sendNotification: fn_enviarNotificacion, loading: v_estaCargando, error: v_error, uploadProgress: v_progresoSubida };
 }

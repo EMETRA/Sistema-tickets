@@ -4,12 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { mensajes } from "@/compartido/plataforma/forms";
-import { graphqlRequestClient } from "@/compartido/api/graphql/client";
-import { AccessLayout } from "@/components/templates/AccessLayout/AccessLayout";
-import { FormField } from "@/components/molecules/FormField";
-import { Input } from "@/components/atoms/Input";
-import { Button } from "@/components/atoms/Button";
+import { MENSAJES } from "@/compartido/plataforma/forms";
+import { fn_obtenerClienteSolicitudGraphql } from "@/compartido/api/graphql/client";
+import { PlantillaAcceso } from "@/components/templates/AccessLayout/AccessLayout";
+import { CampoFormulario } from "@/components/molecules/FormField";
+import { Entrada } from "@/components/atoms/Input";
+import { Boton } from "@/components/atoms/Button";
 import styles from "./Login.module.scss";
 
 const SOLICITAR = `mutation SolicitarActivacionEmpleado($input: SolicitarActivacionEmpleadoInput!) {
@@ -20,20 +20,20 @@ const CONFIRMAR = `mutation ConfirmarActivacionEmpleado($input: ConfirmarActivac
 }`;
 
 // Reglas que se muestran en pantalla: código de 6 dígitos y contraseña de 10 a 72 caracteres.
-const activacionSchema = z
+const ESQUEMA_ACTIVACION = z
     .object({
         otp: z.string().regex(/^\d{6}$/, "Escribe los 6 dígitos del código que recibiste."),
         clave: z
             .string()
             .min(10, "La contraseña necesita al menos 10 caracteres.")
             .max(72, "La contraseña admite hasta 72 caracteres."),
-        confirmacion: z.string().min(1, mensajes.requerido("Confirma la contraseña")),
+        confirmacion: z.string().min(1, MENSAJES.requerido("Confirma la contraseña")),
     })
     .refine((v) => v.clave === v.confirmacion, {
         path: ["confirmacion"],
         message: "Las contraseñas deben coincidir.",
     });
-type ActivacionValues = z.infer<typeof activacionSchema>;
+type ValoresActivacion = z.infer<typeof ESQUEMA_ACTIVACION>;
 
 export function ActivarCuenta({
     correo,
@@ -44,161 +44,171 @@ export function ActivarCuenta({
     claveTemporal: string;
     salir: (completado: boolean) => void;
 }) {
-    const [token, setToken] = useState("");
+    const [v_token, fn_asignarToken] = useState("");
     const {
-        register,
-        handleSubmit,
-        resetField,
-        formState: { errors },
-    } = useForm<ActivacionValues>({
-        resolver: zodResolver(activacionSchema),
+        register: fn_registrar,
+        handleSubmit: fn_manejarEnvio,
+        resetField: fn_restablecerCampo,
+        formState: { errors: v_errores },
+    } = useForm<ValoresActivacion>({
+        resolver: zodResolver(ESQUEMA_ACTIVACION),
         defaultValues: { otp: "", clave: "", confirmacion: "" },
     });
-    const [error, setError] = useState("");
-    const [ocupado, setOcupado] = useState(false);
-    const [espera, setEspera] = useState(0);
-    const enCurso = useRef(false);
+    const [v_error, fn_asignarError] = useState("");
+    const [v_esOcupado, fn_asignarEsOcupado] = useState(false);
+    const [v_espera, fn_asignarEspera] = useState(0);
+    const v_enCurso = useRef(false);
 
     useEffect(() => {
-        if (!espera) return;
-        const timer = setTimeout(() => setEspera((segundos) => Math.max(0, segundos - 1)), 1000);
-        return () => clearTimeout(timer);
-    }, [espera]);
+        if (!v_espera) return;
+        const v_temporizador = setTimeout(
+            () => fn_asignarEspera((segundos) => Math.max(0, segundos - 1)),
+            1000,
+        );
+        return () => clearTimeout(v_temporizador);
+    }, [v_espera]);
 
-    async function ejecutar(accion: () => Promise<void>) {
-        if (enCurso.current) return;
-        enCurso.current = true;
-        setError("");
-        setOcupado(true);
+    async function fn_ejecutar(accion: () => Promise<void>) {
+        if (v_enCurso.current) return;
+        v_enCurso.current = true;
+        fn_asignarError("");
+        fn_asignarEsOcupado(true);
         try {
             await accion();
         } catch (e) {
-            setError(e instanceof Error ? e.message : "Intenta nuevamente.");
+            fn_asignarError(e instanceof Error ? e.message : "Intenta nuevamente.");
         } finally {
-            enCurso.current = false;
-            setOcupado(false);
+            v_enCurso.current = false;
+            fn_asignarEsOcupado(false);
         }
     }
 
-    function solicitar() {
-        if (espera) return;
-        void ejecutar(async () => {
-            const data = await graphqlRequestClient<{
+    function fn_solicitar() {
+        if (v_espera) return;
+        void fn_ejecutar(async () => {
+            const v_datos = await fn_obtenerClienteSolicitudGraphql<{
                 solicitarActivacionEmpleado: { tokenActivacion: string; reenviarEnSegundos: number };
             }>(SOLICITAR, { variables: { input: { correo: correo.trim().toLowerCase(), claveTemporal } } });
-            setToken(data.solicitarActivacionEmpleado.tokenActivacion);
-            setEspera(data.solicitarActivacionEmpleado.reenviarEnSegundos);
-            resetField("otp");
+            fn_asignarToken(v_datos.solicitarActivacionEmpleado.tokenActivacion);
+            fn_asignarEspera(v_datos.solicitarActivacionEmpleado.reenviarEnSegundos);
+            fn_restablecerCampo("otp");
         });
     }
 
-    const confirmar = handleSubmit(({ otp, clave }) => {
-        void ejecutar(async () => {
-            const data = await graphqlRequestClient<{ confirmarActivacionEmpleado: boolean }>(CONFIRMAR, {
-                variables: { input: { tokenActivacion: token, otp, clave } },
-            });
-            if (!data.confirmarActivacionEmpleado) throw new Error("No se confirmó la activación.");
+    const fn_confirmar = fn_manejarEnvio(({ otp, clave }) => {
+        void fn_ejecutar(async () => {
+            const v_datos = await fn_obtenerClienteSolicitudGraphql<{ confirmarActivacionEmpleado: boolean }>(
+                CONFIRMAR,
+                {
+                    variables: { input: { tokenActivacion: v_token, otp, clave } },
+                },
+            );
+            if (!v_datos.confirmarActivacionEmpleado) throw new Error("No se confirmó la activación.");
             salir(true);
         });
     });
 
     return (
-        <AccessLayout>
+        <PlantillaAcceso>
             <div className={styles.formContainer}>
-                <form onSubmit={confirmar} noValidate className={styles.activationForm}>
+                <form onSubmit={fn_confirmar} noValidate className={styles.activationForm}>
                     <header className={styles.headerContainer}>
                         <h2>Activa tu cuenta</h2>
                         <p className={styles.headerText}>
                             Confirma el correo <strong>{correo}</strong> y crea una contraseña nueva.
                         </p>
                     </header>
-                    {token && (
+                    {v_token && (
                         <div className={styles.formFieldsContainer}>
-                            <FormField
+                            <CampoFormulario
                                 label="Código de seis dígitos"
                                 htmlFor="activacion-codigo"
                                 required
-                                error={errors.otp?.message}
+                                error={v_errores.otp?.message}
                             >
-                                <Input
+                                <Entrada
                                     id="activacion-codigo"
                                     autoComplete="one-time-code"
                                     inputMode="numeric"
                                     maxLength={6}
-                                    {...register("otp", {
+                                    {...fn_registrar("otp", {
                                         setValueAs: (v) => String(v).replace(/[^0-9]/g, ""),
                                     })}
-                                    readOnly={ocupado}
-                                    aria-invalid={!!errors.otp}
+                                    readOnly={v_esOcupado}
+                                    aria-invalid={!!v_errores.otp}
                                 />
-                            </FormField>
-                            <FormField
+                            </CampoFormulario>
+                            <CampoFormulario
                                 label="Nueva contraseña"
                                 htmlFor="activacion-clave"
                                 required
-                                error={errors.clave?.message}
+                                error={v_errores.clave?.message}
                             >
-                                <Input
+                                <Entrada
                                     id="activacion-clave"
                                     type="password"
                                     autoComplete="new-password"
                                     maxLength={72}
-                                    {...register("clave")}
-                                    readOnly={ocupado}
-                                    aria-invalid={!!errors.clave}
+                                    {...fn_registrar("clave")}
+                                    readOnly={v_esOcupado}
+                                    aria-invalid={!!v_errores.clave}
                                 />
-                            </FormField>
-                            <FormField
+                            </CampoFormulario>
+                            <CampoFormulario
                                 label="Confirma la contraseña"
                                 htmlFor="activacion-confirmar"
                                 required
-                                error={errors.confirmacion?.message}
+                                error={v_errores.confirmacion?.message}
                             >
-                                <Input
+                                <Entrada
                                     id="activacion-confirmar"
                                     type="password"
                                     autoComplete="new-password"
                                     maxLength={72}
-                                    {...register("confirmacion")}
-                                    readOnly={ocupado}
-                                    aria-invalid={!!errors.confirmacion}
+                                    {...fn_registrar("confirmacion")}
+                                    readOnly={v_esOcupado}
+                                    aria-invalid={!!v_errores.confirmacion}
                                 />
-                            </FormField>
+                            </CampoFormulario>
                             <p className={styles.headerText}>
                                 El código vence en 10 minutos. Usa al menos 10 caracteres.
                             </p>
                         </div>
                     )}
-                    {error && (
+                    {v_error && (
                         <p role="alert" className={styles.errorText}>
-                            {error}
+                            {v_error}
                         </p>
                     )}
                     <div className={styles.activationActions}>
-                        {token && (
-                            <Button type="submit" state={ocupado ? "disabled" : "default"}>
+                        {v_token && (
+                            <Boton type="submit" state={v_esOcupado ? "disabled" : "default"}>
                                 Activar cuenta
-                            </Button>
+                            </Boton>
                         )}
-                        <Button
+                        <Boton
                             type="button"
-                            variant={token ? "outlined" : "contained"}
-                            onClick={solicitar}
-                            state={ocupado || espera > 0 ? "disabled" : "default"}
+                            variant={v_token ? "outlined" : "contained"}
+                            onClick={fn_solicitar}
+                            state={v_esOcupado || v_espera > 0 ? "disabled" : "default"}
                         >
-                            {espera ? `Reenviar en ${espera} s` : token ? "Reenviar código" : "Enviar código"}
-                        </Button>
-                        <Button
+                            {v_espera
+                                ? `Reenviar en ${v_espera} s`
+                                : v_token
+                                  ? "Reenviar código"
+                                  : "Enviar código"}
+                        </Boton>
+                        <Boton
                             type="button"
                             variant="text"
-                            state={ocupado ? "disabled" : "default"}
+                            state={v_esOcupado ? "disabled" : "default"}
                             onClick={() => salir(false)}
                         >
                             Volver
-                        </Button>
+                        </Boton>
                     </div>
                 </form>
             </div>
-        </AccessLayout>
+        </PlantillaAcceso>
     );
 }

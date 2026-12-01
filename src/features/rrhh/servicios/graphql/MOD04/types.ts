@@ -1,7 +1,7 @@
 /**
  * Types para MOD04 - Reporte VISA Nómina
  */
-export interface VisaNominaInput {
+export interface EntradaVisaNomina {
     empresa: string;
     tipoNomina: string;
     maestroNomina: string;
@@ -9,7 +9,7 @@ export interface VisaNominaInput {
     unidadPresupuestaria: string;
 }
 
-export interface VisaNominaExcelExport {
+export interface ExportacionVisaNominaExcel {
     contentBase64: string;
     filename: string;
     mimeType: string;
@@ -17,6 +17,6 @@ export interface VisaNominaExcelExport {
     totalMovimientos: number;
 }
 
-export interface GetVisaNominaExportExcelResponse {
-    visaNominaExportExcel: VisaNominaExcelExport;
+export interface RespuestaObtenerExportacionVisaNominaExcel {
+    visaNominaExportExcel: ExportacionVisaNominaExcel;
 }

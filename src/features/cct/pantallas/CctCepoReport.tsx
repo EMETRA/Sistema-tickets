@@ -1,27 +1,27 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/atoms/Button";
-import { platformFetch } from "@/compartido/plataforma/client";
+import { Boton } from "@/components/atoms/Button";
+import { fn_consultarPlataforma } from "@/compartido/plataforma/client";
 import {
-    CCT_REPORT_DATE_LABELS,
-    CCT_STATES,
-    cctCivilNow,
-    cctCsv,
-    cctPdfBlob,
-    cctQuery,
-    type CctCepoReport as Report,
-    type CctCepoReportFilters,
+    ETIQUETAS_FECHA_REPORTE_CCT,
+    ESTADOS_CCT,
+    fn_obtenerCctCivilAhora,
+    fn_obtenerCsvCct,
+    fn_obtenerBlobPdfCct,
+    fn_obtenerConsultaCct,
+    type ReporteCepoCct as Report,
+    type FiltrosReporteCepoCct,
 } from "@/features/cct/servicios/cct";
-import { CctPager, CctTable, CctPicker, cctError } from "./CctParts";
+import { PaginadorCct, TablaCct, SelectorCct, fn_obtenerErrorCct } from "./CctParts";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 import local from "./CctWorkspace.module.scss";
-const day = (s: string) => s.slice(8, 10) + "/" + s.slice(5, 7) + "/" + s.slice(0, 4);
-function defaults(): CctCepoReportFilters {
-    const hasta = cctCivilNow().slice(0, 10),
-        desde = new Date(Date.parse(hasta + "T00:00:00Z") - 29 * 86400000).toISOString().slice(0, 10);
+const fn_obtenerDia = (s: string) => s.slice(8, 10) + "/" + s.slice(5, 7) + "/" + s.slice(0, 4);
+function fn_obtenerPredeterminados(): FiltrosReporteCepoCct {
+    const v_hasta = fn_obtenerCctCivilAhora().slice(0, 10),
+        v_desde = new Date(Date.parse(v_hasta + "T00:00:00Z") - 29 * 86400000).toISOString().slice(0, 10);
     return {
-        desde,
-        hasta,
+        desde: v_desde,
+        hasta: v_hasta,
         fechaBase: "COLOCACION",
         estado: "",
         tipoAgente: "",
@@ -30,97 +30,100 @@ function defaults(): CctCepoReportFilters {
         motivo: "",
     };
 }
-export function CctCepoReport() {
-    const [form, setForm] = useState<CctCepoReportFilters>(defaults),
-        [result, setResult] = useState<Report | null>(null),
-        [applied, setApplied] = useState<CctCepoReportFilters | null>(null),
-        [busy, setBusy] = useState(false),
-        [exporting, setExporting] = useState(false),
-        [error, setError] = useState(""),
-        [pdf, setPdf] = useState("");
-    const request = useRef<AbortController | null>(null),
-        exportRequest = useRef<AbortController | null>(null),
-        dialog = useRef<HTMLDialogElement>(null),
-        pdfUrl = useRef("");
+export function ReporteCepoCct() {
+    const [v_formulario, fn_asignarFormulario] = useState<FiltrosReporteCepoCct>(fn_obtenerPredeterminados),
+        [v_resultado, fn_asignarResultado] = useState<Report | null>(null),
+        [v_aplicado, fn_asignarAplicado] = useState<FiltrosReporteCepoCct | null>(null),
+        [v_estaOcupado, fn_asignarEstaOcupado] = useState(false),
+        [v_estaExportando, fn_asignarEstaExportando] = useState(false),
+        [v_error, fn_asignarError] = useState(""),
+        [v_pdf, fn_asignarPdf] = useState("");
+    const v_solicitud = useRef<AbortController | null>(null),
+        v_solicitudExportacion = useRef<AbortController | null>(null),
+        v_dialogo = useRef<HTMLDialogElement>(null),
+        v_urlPdf = useRef("");
     useEffect(
         () => () => {
-            request.current?.abort();
-            exportRequest.current?.abort();
-            if (pdfUrl.current) URL.revokeObjectURL(pdfUrl.current);
+            v_solicitud.current?.abort();
+            v_solicitudExportacion.current?.abort();
+            if (v_urlPdf.current) URL.revokeObjectURL(v_urlPdf.current);
         },
         [],
     );
-    const set = (key: keyof CctCepoReportFilters, value: string) =>
-        setForm((previous) => ({ ...previous, [key]: value }));
-    async function search(q = form, offset = 0) {
-        request.current?.abort();
-        exportRequest.current?.abort();
-        const ctl = new AbortController();
-        request.current = ctl;
-        setBusy(true);
-        setExporting(false);
-        setError("");
+    const fn_asignar = (key: keyof FiltrosReporteCepoCct, value: string) =>
+        fn_asignarFormulario((previous) => ({ ...previous, [key]: value }));
+    async function fn_buscar(q = v_formulario, offset = 0) {
+        v_solicitud.current?.abort();
+        v_solicitudExportacion.current?.abort();
+        const v_ctl = new AbortController();
+        v_solicitud.current = v_ctl;
+        fn_asignarEstaOcupado(true);
+        fn_asignarEstaExportando(false);
+        fn_asignarError("");
         try {
-            const data = await platformFetch<Report>(
-                "/cct/reportes/cepos?" + cctQuery({ ...q, offset: String(offset) }),
-                { signal: ctl.signal },
+            const v_datos = await fn_consultarPlataforma<Report>(
+                "/cct/reportes/cepos?" + fn_obtenerConsultaCct({ ...q, offset: String(offset) }),
+                { signal: v_ctl.signal },
             );
-            if (ctl.signal.aborted) return;
-            setResult(data);
-            setApplied({ ...q });
+            if (v_ctl.signal.aborted) return;
+            fn_asignarResultado(v_datos);
+            fn_asignarAplicado({ ...q });
         } catch (e) {
-            if (!ctl.signal.aborted) setError(cctError(e));
+            if (!v_ctl.signal.aborted) fn_asignarError(fn_obtenerErrorCct(e));
         } finally {
-            if (!ctl.signal.aborted) setBusy(false);
+            if (!v_ctl.signal.aborted) fn_asignarEstaOcupado(false);
         }
     }
-    async function exportReport(kind: "pdf" | "csv") {
-        if (!applied) return;
-        exportRequest.current?.abort();
-        const ctl = new AbortController();
-        exportRequest.current = ctl;
-        setExporting(true);
-        setError("");
+    async function fn_exportarReporte(kind: "pdf" | "csv") {
+        if (!v_aplicado) return;
+        v_solicitudExportacion.current?.abort();
+        const v_ctl = new AbortController();
+        v_solicitudExportacion.current = v_ctl;
+        fn_asignarEstaExportando(true);
+        fn_asignarError("");
         try {
             if (kind === "pdf") {
-                const blob = await cctPdfBlob(
-                    await platformFetch<Blob>("/cct/reportes/cepos/pdf?" + cctQuery(applied), {
-                        signal: ctl.signal,
-                    }),
+                const v_blob = await fn_obtenerBlobPdfCct(
+                    await fn_consultarPlataforma<Blob>(
+                        "/cct/reportes/cepos/pdf?" + fn_obtenerConsultaCct(v_aplicado),
+                        {
+                            signal: v_ctl.signal,
+                        },
+                    ),
                 );
-                if (ctl.signal.aborted) return;
-                if (pdfUrl.current) URL.revokeObjectURL(pdfUrl.current);
-                const url = URL.createObjectURL(blob);
-                pdfUrl.current = url;
-                setPdf(url);
-                dialog.current?.showModal();
+                if (v_ctl.signal.aborted) return;
+                if (v_urlPdf.current) URL.revokeObjectURL(v_urlPdf.current);
+                const v_url = URL.createObjectURL(v_blob);
+                v_urlPdf.current = v_url;
+                fn_asignarPdf(v_url);
+                v_dialogo.current?.showModal();
             } else {
-                const data = await platformFetch<Report>(
-                    "/cct/reportes/cepos/exportar?" + cctQuery(applied),
-                    { signal: ctl.signal },
+                const v_datos = await fn_consultarPlataforma<Report>(
+                    "/cct/reportes/cepos/exportar?" + fn_obtenerConsultaCct(v_aplicado),
+                    { signal: v_ctl.signal },
                 );
-                if (ctl.signal.aborted) return;
-                const url = URL.createObjectURL(
-                        new Blob([cctCsv(data.items)], {
+                if (v_ctl.signal.aborted) return;
+                const v_url = URL.createObjectURL(
+                        new Blob([fn_obtenerCsvCct(v_datos.items)], {
                             type: "text/csv;charset=utf-8",
                         }),
                     ),
-                    a = document.createElement("a");
-                a.href = url;
-                a.download = "CCT-cepos-" + applied.desde + "-" + applied.hasta + ".csv";
-                a.click();
-                setTimeout(() => URL.revokeObjectURL(url), 10000);
+                    v_a = document.createElement("a");
+                v_a.href = v_url;
+                v_a.download = "CCT-cepos-" + v_aplicado.desde + "-" + v_aplicado.hasta + ".csv";
+                v_a.click();
+                setTimeout(() => URL.revokeObjectURL(v_url), 10000);
             }
         } catch (e) {
-            if (!ctl.signal.aborted) setError(cctError(e));
+            if (!v_ctl.signal.aborted) fn_asignarError(fn_obtenerErrorCct(e));
         } finally {
-            if (!ctl.signal.aborted) setExporting(false);
+            if (!v_ctl.signal.aborted) fn_asignarEstaExportando(false);
         }
     }
-    function closePdf() {
-        if (pdfUrl.current) URL.revokeObjectURL(pdfUrl.current);
-        pdfUrl.current = "";
-        setPdf("");
+    function fn_cerrarPdf() {
+        if (v_urlPdf.current) URL.revokeObjectURL(v_urlPdf.current);
+        v_urlPdf.current = "";
+        fn_asignarPdf("");
     }
     return (
         <>
@@ -133,7 +136,7 @@ export function CctCepoReport() {
                 <form
                     onSubmit={(e) => {
                         e.preventDefault();
-                        void search();
+                        void fn_buscar();
                     }}
                 >
                     <div className={local.form}>
@@ -142,10 +145,10 @@ export function CctCepoReport() {
                             <select
                                 id="cct-report-fechaBase"
                                 className={styles.control}
-                                value={form.fechaBase}
-                                onChange={(e) => set("fechaBase", e.target.value)}
+                                value={v_formulario.fechaBase}
+                                onChange={(e) => fn_asignar("fechaBase", e.target.value)}
                             >
-                                {Object.entries(CCT_REPORT_DATE_LABELS).map(([value, label]) => (
+                                {Object.entries(ETIQUETAS_FECHA_REPORTE_CCT).map(([value, label]) => (
                                     <option key={value} value={value}>
                                         {label}
                                     </option>
@@ -159,8 +162,8 @@ export function CctCepoReport() {
                                 className={styles.control}
                                 type="date"
                                 required
-                                value={form.desde}
-                                onChange={(e) => set("desde", e.target.value)}
+                                value={v_formulario.desde}
+                                onChange={(e) => fn_asignar("desde", e.target.value)}
                             />
                         </div>
                         <div>
@@ -170,9 +173,9 @@ export function CctCepoReport() {
                                 className={styles.control}
                                 type="date"
                                 required
-                                min={form.desde}
-                                value={form.hasta}
-                                onChange={(e) => set("hasta", e.target.value)}
+                                min={v_formulario.desde}
+                                value={v_formulario.hasta}
+                                onChange={(e) => fn_asignar("hasta", e.target.value)}
                             />
                         </div>
                         <div>
@@ -180,25 +183,25 @@ export function CctCepoReport() {
                             <select
                                 id="cct-report-estado"
                                 className={styles.control}
-                                value={form.estado}
-                                onChange={(e) => set("estado", e.target.value)}
+                                value={v_formulario.estado}
+                                onChange={(e) => fn_asignar("estado", e.target.value)}
                             >
                                 <option value="">Todos los estados</option>
-                                {Object.entries(CCT_STATES).map(([value, label]) => (
+                                {Object.entries(ESTADOS_CCT).map(([value, label]) => (
                                     <option key={value} value={value}>
                                         {label}
                                     </option>
                                 ))}
                             </select>
                         </div>
-                        <CctPicker
+                        <SelectorCct
                             id="cct-report-tipoAgente"
                             kind="agentes"
                             label="Tipo de agente"
                             optional
                             module="cct-reportes"
-                            value={form.tipoAgente}
-                            onChange={(v) => set("tipoAgente", v)}
+                            value={v_formulario.tipoAgente}
+                            onChange={(v) => fn_asignar("tipoAgente", v)}
                         />
                         <div>
                             <label htmlFor="cct-report-agente">Chapa del agente colocador (opcional)</label>
@@ -208,73 +211,75 @@ export function CctCepoReport() {
                                 inputMode="numeric"
                                 pattern="[1-9][0-9]{0,17}"
                                 maxLength={18}
-                                value={form.agente}
-                                onChange={(e) => set("agente", e.target.value)}
+                                value={v_formulario.agente}
+                                onChange={(e) => fn_asignar("agente", e.target.value)}
                             />
                         </div>
-                        <CctPicker
+                        <SelectorCct
                             id="cct-report-tipoVehiculo"
                             kind="tipos"
                             label="Tipo de vehículo"
                             optional
                             module="cct-reportes"
-                            value={form.tipoVehiculo || ""}
-                            onChange={(v) => set("tipoVehiculo", v)}
+                            value={v_formulario.tipoVehiculo || ""}
+                            onChange={(v) => fn_asignar("tipoVehiculo", v)}
                         />
-                        <CctPicker
+                        <SelectorCct
                             id="cct-report-motivo"
                             kind="motivos"
                             label="Motivo del cepo"
                             optional
                             module="cct-reportes"
-                            value={form.motivo || ""}
-                            onChange={(v) => set("motivo", v)}
+                            value={v_formulario.motivo || ""}
+                            onChange={(v) => fn_asignar("motivo", v)}
                         />
                     </div>
-                    <Button type="submit" state={busy ? "disabled" : "default"}>
-                        {busy ? "Preparando…" : "Generar reporte de cepos"}
-                    </Button>
+                    <Boton type="submit" state={v_estaOcupado ? "disabled" : "default"}>
+                        {v_estaOcupado ? "Preparando…" : "Generar reporte de cepos"}
+                    </Boton>
                     <p className={local.hint}>
                         El período usa la fecha elegida y la hora de Guatemala. El estado corresponde al
                         registro actual del aviso. Sin un tipo de agente, la chapa incluye todos los tipos.
                     </p>
                 </form>
             </section>
-            {error && (
+            {v_error && (
                 <p className={styles.error} role="alert">
-                    {error}
+                    {v_error}
                 </p>
             )}
-            {result && applied && (
+            {v_resultado && v_aplicado && (
                 <section className={styles.card} aria-label="Resultados del reporte de cepos">
                     <div className={styles.toolbar}>
                         <h2>Avisos del período</h2>
                         <div className={local.buttons}>
-                            <Button
+                            <Boton
                                 variant="outlined"
-                                state={busy || exporting ? "disabled" : "default"}
-                                onClick={() => void exportReport("pdf")}
+                                state={v_estaOcupado || v_estaExportando ? "disabled" : "default"}
+                                onClick={() => void fn_exportarReporte("pdf")}
                             >
                                 Ver PDF de cepos
-                            </Button>
-                            <Button
+                            </Boton>
+                            <Boton
                                 variant="outlined"
-                                state={busy || exporting ? "disabled" : "default"}
-                                onClick={() => void exportReport("csv")}
+                                state={v_estaOcupado || v_estaExportando ? "disabled" : "default"}
+                                onClick={() => void fn_exportarReporte("csv")}
                             >
                                 Exportar reporte CSV
-                            </Button>
+                            </Boton>
                         </div>
                     </div>
                     <p className={local.hint}>
-                        {CCT_REPORT_DATE_LABELS[applied.fechaBase]} · {day(applied.desde)} al{" "}
-                        {day(applied.hasta)} · {CCT_STATES[applied.estado] || "Todos los estados"} · Tipo de
-                        agente: {applied.tipoAgente || "Todos"} · Chapa: {applied.agente || "Todas"} · Tipo
-                        vehículo: {applied.tipoVehiculo || "Todos"} · Motivo: {applied.motivo || "Todos"}
+                        {ETIQUETAS_FECHA_REPORTE_CCT[v_aplicado.fechaBase]} ·{" "}
+                        {fn_obtenerDia(v_aplicado.desde)} al {fn_obtenerDia(v_aplicado.hasta)} ·{" "}
+                        {ESTADOS_CCT[v_aplicado.estado] || "Todos los estados"} · Tipo de agente:{" "}
+                        {v_aplicado.tipoAgente || "Todos"} · Chapa: {v_aplicado.agente || "Todas"} · Tipo
+                        vehículo: {v_aplicado.tipoVehiculo || "Todos"} · Motivo:{" "}
+                        {v_aplicado.motivo || "Todos"}
                     </p>
                     <div className={local.summary} aria-label="Resumen del período">
                         <div>
-                            Avisos<strong>{result.resumen.total}</strong>
+                            Avisos<strong>{v_resultado.resumen.total}</strong>
                         </div>
                         {[
                             ["C", "Colocados"],
@@ -285,7 +290,7 @@ export function CctCepoReport() {
                         ].map(([code, label]) => (
                             <div key={code}>
                                 {label}
-                                <strong>{result.resumen.estados[code] || 0}</strong>
+                                <strong>{v_resultado.resumen.estados[code] || 0}</strong>
                             </div>
                         ))}
                     </div>
@@ -294,11 +299,11 @@ export function CctCepoReport() {
                         completo hasta 2000 avisos; si se supera ese límite, se solicitará delimitarlo.
                         Desplaza la tabla horizontalmente para consultar todas las columnas.
                     </p>
-                    {Boolean(result.resumen.distribucion?.length) && (
+                    {Boolean(v_resultado.resumen.distribucion?.length) && (
                         <details className={local.distribution}>
                             <summary>Distribución por tipo de vehículo y motivo</summary>
-                            <CctTable
-                                items={result.resumen.distribucion!}
+                            <TablaCct
+                                items={v_resultado.resumen.distribucion!}
                                 columns={[
                                     "TIPO_VEHICULO",
                                     "TIPO_VEHICULO_NOMBRE",
@@ -310,10 +315,10 @@ export function CctCepoReport() {
                             />
                         </details>
                     )}
-                    <CctTable
+                    <TablaCct
                         wide
                         label="Cepos por período"
-                        items={result.items.map((row) => ({
+                        items={v_resultado.items.map((row) => ({
                             ...row,
                             TIPO_VEHICULO_NOMBRE:
                                 row.TIPO_VEHICULO_NOMBRE ||
@@ -338,33 +343,33 @@ export function CctCepoReport() {
                             "HORA_LIBERACION",
                         ]}
                     />
-                    <CctPager
-                        data={result}
-                        disabled={busy}
-                        onPage={(offset) => void search(applied, offset)}
+                    <PaginadorCct
+                        data={v_resultado}
+                        disabled={v_estaOcupado}
+                        onPage={(offset) => void fn_buscar(v_aplicado, offset)}
                     />
                 </section>
             )}
             <dialog
-                ref={dialog}
+                ref={v_dialogo}
                 className={local.dialog}
                 aria-label="Reporte operativo de cepos en PDF"
-                onClose={closePdf}
+                onClose={fn_cerrarPdf}
             >
                 <header>
                     <strong>Reporte operativo de cepos</strong>
                     <div className={local.buttons}>
-                        {pdf && (
-                            <a href={pdf} download="CCT-reporte-cepos.pdf">
+                        {v_pdf && (
+                            <a href={v_pdf} download="CCT-reporte-cepos.pdf">
                                 Descargar PDF
                             </a>
                         )}
-                        <Button variant="outlined" onClick={() => dialog.current?.close()}>
+                        <Boton variant="outlined" onClick={() => v_dialogo.current?.close()}>
                             Cerrar
-                        </Button>
+                        </Boton>
                     </div>
                 </header>
-                {pdf && <iframe src={pdf} title="Reporte operativo de cepos en PDF" />}
+                {v_pdf && <iframe src={v_pdf} title="Reporte operativo de cepos en PDF" />}
             </dialog>
         </>
     );

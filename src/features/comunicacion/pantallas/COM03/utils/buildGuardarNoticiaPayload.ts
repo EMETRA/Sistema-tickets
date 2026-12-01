@@ -1,15 +1,18 @@
-import { newsLocationInput } from "@/features/comunicacion/servicios/cms/news-location";
+import { fn_obtenerEntradaUbicacionNoticias } from "@/features/comunicacion/servicios/cms/news-location";
 import {
     AccionNoticia,
     type EstadoNoticiaCms,
-    type GuardarNoticiaCmsInput,
-    type GuardarNoticiaCmsVariables,
-    type SeccionNoticiaCmsInput,
+    type EntradaGuardarNoticiaCms,
+    type VariablesGuardarNoticiaCms,
+    type EntradaSeccionNoticiaCms,
     type VisibilidadNoticiaCms,
 } from "@/features/comunicacion/servicios/graphql/COM03/types";
-import type { NewsFormFile, NewsFormValues } from "@/features/comunicacion/componentes/NewsForm";
-import { ddMmYyyyToApiDateTime } from "@/compartido/utilidades/dateInput";
-import { textToHtml } from "@/compartido/utilidades/textHtml";
+import type {
+    ArchivoFormularioNoticias,
+    ValoresFormularioNoticias,
+} from "@/features/comunicacion/componentes/NewsForm";
+import { fn_convertirDdmmyyyyAHoraFechaApi } from "@/compartido/utilidades/dateInput";
+import { fn_convertirTextoAHtml } from "@/compartido/utilidades/textHtml";
 
 /** Qué `estado` se pide según el botón (README, "Qué hace cada botón del editor"). */
 export const ESTADO_POR_ACCION: Record<AccionNoticia, EstadoNoticiaCms> = {
@@ -34,8 +37,8 @@ export interface RecursoPendiente {
     url?: string;
 }
 
-export interface GuardarNoticiaPayload {
-    variables: GuardarNoticiaCmsVariables;
+export interface CargaGuardarNoticia {
+    variables: VariablesGuardarNoticiaCms;
     /**
      * Recursos que prepareGuardarNoticiaPayload confirma antes de enviar la mutación.
      */
@@ -43,7 +46,7 @@ export interface GuardarNoticiaPayload {
 }
 
 /** Id numérico de la API. Los ids que no son números (p. ej. locales o del dummy) no se envían. */
-const toApiId = (id: string): number | null => (/^\d+$/.test(id) ? Number(id) : null);
+const fn_aIdApi = (id: string): number | null => (/^\d+$/.test(id) ? Number(id) : null);
 
 /**
  * Convierte los valores del formulario en las variables de `guardarNoticiaCms`
@@ -62,46 +65,49 @@ const toApiId = (id: string): number | null => (/^\d+$/.test(id) ? Number(id) : 
  *   numérico (p. ej. datos de ejemplo): mejor conservar la galería que borrarla por error.
  * prepareGuardarNoticiaPayload agrega los autores confirmados del catálogo.
  */
-export function buildGuardarNoticiaPayload(
-    values: NewsFormValues,
+export function fn_construirCargaGuardarNoticia(
+    values: ValoresFormularioNoticias,
     noticiaId: string | null,
     accion: AccionNoticia,
     claveIdempotente: string,
-): GuardarNoticiaPayload {
-    const pendientes: RecursoPendiente[] = [];
+): CargaGuardarNoticia {
+    const v_pendientes: RecursoPendiente[] = [];
 
     /**
      * Id del recurso para enviar. undefined = no enviar el campo (pendiente o id no numérico);
      * null = sin recurso; número = recurso ya guardado.
      */
-    const toRecursoId = (file: NewsFormFile | null, destino: string): number | null | undefined => {
+    const fn_aRecursoId = (
+        file: ArchivoFormularioNoticias | null,
+        destino: string,
+    ): number | null | undefined => {
         if (!file) return null;
         if (file.file) {
-            pendientes.push({ destino, tipo: "imagen", file: file.file });
+            v_pendientes.push({ destino, tipo: "imagen", file: file.file });
             return undefined;
         }
-        const apiId = toApiId(file.id);
+        const v_idApi = fn_aIdApi(file.id);
         // Video de YouTube agregado en el formulario: aún no está registrado como recurso.
-        if (file.youtubeId && file.url && apiId === null) {
-            pendientes.push({ destino, tipo: "video", url: file.url });
+        if (file.youtubeId && file.url && v_idApi === null) {
+            v_pendientes.push({ destino, tipo: "video", url: file.url });
             return undefined;
         }
-        return apiId ?? undefined;
+        return v_idApi ?? undefined;
     };
 
-    const tiempoLectura = values.tiempoLectura.trim();
+    const v_tiempoLectura = values.tiempoLectura.trim();
 
-    const input: GuardarNoticiaCmsInput = {
-        ...newsLocationInput(values),
+    const v_entrada: EntradaGuardarNoticiaCms = {
+        ...fn_obtenerEntradaUbicacionNoticias(values),
         claveIdempotente,
         slug: values.slug.trim(),
         titulo: values.titulo.trim(),
         resumen: values.resumen.trim(),
         estado: ESTADO_POR_ACCION[accion],
         visibilidad: values.visibilidad as VisibilidadNoticiaCms,
-        fechaPublicacion: ddMmYyyyToApiDateTime(values.fechaPublicacion),
+        fechaPublicacion: fn_convertirDdmmyyyyAHoraFechaApi(values.fechaPublicacion),
         idioma: values.idioma,
-        tiempoLectura: tiempoLectura ? Number(tiempoLectura) : null,
+        tiempoLectura: v_tiempoLectura ? Number(v_tiempoLectura) : null,
         categoriasIds: [
             ...new Set([
                 values.categoriaId,
@@ -109,11 +115,11 @@ export function buildGuardarNoticiaPayload(
                 ...(values.categoriaIdsAdicionales || []),
             ]),
         ]
-            .map(toApiId)
+            .map(fn_aIdApi)
             .filter((id): id is number => id !== null),
-        etiquetasIds: values.etiquetaIds.map(toApiId).filter((id): id is number => id !== null),
-        secciones: values.secciones.map((section, index): SeccionNoticiaCmsInput => {
-            const recursoId = toRecursoId(section.imagen, `secciones.${index}`);
+        etiquetasIds: values.etiquetaIds.map(fn_aIdApi).filter((id): id is number => id !== null),
+        secciones: values.secciones.map((section, index): EntradaSeccionNoticiaCms => {
+            const v_recursoId = fn_aRecursoId(section.imagen, `secciones.${index}`);
             return {
                 orden: index + 1,
                 encabezado: section.encabezado.trim(),
@@ -121,29 +127,29 @@ export function buildGuardarNoticiaPayload(
                     section.contenidoHtmlOriginal !== undefined &&
                     section.contenido === section.contenidoOriginal
                         ? section.contenidoHtmlOriginal
-                        : textToHtml(section.contenido),
-                ...(recursoId !== undefined ? { recursoId } : {}),
+                        : fn_convertirTextoAHtml(section.contenido),
+                ...(v_recursoId !== undefined ? { recursoId: v_recursoId } : {}),
             };
         }),
     };
 
-    const recursoPrincipalId = toRecursoId(values.archivoPrincipal, "recurso_principal");
-    if (recursoPrincipalId !== undefined) input.recursoPrincipalId = recursoPrincipalId;
+    const v_recursoPrincipalId = fn_aRecursoId(values.archivoPrincipal, "recurso_principal");
+    if (v_recursoPrincipalId !== undefined) v_entrada.recursoPrincipalId = v_recursoPrincipalId;
 
-    const id = noticiaId ? toApiId(noticiaId) : null;
-    if (id !== null) input.id = id;
+    const v_id = noticiaId ? fn_aIdApi(noticiaId) : null;
+    if (v_id !== null) v_entrada.id = v_id;
 
     // Galería: ids guardados en orden; los nuevos quedan pendientes. Si un guardado no tiene id
     // numérico (undefined), no se envía el campo para no borrar la galería.
-    const galeriaRecursosIds: number[] = [];
-    let sinIdConocido = false;
+    const v_galeriaRecursosIds: number[] = [];
+    let v_sinIdConocido = false;
     values.galeria.forEach((file, index) => {
-        const pendientesAntes = pendientes.length;
-        const recursoId = toRecursoId(file, `galeria.${index}`);
-        if (typeof recursoId === "number") galeriaRecursosIds.push(recursoId);
-        else if (pendientes.length === pendientesAntes) sinIdConocido = true;
+        const v_pendientesAntes = v_pendientes.length;
+        const v_recursoId = fn_aRecursoId(file, `galeria.${index}`);
+        if (typeof v_recursoId === "number") v_galeriaRecursosIds.push(v_recursoId);
+        else if (v_pendientes.length === v_pendientesAntes) v_sinIdConocido = true;
     });
-    if (!sinIdConocido) input.galeriaRecursosIds = galeriaRecursosIds;
+    if (!v_sinIdConocido) v_entrada.galeriaRecursosIds = v_galeriaRecursosIds;
 
-    return { variables: { input }, pendientes };
+    return { variables: { input: v_entrada }, pendientes: v_pendientes };
 }

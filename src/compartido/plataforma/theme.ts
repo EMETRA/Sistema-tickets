@@ -2,118 +2,128 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 /** Preferencia de apariencia del panel (se guarda en este navegador). */
-export type ThemePreference = "light" | "dark" | "system";
-export const THEME_KEY = "panel-tema";
+export type PreferenciaTema = "light" | "dark" | "system";
+export const CLAVE_TEMA = "panel-tema";
 
-const listeners = new Set<() => void>();
-const media = () =>
+const OYENTES = new Set<() => void>();
+const fn_obtenerMedios = () =>
     typeof window !== "undefined" ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
-export function readTheme(): ThemePreference {
+export function fn_leerTema(): PreferenciaTema {
     try {
-        const value = localStorage.getItem(THEME_KEY);
-        return value === "dark" || value === "system" ? value : "light";
+        const v_valor = localStorage.getItem(CLAVE_TEMA);
+        return v_valor === "dark" || v_valor === "system" ? v_valor : "light";
     } catch {
         return "light";
     }
 }
 
 /** Tema efectivo: resuelve «Según el sistema» con la preferencia del equipo. */
-export function resolveTheme(preference: ThemePreference): "light" | "dark" {
-    if (preference === "system") return media()?.matches ? "dark" : "light";
+export function fn_resolverTema(preference: PreferenciaTema): "light" | "dark" {
+    if (preference === "system") return fn_obtenerMedios()?.matches ? "dark" : "light";
     return preference;
 }
 
-export function applyTheme(preference: ThemePreference) {
-    const root = document.documentElement;
-    root.dataset.theme = resolveTheme(preference);
-    root.dataset.themePreference = preference;
+export function fn_aplicarTema(preference: PreferenciaTema) {
+    const v_raiz = document.documentElement;
+    v_raiz.dataset.theme = fn_resolverTema(preference);
+    v_raiz.dataset.themePreference = preference;
 }
 
-export function setTheme(preference: ThemePreference) {
+export function fn_asignarTema(preference: PreferenciaTema) {
     try {
-        localStorage.setItem(THEME_KEY, preference);
+        localStorage.setItem(CLAVE_TEMA, preference);
     } catch {
         /* sin almacenamiento: se aplica solo en esta sesión */
     }
-    applyTheme(preference);
-    listeners.forEach((l) => l());
+    fn_aplicarTema(preference);
+    OYENTES.forEach((l) => l());
 }
 
-export function useThemePreference(): ThemePreference {
+export function usePreferenciaTema(): PreferenciaTema {
     return useSyncExternalStore(
         (notify) => {
-            listeners.add(notify);
-            return () => listeners.delete(notify);
+            OYENTES.add(notify);
+            return () => OYENTES.delete(notify);
         },
-        readTheme,
+        fn_leerTema,
         () => "light",
     );
 }
 
 /** Mantiene «Según el sistema» sincronizado si el equipo cambia de claro a oscuro. */
-export function useThemeSync() {
-    const preference = useThemePreference();
+export function useSincronizarTema() {
+    const v_preferencia = usePreferenciaTema();
     useEffect(() => {
         // Lee lo guardado, no el valor del render: al hidratar, el hook aún entrega el valor del
         // servidor («light») y aplicarlo hacía parpadear el modo oscuro.
-        applyTheme(readTheme());
-        if (preference !== "system") return;
-        const query = media();
-        const update = () => applyTheme("system");
-        query?.addEventListener("change", update);
-        return () => query?.removeEventListener("change", update);
-    }, [preference]);
+        fn_aplicarTema(fn_leerTema());
+        if (v_preferencia !== "system") return;
+        const v_consulta = fn_obtenerMedios();
+        const fn_actualizar = () => fn_aplicarTema("system");
+        v_consulta?.addEventListener("change", fn_actualizar);
+        return () => v_consulta?.removeEventListener("change", fn_actualizar);
+    }, [v_preferencia]);
 }
 
 /* ── Accesibilidad: tamaño del texto, contraste y animaciones ────────────
    Se guardan en este navegador y se aplican como atributos de <html>
    (data-text-size, data-contrast, data-motion); los estilos viven en
    theme/accessibility.css. */
-export type TextSize = "normal" | "large" | "xlarge";
-export type ContrastPreference = "normal" | "more";
-export type MotionPreference = "system" | "reduce";
-export type AccessibilityPrefs = {
-    textSize: TextSize;
-    contrast: ContrastPreference;
-    motion: MotionPreference;
+export type TamanoTexto = "normal" | "large" | "xlarge";
+export type PreferenciaContraste = "normal" | "more";
+export type PreferenciaMovimiento = "system" | "reduce";
+export type PreferenciasAccesibilidad = {
+    textSize: TamanoTexto;
+    contrast: PreferenciaContraste;
+    motion: PreferenciaMovimiento;
 };
 
-const A11Y_KEYS: {
-    [K in keyof AccessibilityPrefs]: { key: string; attr: string; values: readonly AccessibilityPrefs[K][] };
+const CLAVES_ACCESIBILIDAD: {
+    [K in keyof PreferenciasAccesibilidad]: {
+        key: string;
+        attr: string;
+        values: readonly PreferenciasAccesibilidad[K][];
+    };
 } = {
     textSize: { key: "panel-texto", attr: "textSize", values: ["normal", "large", "xlarge"] },
     contrast: { key: "panel-contraste", attr: "contrast", values: ["normal", "more"] },
     motion: { key: "panel-animaciones", attr: "motion", values: ["system", "reduce"] },
 };
 
-function readPref<K extends keyof AccessibilityPrefs>(name: K): AccessibilityPrefs[K] {
-    const { key, values } = A11Y_KEYS[name];
+function fn_leerPreferencia<K extends keyof PreferenciasAccesibilidad>(
+    name: K,
+): PreferenciasAccesibilidad[K] {
+    const { key: v_clave, values: v_valores } = CLAVES_ACCESIBILIDAD[name];
     try {
-        const value = localStorage.getItem(key) as AccessibilityPrefs[K] | null;
-        return value && values.includes(value) ? value : values[0];
+        const v_valor = localStorage.getItem(v_clave) as PreferenciasAccesibilidad[K] | null;
+        return v_valor && v_valores.includes(v_valor) ? v_valor : v_valores[0];
     } catch {
-        return values[0];
+        return v_valores[0];
     }
 }
 
-let a11ySnapshot: AccessibilityPrefs | null = null;
-const A11Y_DEFAULTS: AccessibilityPrefs = { textSize: "normal", contrast: "normal", motion: "system" };
+let v_instantaneaAccesibilidad: PreferenciasAccesibilidad | null = null;
+const PREDETERMINADOS_ACCESIBILIDAD: PreferenciasAccesibilidad = {
+    textSize: "normal",
+    contrast: "normal",
+    motion: "system",
+};
 
-export function readAccessibility(): AccessibilityPrefs {
-    const next = {
-        textSize: readPref("textSize"),
-        contrast: readPref("contrast"),
-        motion: readPref("motion"),
+export function fn_leerAccesibilidad(): PreferenciasAccesibilidad {
+    const v_siguiente = {
+        textSize: fn_leerPreferencia("textSize"),
+        contrast: fn_leerPreferencia("contrast"),
+        motion: fn_leerPreferencia("motion"),
     };
     if (
-        !a11ySnapshot ||
-        a11ySnapshot.textSize !== next.textSize ||
-        a11ySnapshot.contrast !== next.contrast ||
-        a11ySnapshot.motion !== next.motion
+        !v_instantaneaAccesibilidad ||
+        v_instantaneaAccesibilidad.textSize !== v_siguiente.textSize ||
+        v_instantaneaAccesibilidad.contrast !== v_siguiente.contrast ||
+        v_instantaneaAccesibilidad.motion !== v_siguiente.motion
     )
-        a11ySnapshot = next;
-    return a11ySnapshot;
+        v_instantaneaAccesibilidad = v_siguiente;
+    return v_instantaneaAccesibilidad;
 }
 
 /**
@@ -121,85 +131,91 @@ export function readAccessibility(): AccessibilityPrefs {
  * Sirve para convertir medidas de getBoundingClientRect a px de CSS y para
  * saber si vh/vw se multiplican con el zoom (Chrome y Firefox sí).
  */
-export function measureUiScale() {
+export function fn_medirEscalaUi() {
     if (typeof document === "undefined") return { scale: 1, viewport: 1 };
-    const probe = document.createElement("div");
-    probe.style.cssText =
+    const v_sonda = document.createElement("div");
+    v_sonda.style.cssText =
         "position:fixed;left:0;top:0;width:100px;height:100vh;visibility:hidden;pointer-events:none";
-    document.body.appendChild(probe);
-    const rect = probe.getBoundingClientRect();
-    probe.remove();
+    document.body.appendChild(v_sonda);
+    const v_rectangulo = v_sonda.getBoundingClientRect();
+    v_sonda.remove();
     return {
-        scale: rect.width / 100 || 1,
-        viewport: window.innerHeight ? rect.height / window.innerHeight : 1,
+        scale: v_rectangulo.width / 100 || 1,
+        viewport: window.innerHeight ? v_rectangulo.height / window.innerHeight : 1,
     };
 }
 
-function syncViewportZoom() {
-    const root = document.documentElement;
-    root.style.removeProperty("--vp-zoom");
-    const { viewport } = measureUiScale();
-    const expected = parseFloat(getComputedStyle(root).getPropertyValue("--vp-zoom")) || 1;
-    if (Math.abs(viewport - expected) > 0.01) root.style.setProperty("--vp-zoom", viewport.toFixed(4));
+function fn_sincronizarAmpliacionVentana() {
+    const v_raiz = document.documentElement;
+    v_raiz.style.removeProperty("--vp-zoom");
+    const { viewport: v_ventana } = fn_medirEscalaUi();
+    const v_esperado = parseFloat(getComputedStyle(v_raiz).getPropertyValue("--vp-zoom")) || 1;
+    if (Math.abs(v_ventana - v_esperado) > 0.01) v_raiz.style.setProperty("--vp-zoom", v_ventana.toFixed(4));
 }
 
-function applyAccessibility(prefs: AccessibilityPrefs) {
-    const root = document.documentElement;
-    for (const name of Object.keys(A11Y_KEYS) as (keyof AccessibilityPrefs)[])
-        root.dataset[A11Y_KEYS[name].attr] = prefs[name];
-    syncViewportZoom();
+function fn_aplicarAccesibilidad(prefs: PreferenciasAccesibilidad) {
+    const v_raiz = document.documentElement;
+    for (const name of Object.keys(CLAVES_ACCESIBILIDAD) as (keyof PreferenciasAccesibilidad)[])
+        v_raiz.dataset[CLAVES_ACCESIBILIDAD[name].attr] = prefs[name];
+    fn_sincronizarAmpliacionVentana();
 }
 
-export function setAccessibility<K extends keyof AccessibilityPrefs>(name: K, value: AccessibilityPrefs[K]) {
+export function fn_asignarAccesibilidad<K extends keyof PreferenciasAccesibilidad>(
+    name: K,
+    value: PreferenciasAccesibilidad[K],
+) {
     try {
-        localStorage.setItem(A11Y_KEYS[name].key, value);
+        localStorage.setItem(CLAVES_ACCESIBILIDAD[name].key, value);
     } catch {
         /* sin almacenamiento: se aplica solo en esta sesión */
     }
-    applyAccessibility({ ...readAccessibility(), [name]: value });
-    listeners.forEach((l) => l());
+    fn_aplicarAccesibilidad({ ...fn_leerAccesibilidad(), [name]: value });
+    OYENTES.forEach((l) => l());
 }
 
-export function useAccessibility(): AccessibilityPrefs {
+export function useAccesibilidad(): PreferenciasAccesibilidad {
     return useSyncExternalStore(
         (notify) => {
-            listeners.add(notify);
-            return () => listeners.delete(notify);
+            OYENTES.add(notify);
+            return () => OYENTES.delete(notify);
         },
-        readAccessibility,
-        () => A11Y_DEFAULTS,
+        fn_leerAccesibilidad,
+        () => PREDETERMINADOS_ACCESIBILIDAD,
     );
 }
 
 /** Aplica el tema y las preferencias guardadas (al hidratar y al cambiar de pestaña). */
-export function applyStoredPreferences() {
-    applyTheme(readTheme());
-    applyAccessibility(readAccessibility());
+export function fn_aplicarPreferenciasAlmacenadas() {
+    fn_aplicarTema(fn_leerTema());
+    fn_aplicarAccesibilidad(fn_leerAccesibilidad());
 }
 
 /** Reaplica las preferencias de accesibilidad (p. ej. tras cambiarlas en otra pestaña). */
-export function useAccessibilitySync() {
-    const prefs = useAccessibility();
+export function useSincronizarAccesibilidad() {
+    const v_preferencias = useAccesibilidad();
     useEffect(() => {
-        applyAccessibility(readAccessibility()); // lo guardado, no el valor por defecto de la hidratación
+        fn_aplicarAccesibilidad(fn_leerAccesibilidad()); // lo guardado, no el valor por defecto de la hidratación
 
-        const onStorage = (e: StorageEvent) => {
-            if (e.key && [THEME_KEY, ...Object.values(A11Y_KEYS).map((k) => k.key)].includes(e.key)) {
-                applyTheme(readTheme());
-                listeners.forEach((l) => l());
+        const fn_manejarAlmacenamiento = (e: StorageEvent) => {
+            if (
+                e.key &&
+                [CLAVE_TEMA, ...Object.values(CLAVES_ACCESIBILIDAD).map((k) => k.key)].includes(e.key)
+            ) {
+                fn_aplicarTema(fn_leerTema());
+                OYENTES.forEach((l) => l());
             }
         };
-        window.addEventListener("storage", onStorage);
+        window.addEventListener("storage", fn_manejarAlmacenamiento);
         // El zoom móvil cambia con el ancho (media query): volver a medir.
-        window.addEventListener("resize", syncViewportZoom);
+        window.addEventListener("resize", fn_sincronizarAmpliacionVentana);
         return () => {
-            window.removeEventListener("storage", onStorage);
-            window.removeEventListener("resize", syncViewportZoom);
+            window.removeEventListener("storage", fn_manejarAlmacenamiento);
+            window.removeEventListener("resize", fn_sincronizarAmpliacionVentana);
         };
-    }, [prefs]);
+    }, [v_preferencias]);
 }
 
-const A11Y_BOOT = Object.values(A11Y_KEYS)
+const ARRANQUE_ACCESIBILIDAD = Object.values(CLAVES_ACCESIBILIDAD)
     .map(
         ({ key, attr, values }) =>
             `v=localStorage.getItem("${key}");r.dataset.${attr}=${JSON.stringify(values)}.indexOf(v)>=0?v:"${values[0]}";`,
@@ -207,4 +223,4 @@ const A11Y_BOOT = Object.values(A11Y_KEYS)
     .join("");
 
 /** Script previo al pintado: evita el destello claro (y saltos de tamaño) al cargar. */
-export const THEME_BOOT_SCRIPT = `(function(){try{var r=document.documentElement,v;var p=localStorage.getItem("${THEME_KEY}")||"light";var d=p==="dark"||(p==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);r.dataset.theme=d?"dark":"light";r.dataset.themePreference=p;${A11Y_BOOT}}catch(e){}})();`;
+export const SCRIPT_ARRANQUE_TEMA = `(function(){try{var r=document.documentElement,v;var p=localStorage.getItem("${CLAVE_TEMA}")||"light";var d=p==="dark"||(p==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);r.dataset.theme=d?"dark":"light";r.dataset.themePreference=p;${ARRANQUE_ACCESIBILIDAD}}catch(e){}})();`;

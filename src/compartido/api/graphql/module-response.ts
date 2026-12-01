@@ -1,27 +1,27 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { diagnosticoErrorGraphql, estadoErrorGraphql } from "./server-error";
-import { queuePanelIncident } from "@/compartido/observabilidad/server-incidents";
+import { fn_obtenerDiagnosticoErrorGraphql, fn_obtenerEstadoErrorGraphql } from "./server-error";
+import { fn_encolarIncidentePanel } from "@/compartido/observabilidad/server-incidents";
 
 /** Error público de los módulos: conserva sesión/permisos y un diagnóstico correlacionable. */
-export async function falloModulo(error: unknown, operacion: string) {
-    const referencia = await queuePanelIncident(operacion, error, randomUUID());
-    const status = estadoErrorGraphql(error);
+export async function fn_responderFalloModulo(error: unknown, operacion: string) {
+    const v_referencia = await fn_encolarIncidentePanel(operacion, error, randomUUID());
+    const v_estado = fn_obtenerEstadoErrorGraphql(error);
     console.error({
         evento: "PANEL_MODULO_FALLIDO",
         operacion,
-        referencia,
-        status,
-        ...diagnosticoErrorGraphql(error),
+        referencia: v_referencia,
+        status: v_estado,
+        ...fn_obtenerDiagnosticoErrorGraphql(error),
     });
-    const message =
-        status === 401
+    const v_mensaje =
+        v_estado === 401
             ? "Tu sesión expiró. Inicia sesión nuevamente."
-            : status === 403
+            : v_estado === 403
               ? "No tienes permisos para realizar esta operación."
               : "No se pudo completar la consulta. Conserva los datos y reintenta.";
     return NextResponse.json(
-        { codigo: "PANEL_MODULO_FALLIDO", message, referencia },
-        { status, headers: { "Cache-Control": "private, no-store" } },
+        { codigo: "PANEL_MODULO_FALLIDO", message: v_mensaje, referencia: v_referencia },
+        { status: v_estado, headers: { "Cache-Control": "private, no-store" } },
     );
 }

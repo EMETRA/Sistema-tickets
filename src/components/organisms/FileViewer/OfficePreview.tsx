@@ -1,9 +1,9 @@
 "use client";
 import { useId, useRef, useState } from "react";
-import { Button } from "@/components/atoms/Button";
+import { Boton } from "@/components/atoms/Button";
 import styles from "./OfficePreview.module.scss";
 
-export type OfficeDocument =
+export type DocumentoOficina =
     | { kind: "word"; html: string; notes: string[] }
     | {
           kind: "spreadsheet";
@@ -17,26 +17,26 @@ export type OfficeDocument =
           notes: string[];
       };
 
-function columnName(index: number): string {
-    let result = "";
+function fn_obtenerNombreColumna(index: number): string {
+    let v_resultado = "";
     for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26))
-        result = String.fromCharCode(65 + ((n - 1) % 26)) + result;
-    return result;
+        v_resultado = String.fromCharCode(65 + ((n - 1) % 26)) + v_resultado;
+    return v_resultado;
 }
 
 // El contenido también llega saneado desde el API; el iframe mantiene un origen aislado.
-function wordDocument(html: string) {
+function fn_obtenerDocumentoWord(html: string) {
     return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;padding:32px;box-sizing:border-box;background:white;color:#24395a;font:15px/1.7 system-ui,sans-serif;overflow-wrap:anywhere}h1,h2,h3{line-height:1.35}table{border-collapse:collapse;display:block;max-width:100%;overflow:auto}td,th{border:1px solid #dce3f1;padding:8px;min-width:40px}img{max-width:100%;height:auto}blockquote{margin-left:0;border-left:3px solid #dce3f1;padding-left:16px}@media(max-width:600px){body{padding:16px}}</style></head><body>${html || "<p>El documento no contiene texto visible.</p>"}</body></html>`;
 }
 
-export function OfficePreview({ document, name }: { document: OfficeDocument; name: string }) {
-    const [selected, setSelected] = useState(0),
-        [page, setPage] = useState(0);
-    const tabs = useRef<HTMLDivElement>(null),
-        id = useId();
-    const sheet = document.kind === "spreadsheet" ? document.sheets[selected] : undefined;
-    const pageSize = 50,
-        start = page * pageSize;
+export function VistaPreviaOficina({ document, name }: { document: DocumentoOficina; name: string }) {
+    const [v_seleccionado, fn_asignarSeleccionado] = useState(0),
+        [v_pagina, fn_asignarPagina] = useState(0);
+    const v_pestanas = useRef<HTMLDivElement>(null),
+        v_id = useId();
+    const v_hoja = document.kind === "spreadsheet" ? document.sheets[v_seleccionado] : undefined;
+    const v_tamanoPagina = 50,
+        v_inicio = v_pagina * v_tamanoPagina;
     return (
         <div className={styles.office}>
             <div className={styles.notes}>
@@ -50,12 +50,12 @@ export function OfficePreview({ document, name }: { document: OfficeDocument; na
                     title={"Word: " + name}
                     sandbox=""
                     referrerPolicy="no-referrer"
-                    srcDoc={wordDocument(document.html)}
+                    srcDoc={fn_obtenerDocumentoWord(document.html)}
                 />
-            ) : sheet ? (
+            ) : v_hoja ? (
                 <>
                     <div
-                        ref={tabs}
+                        ref={v_pestanas}
                         className={styles.tabs}
                         role="tablist"
                         aria-label="Hojas del archivo Excel"
@@ -65,33 +65,33 @@ export function OfficePreview({ document, name }: { document: OfficeDocument; na
                                 key={index}
                                 type="button"
                                 role="tab"
-                                id={`${id}-tab-${index}`}
-                                aria-controls={`${id}-sheet`}
-                                aria-selected={selected === index}
-                                tabIndex={selected === index ? 0 : -1}
+                                id={`${v_id}-tab-${index}`}
+                                aria-controls={`${v_id}-sheet`}
+                                aria-selected={v_seleccionado === index}
+                                tabIndex={v_seleccionado === index ? 0 : -1}
                                 onClick={() => {
-                                    setSelected(index);
-                                    setPage(0);
+                                    fn_asignarSeleccionado(index);
+                                    fn_asignarPagina(0);
                                 }}
                                 onKeyDown={(event) => {
-                                    const count = document.sheets.length;
-                                    const next =
+                                    const v_conteo = document.sheets.length;
+                                    const v_siguiente =
                                         event.key === "ArrowRight"
-                                            ? (index + 1) % count
+                                            ? (index + 1) % v_conteo
                                             : event.key === "ArrowLeft"
-                                              ? (index + count - 1) % count
+                                              ? (index + v_conteo - 1) % v_conteo
                                               : event.key === "Home"
                                                 ? 0
                                                 : event.key === "End"
-                                                  ? count - 1
+                                                  ? v_conteo - 1
                                                   : undefined;
-                                    if (next === undefined) return;
+                                    if (v_siguiente === undefined) return;
                                     event.preventDefault();
-                                    setSelected(next);
-                                    setPage(0);
-                                    tabs.current
+                                    fn_asignarSeleccionado(v_siguiente);
+                                    fn_asignarPagina(0);
+                                    v_pestanas.current
                                         ?.querySelectorAll<HTMLButtonElement>("button")
-                                        [next]?.focus();
+                                        [v_siguiente]?.focus();
                                 }}
                             >
                                 {item.name}
@@ -99,41 +99,43 @@ export function OfficePreview({ document, name }: { document: OfficeDocument; na
                         ))}
                     </div>
                     <div
-                        id={`${id}-sheet`}
+                        id={`${v_id}-sheet`}
                         className={styles.sheet}
                         role="tabpanel"
-                        aria-labelledby={`${id}-tab-${selected}`}
+                        aria-labelledby={`${v_id}-tab-${v_seleccionado}`}
                         tabIndex={0}
                     >
-                        {sheet.rows.length ? (
+                        {v_hoja.rows.length ? (
                             <table>
-                                <caption className={styles.srOnly}>{sheet.name} — valores guardados</caption>
+                                <caption className={styles.srOnly}>{v_hoja.name} — valores guardados</caption>
                                 <thead>
                                     <tr>
                                         <th scope="col" aria-label="Fila">
                                             #
                                         </th>
-                                        {Array.from({ length: sheet.rows[0].length }, (_, index) => (
+                                        {Array.from({ length: v_hoja.rows[0].length }, (_, index) => (
                                             <th scope="col" key={index}>
-                                                {columnName(index)}
+                                                {fn_obtenerNombreColumna(index)}
                                             </th>
                                         ))}
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {sheet.rows.slice(start, start + pageSize).map((row, index) => (
-                                        <tr key={start + index}>
-                                            <th scope="row">{start + index + 1}</th>
-                                            {row.map((cell, col) => (
-                                                <td key={col}>{cell}</td>
-                                            ))}
-                                        </tr>
-                                    ))}
+                                    {v_hoja.rows
+                                        .slice(v_inicio, v_inicio + v_tamanoPagina)
+                                        .map((row, index) => (
+                                            <tr key={v_inicio + index}>
+                                                <th scope="row">{v_inicio + index + 1}</th>
+                                                {row.map((cell, col) => (
+                                                    <td key={col}>{cell}</td>
+                                                ))}
+                                            </tr>
+                                        ))}
                                 </tbody>
                             </table>
                         ) : (
                             <p className={styles.empty}>
-                                {sheet.rowCount
+                                {v_hoja.rowCount
                                     ? "Esta hoja supera el límite de la vista previa. Descarga el original."
                                     : "La hoja está vacía."}
                             </p>
@@ -141,26 +143,28 @@ export function OfficePreview({ document, name }: { document: OfficeDocument; na
                     </div>
                     <div className={styles.pagination}>
                         <p aria-live="polite">
-                            {sheet.rows.length
-                                ? `Filas ${start + 1}–${Math.min(start + pageSize, sheet.rows.length)} de ${sheet.rows.length} disponibles`
+                            {v_hoja.rows.length
+                                ? `Filas ${v_inicio + 1}–${Math.min(v_inicio + v_tamanoPagina, v_hoja.rows.length)} de ${v_hoja.rows.length} disponibles`
                                 : "0 filas disponibles"}
-                            {sheet.truncated ? " · Vista parcial" : ""}
+                            {v_hoja.truncated ? " · Vista parcial" : ""}
                         </p>
                         <div>
-                            <Button
+                            <Boton
                                 variant="outlined"
-                                state={page === 0 ? "disabled" : "default"}
-                                onClick={() => setPage((value) => value - 1)}
+                                state={v_pagina === 0 ? "disabled" : "default"}
+                                onClick={() => fn_asignarPagina((value) => value - 1)}
                             >
                                 Filas anteriores
-                            </Button>
-                            <Button
+                            </Boton>
+                            <Boton
                                 variant="outlined"
-                                state={start + pageSize >= sheet.rows.length ? "disabled" : "default"}
-                                onClick={() => setPage((value) => value + 1)}
+                                state={
+                                    v_inicio + v_tamanoPagina >= v_hoja.rows.length ? "disabled" : "default"
+                                }
+                                onClick={() => fn_asignarPagina((value) => value + 1)}
                             >
                                 Filas siguientes
-                            </Button>
+                            </Boton>
                         </div>
                     </div>
                 </>

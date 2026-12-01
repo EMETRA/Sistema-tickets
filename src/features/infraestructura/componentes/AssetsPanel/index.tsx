@@ -1,3 +1,3 @@
-export { AssetsOverview } from "./AssetsOverview";
-export { AssetInventory } from "./AssetInventory";
-export { MaintenanceBoard } from "./MaintenanceBoard";
+export { ResumenActivos } from "./AssetsOverview";
+export { InventarioActivos } from "./AssetInventory";
+export { TableroMantenimiento } from "./MaintenanceBoard";

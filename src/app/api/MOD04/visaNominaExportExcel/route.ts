@@ -1,13 +1,13 @@
-import { falloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/module-response";
 import { NextRequest, NextResponse } from "next/server";
-import { graphqlRequest } from "@/compartido/api/graphql/client";
-import { GET_VISA_NOMINA_EXPORT_EXCEL_QUERY } from "@/features/rrhh/servicios/graphql/MOD04/getVisaNominaExportExcel";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/client";
+import { CONSULTA_OBTENER_EXPORTACION_VISA_NOMINA_EXCEL } from "@/features/rrhh/servicios/graphql/MOD04/getVisaNominaExportExcel";
 import type {
-    GetVisaNominaExportExcelResponse,
-    VisaNominaInput,
+    RespuestaObtenerExportacionVisaNominaExcel,
+    EntradaVisaNomina,
 } from "@/features/rrhh/servicios/graphql/MOD04/types";
 
-function getMissingFields(params: URLSearchParams): string[] {
+function fn_obtenerCamposFaltantes(params: URLSearchParams): string[] {
     return ["empresa", "tipoNomina", "maestroNomina", "tipoPago", "unidadPresupuestaria"].filter(
         (field) => !params.get(field) || params.get(field)?.trim() === "",
     );
@@ -15,36 +15,36 @@ function getMissingFields(params: URLSearchParams): string[] {
 
 export async function GET(request: NextRequest) {
     try {
-        const searchParams = request.nextUrl.searchParams;
-        const missingFields = getMissingFields(searchParams);
-        const timestamp = new Date().toISOString();
+        const v_parametrosBusqueda = request.nextUrl.searchParams;
+        const v_camposFaltantes = fn_obtenerCamposFaltantes(v_parametrosBusqueda);
+        const v_marcaTiempo = new Date().toISOString();
 
-        if (missingFields.length > 0) {
+        if (v_camposFaltantes.length > 0) {
             return NextResponse.json(
                 {
                     error: "Parámetros requeridos ausentes",
-                    message: `Faltan los siguientes parámetros: ${missingFields.join(", ")}`,
-                    timestamp,
+                    message: `Faltan los siguientes parámetros: ${v_camposFaltantes.join(", ")}`,
+                    timestamp: v_marcaTiempo,
                 },
                 { status: 400 },
             );
         }
 
-        const input: VisaNominaInput = {
-            empresa: String(searchParams.get("empresa") ?? ""),
-            tipoNomina: String(searchParams.get("tipoNomina") ?? ""),
-            maestroNomina: String(searchParams.get("maestroNomina") ?? ""),
-            tipoPago: String(searchParams.get("tipoPago") ?? ""),
-            unidadPresupuestaria: String(searchParams.get("unidadPresupuestaria") ?? ""),
+        const v_entrada: EntradaVisaNomina = {
+            empresa: String(v_parametrosBusqueda.get("empresa") ?? ""),
+            tipoNomina: String(v_parametrosBusqueda.get("tipoNomina") ?? ""),
+            maestroNomina: String(v_parametrosBusqueda.get("maestroNomina") ?? ""),
+            tipoPago: String(v_parametrosBusqueda.get("tipoPago") ?? ""),
+            unidadPresupuestaria: String(v_parametrosBusqueda.get("unidadPresupuestaria") ?? ""),
         };
 
-        const response = await graphqlRequest<GetVisaNominaExportExcelResponse>(
-            GET_VISA_NOMINA_EXPORT_EXCEL_QUERY,
-            { variables: { input } },
+        const v_respuesta = await fn_solicitarGraphql<RespuestaObtenerExportacionVisaNominaExcel>(
+            CONSULTA_OBTENER_EXPORTACION_VISA_NOMINA_EXCEL,
+            { variables: { input: v_entrada } },
         );
 
-        return NextResponse.json({ data: response.visaNominaExportExcel }, { status: 200 });
+        return NextResponse.json({ data: v_respuesta.visaNominaExportExcel }, { status: 200 });
     } catch (error: unknown) {
-        return falloModulo(error, "MOD04/visaNominaExportExcel");
+        return fn_responderFalloModulo(error, "MOD04/visaNominaExportExcel");
     }
 }

@@ -1,29 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ErrorHandler } from "@/compartido/api/graphql/errors";
-import { graphqlRequest } from "@/compartido/api/graphql/client";
-import { GET_TICKETS_BY_USER_ID_QUERY } from "@/features/tickets/servicios/graphql/getTicketsByUserId";
+import { ManejadorError } from "@/compartido/api/graphql/errors";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/client";
+import { CONSULTA_OBTENER_TICKETS_POR_ID_USUARIO } from "@/features/tickets/servicios/graphql/getTicketsByUserId";
 import { type Ticket } from "@/features/tickets/servicios/graphql/types";
 
 export async function GET(_request: NextRequest, context: { params: Promise<{ userId: string }> }) {
-    const { userId: raw } = await context.params;
-    const userId = Number(raw);
-    if (!/^\d+$/.test(raw) || !Number.isSafeInteger(userId) || userId <= 0) {
+    const { userId: v_crudo } = await context.params;
+    const v_idUsuario = Number(v_crudo);
+    if (!/^\d+$/.test(v_crudo) || !Number.isSafeInteger(v_idUsuario) || v_idUsuario <= 0) {
         return NextResponse.json({ error: "El usuario no es válido." }, { status: 400 });
     }
     try {
-        const result = await graphqlRequest<{ ticketsByUsuarioCreador: Ticket[] }>(
-            GET_TICKETS_BY_USER_ID_QUERY,
-            { variables: { idUsuario: userId } },
+        const v_resultado = await fn_solicitarGraphql<{ ticketsByUsuarioCreador: Ticket[] }>(
+            CONSULTA_OBTENER_TICKETS_POR_ID_USUARIO,
+            { variables: { idUsuario: v_idUsuario } },
         );
-        if (!Array.isArray(result.ticketsByUsuarioCreador)) throw new Error("Respuesta incompleta");
+        if (!Array.isArray(v_resultado.ticketsByUsuarioCreador)) throw new Error("Respuesta incompleta");
         return NextResponse.json(
-            { tickets: result.ticketsByUsuarioCreador },
+            { tickets: v_resultado.ticketsByUsuarioCreador },
             { headers: { "Cache-Control": "no-store" } },
         );
     } catch (error) {
         return NextResponse.json(
             { error: "No se pudieron cargar las solicitudes del usuario." },
-            { status: ErrorHandler.isAuthError(error) ? 401 : 503 },
+            { status: ManejadorError.isAuthError(error) ? 401 : 503 },
         );
     }
 }

@@ -3,43 +3,43 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const root=path.resolve(__dirname,'../..');
 const load=require('./load-ts.cjs')(root);
-const {canAccessPath}=load('src/compartido/configuracion/route-access.ts');
-const {getMenuByRole}=load('src/compartido/configuracion/navigation.ts');
-const {describeGraphqlChange,describeRestChange}=load('src/compartido/api/administrative-confirmation.ts');
-const {ErrorHandler}=load('src/compartido/api/graphql/errors.ts');
+const {fn_puedeAccederRuta}=load('src/compartido/configuracion/route-access.ts');
+const {fn_obtenerMenuPorRol}=load('src/compartido/configuracion/navigation.ts');
+const {fn_describirCambioGraphql,fn_describirCambioRest}=load('src/compartido/api/administrative-confirmation.ts');
+const {ManejadorError}=load('src/compartido/api/graphql/errors.ts');
 
 test('El error de credenciales de fetch conserva su clasificación y no expone errores internos',()=>{
  const error=Object.assign(new Error('Mensaje interno'),{graphQLErrors:[{message:'Mensaje interno',extensions:{code:'UNAUTHENTICATED'}}]});
- assert.equal(ErrorHandler.isAuthError(error),true);
+ assert.equal(ManejadorError.isAuthError(error),true);
  const internal=Object.assign(new Error('ORA-00942 consulta privada'),{graphQLErrors:[{message:'ORA-00942 consulta privada',extensions:{code:'INTERNAL_SERVER_ERROR'}}]});
- assert.ok(!ErrorHandler.getUserMessage(internal).includes('ORA-'));
+ assert.ok(!ManejadorError.getUserMessage(internal).includes('ORA-'));
 });
 
 test('Mis tickets tiene ruta autorizada para los cuatro roles reales, sin habilitar rutas inexistentes',()=>{
  for(const role of ['ADMINISTRADOR','TECNICO','DESARROLLADOR','USUARIO']){
-  assert.equal(canAccessPath(role,'/mis-tickets'),true);
-  assert.equal(canAccessPath(role,'/calendario'),false);
-  assert.equal(canAccessPath(role,'/infraestructura'),false);
-  assert.ok(getMenuByRole(role).some(item=>item.path==='/mis-tickets'));
+  assert.equal(fn_puedeAccederRuta(role,'/mis-tickets'),true);
+  assert.equal(fn_puedeAccederRuta(role,'/calendario'),false);
+  assert.equal(fn_puedeAccederRuta(role,'/infraestructura'),false);
+  assert.ok(fn_obtenerMenuPorRol(role).some(item=>item.path==='/mis-tickets'));
  }
- assert.equal(canAccessPath('USUARIO','/config'),false);
- assert.equal(getMenuByRole('TECNICO').find(item=>item.path==='/tickets').label,'Mis asignados');
+ assert.equal(fn_puedeAccederRuta('USUARIO','/config'),false);
+ assert.equal(fn_obtenerMenuPorRol('TECNICO').find(item=>item.path==='/tickets').label,'Mis asignados');
 });
 test('La confirmación distingue consultas, alias de mutaciones y operaciones de sesión',()=>{
- assert.equal(describeGraphqlChange('query Q { tickets { id } }'),null);
- assert.equal(describeGraphqlChange('mutation { login(input:{email:"qa@example.invalid",clave:"no-real"}) { token } }'),null);
- assert.deepEqual(describeGraphqlChange('mutation M($input:Input!) { resultado:createTicket(input:$input) { id } }',{input:{titulo:'Adjunto no carga'}}),{label:'Crear un ticket',detail:'Adjunto no carga'});
- assert.ok(describeGraphqlChange('mutation { guardarNoticiaCms(input:{id:1}) { resultado } }'));
- assert.equal(describeRestChange('/api/usuario'),null);
- assert.equal(describeRestChange('/api/MOD06/permisos',{method:'POST'}),null);
- assert.ok(describeGraphqlChange('mutation { logout loginAdmin:createTicket(input:{titulo:"QA"}) { id } }'));
- assert.equal(describeRestChange('/api/auth/recovery',{method:'POST'}),null);
- assert.ok(describeRestChange('/api/JUZ01/resoluciones/1/documento/generar',{method:'POST'}));
+ assert.equal(fn_describirCambioGraphql('query Q { tickets { id } }'),null);
+ assert.equal(fn_describirCambioGraphql('mutation { login(input:{email:"qa@example.invalid",clave:"no-real"}) { token } }'),null);
+ assert.deepEqual(fn_describirCambioGraphql('mutation M($input:Input!) { resultado:createTicket(input:$input) { id } }',{input:{titulo:'Adjunto no carga'}}),{label:'Crear un ticket',detail:'Adjunto no carga'});
+ assert.ok(fn_describirCambioGraphql('mutation { guardarNoticiaCms(input:{id:1}) { resultado } }'));
+ assert.equal(fn_describirCambioRest('/api/usuario'),null);
+ assert.equal(fn_describirCambioRest('/api/MOD06/permisos',{method:'POST'}),null);
+ assert.ok(fn_describirCambioGraphql('mutation { logout loginAdmin:createTicket(input:{titulo:"QA"}) { id } }'));
+ assert.equal(fn_describirCambioRest('/api/auth/recovery',{method:'POST'}),null);
+ assert.ok(fn_describirCambioRest('/api/JUZ01/resoluciones/1/documento/generar',{method:'POST'}));
 });
 
 const fetchOriginal=global.fetch,baseOriginal=process.env.AUTH_RECOVERY_BASE_URL;
 after(()=>{global.fetch=fetchOriginal;if(baseOriginal===undefined)delete process.env.AUTH_RECOVERY_BASE_URL;else process.env.AUTH_RECOVERY_BASE_URL=baseOriginal;});
-const recovery=require('./load-ts.cjs')(root,{'server-only':{}})('src/compartido/autenticacion/recovery.server.ts').recoveryRequest;
+const recovery=require('./load-ts.cjs')(root,{'server-only':{}})('src/compartido/autenticacion/recovery.server.ts').fn_solicitarRecuperacion;
 function request(body,method='POST'){return new Request('http://panel.example.invalid/api/auth/recovery',{method,headers:{'Content-Type':'application/json'},body:typeof body==='string'?body:JSON.stringify(body)});}
 test('Recuperación sin configurar o con cuerpo inválido no intenta enviar correos',async()=>{
  let calls=0;global.fetch=async()=>{calls++;throw Error('No debería llamar');};delete process.env.AUTH_RECOVERY_BASE_URL;
@@ -65,9 +65,9 @@ test('El listado por usuario no consulta datos sin identidad válida', () => {
  let role = 'ADMINISTRADOR', id = null;
  const hook = require('./load-ts.cjs')(root, {
   'react': {useMemo:fn=>fn()},
-  '@/compartido/estado/useAuthStore': {useAuthStore:fn=>fn({getRole:()=>role,getUserId:()=>id})},
-  './useGetTickets': {useGetTickets:(filters,enabled)=>({filters,enabled})}
- })('src/features/tickets/hooks/useTicketsByRole.ts').useTicketsByRole;
+  '@/compartido/estado/useAuthStore': {useAlmacenAutenticacion:fn=>fn({getRole:()=>role,getUserId:()=>id})},
+  './useGetTickets': {useObtenerTickets:(filters,enabled)=>({filters,enabled})}
+ })('src/features/tickets/hooks/useTicketsByRole.ts').useTicketsPorRol;
  assert.equal(hook(undefined,'created').enabled,false);
  assert.equal(hook(undefined,'role').enabled,true);
  for(const current of ['USUARIO','TECNICO','DESARROLLADOR']) {
@@ -84,7 +84,7 @@ test('Perfil y solicitudes toman el ID de la ruta y normalizan el contrato real 
  let failure = null;const calls=[];
  const routes=require('./load-ts.cjs')(root,{
   'next/server':{NextResponse:Response},
-  '@/compartido/api/graphql/client':{graphqlRequest:async(query,options)=>{calls.push(options.variables);if(failure)throw failure;return response;}}
+  '@/compartido/api/graphql/client':{fn_solicitarGraphql:async(query,options)=>{calls.push(options.variables);if(failure)throw failure;return response;}}
  });
  const profile=routes('src/app/api/usuario/[userId]/route.ts').GET;
  const tickets=routes('src/app/api/tickets/usuario/[userId]/route.ts').GET;

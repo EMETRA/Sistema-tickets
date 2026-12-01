@@ -1,16 +1,16 @@
 import { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { FileItem } from ".";
+import { ElementoArchivo } from ".";
 
-const meta = {
+const META = {
     title: "Molecules/FileItem",
-    component: FileItem,
+    component: ElementoArchivo,
     tags: ["autodocs"],
-} satisfies Meta<typeof FileItem>;
+} satisfies Meta<typeof ElementoArchivo>;
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const Uploaded: Story = {
+export const Subido: Historia = {
     args: {
         name: "image.png",
         status: "done",
@@ -18,7 +18,7 @@ export const Uploaded: Story = {
     },
 };
 
-export const Uploading: Story = {
+export const Subiendo: Historia = {
     args: {
         name: "image.png",
         status: "uploading",

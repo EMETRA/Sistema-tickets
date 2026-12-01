@@ -1,58 +1,59 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-    protectedRoutes,
-    publicRoutes,
-    nologRoutes,
-    sessionOnlyRoutes,
+    RUTAS_PROTEGIDAS,
+    RUTAS_PUBLICAS,
+    RUTAS_SIN_REGISTRO,
+    RUTAS_SOLO_SESION,
 } from "@/compartido/configuracion/protected-routes";
-import { getSessionFromRequest } from "@/compartido/autenticacion/session";
-import { canAccessPath } from "@/compartido/configuracion/route-access";
-import { legacyApplicationDestination } from "@/compartido/configuracion/apps-catalog";
+import { fn_obtenerSesionDesdeSolicitud } from "@/compartido/autenticacion/session";
+import { fn_puedeAccederRuta } from "@/compartido/configuracion/route-access";
+import { fn_obtenerDestinoAplicacionHeredado } from "@/compartido/configuracion/apps-catalog";
 
-function isInternalPath(pathname: string) {
+function fn_esRutaInterna(pathname: string) {
     return pathname.startsWith("/_next") || pathname.startsWith("/api") || pathname === "/favicon.ico";
 }
 
-function matchRoute(pathname: string, routes: string[]) {
+function fn_coincidirRuta(pathname: string, routes: string[]) {
     return routes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 }
 
 export function proxy(request: NextRequest) {
-    const { pathname } = request.nextUrl;
+    const { pathname: v_ruta } = request.nextUrl;
 
-    if (isInternalPath(pathname)) {
+    if (fn_esRutaInterna(v_ruta)) {
         return NextResponse.next();
     }
 
-    const isProtectedRoute = matchRoute(pathname, protectedRoutes);
-    const isPublicRoute = matchRoute(pathname, publicRoutes);
-    const isNologRoute = matchRoute(pathname, nologRoutes);
-    const isSessionOnlyRoute = matchRoute(pathname, sessionOnlyRoutes);
-    const isDeclaredRoute = isProtectedRoute || isPublicRoute || isNologRoute || isSessionOnlyRoute;
+    const v_esRutaProtegida = fn_coincidirRuta(v_ruta, RUTAS_PROTEGIDAS);
+    const v_esRutaPublica = fn_coincidirRuta(v_ruta, RUTAS_PUBLICAS);
+    const v_esRutaSinRegistro = fn_coincidirRuta(v_ruta, RUTAS_SIN_REGISTRO);
+    const v_esRutaSoloSesion = fn_coincidirRuta(v_ruta, RUTAS_SOLO_SESION);
+    const v_esRutaDeclarada =
+        v_esRutaProtegida || v_esRutaPublica || v_esRutaSinRegistro || v_esRutaSoloSesion;
 
     // Rutas no declaradas: dejar que Next.js renderice app/not-found.tsx
-    if (!isDeclaredRoute) {
+    if (!v_esRutaDeclarada) {
         return NextResponse.next();
     }
 
-    const session = getSessionFromRequest(request);
+    const v_sesion = fn_obtenerSesionDesdeSolicitud(request);
 
-    if ((isProtectedRoute || isSessionOnlyRoute) && !session) {
+    if ((v_esRutaProtegida || v_esRutaSoloSesion) && !v_sesion) {
         return NextResponse.redirect(new URL("/login", request.url));
     }
 
-    const destination = legacyApplicationDestination(pathname);
-    if (session && destination) {
-        const target = new URL(destination, request.url);
-        if (destination.startsWith("/home/juzgado/")) target.search = request.nextUrl.search;
-        return NextResponse.redirect(target);
+    const v_destino = fn_obtenerDestinoAplicacionHeredado(v_ruta);
+    if (v_sesion && v_destino) {
+        const v_urlDestino = new URL(v_destino, request.url);
+        if (v_destino.startsWith("/home/juzgado/")) v_urlDestino.search = request.nextUrl.search;
+        return NextResponse.redirect(v_urlDestino);
     }
 
-    if (isNologRoute && session) {
+    if (v_esRutaSinRegistro && v_sesion) {
         return NextResponse.redirect(new URL("/home", request.url));
     }
 
-    if (isProtectedRoute && session && !canAccessPath(session.role, pathname)) {
+    if (v_esRutaProtegida && v_sesion && !fn_puedeAccederRuta(v_sesion.role, v_ruta)) {
         return NextResponse.redirect(new URL("/unauthorized", request.url));
     }
 

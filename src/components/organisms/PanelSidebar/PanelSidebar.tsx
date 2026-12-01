@@ -2,22 +2,22 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import classNames from "classnames";
-import { WorkspaceIcon } from "../../atoms/WorkspaceIcon/WorkspaceIcon";
+import { IconoEspacio } from "../../atoms/WorkspaceIcon/WorkspaceIcon";
 import styles from "./PanelSidebar.module.scss";
 
-export type PanelLink = { path: string; label: string; iconName: string; badge?: number };
-export type PanelApp = {
+export type EnlacePanel = { path: string; label: string; iconName: string; badge?: number };
+export type AppPanel = {
     id: string;
     label: string;
     path: string;
     iconName: string;
     accent: string;
-    sections?: PanelLink[];
+    sections?: EnlacePanel[];
 };
 
-const GROUPS_KEY = "panel-grupos";
+const CLAVE_GRUPOS = "panel-grupos";
 
-function isActive(activePath: string, path: string) {
+function fn_esActivo(activePath: string, path: string) {
     return activePath === path || (path !== "/home" && activePath.startsWith(path + "/"));
 }
 
@@ -26,7 +26,7 @@ function isActive(activePath: string, path: string) {
  * las aplicaciones institucionales (sistemas migrados) y las herramientas
  * de Informática, cada una en su espacio.
  */
-export function PanelSidebar({
+export function BarraLateralPanel({
     primary,
     apps,
     tools,
@@ -39,9 +39,9 @@ export function PanelSidebar({
     helpPath = "/ayuda",
     catalogPath = "/aplicaciones",
 }: {
-    primary: PanelLink[];
-    apps: PanelApp[];
-    tools: PanelLink[];
+    primary: EnlacePanel[];
+    apps: AppPanel[];
+    tools: EnlacePanel[];
     toolsLabel?: string;
     activePath: string;
     open?: boolean;
@@ -51,48 +51,50 @@ export function PanelSidebar({
     helpPath?: string;
     catalogPath?: string;
 }) {
-    const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+    const [v_contraido, fn_asignarContraido] = useState<Record<string, boolean>>({});
     useEffect(() => {
         try {
             // Preferencia guardada en este navegador; se aplica tras montar.
             // eslint-disable-next-line react-hooks/set-state-in-effect
-            setCollapsed(JSON.parse(localStorage.getItem(GROUPS_KEY) || "{}"));
+            fn_asignarContraido(JSON.parse(localStorage.getItem(CLAVE_GRUPOS) || "{}"));
         } catch {
             /* sin almacenamiento: grupos abiertos */
         }
     }, []);
-    const toggle = (id: string) =>
-        setCollapsed((current) => {
-            const next = { ...current, [id]: !current[id] };
+    const fn_alternar = (id: string) =>
+        fn_asignarContraido((current) => {
+            const v_siguiente = { ...current, [id]: !current[id] };
             try {
-                localStorage.setItem(GROUPS_KEY, JSON.stringify(next));
+                localStorage.setItem(CLAVE_GRUPOS, JSON.stringify(v_siguiente));
             } catch {
                 /* preferencia no persistente */
             }
-            return next;
+            return v_siguiente;
         });
     // El activo es el enlace más específico que coincide con la ruta.
-    const allPaths = [
+    const v_todasRutas = [
         ...primary.map((p) => p.path),
         ...apps.flatMap((a) => [a.path, ...(a.sections || []).map((s) => s.path)]),
         ...tools.map((t) => t.path),
         catalogPath,
     ];
-    const active = allPaths.filter((p) => isActive(activePath, p)).sort((a, b) => b.length - a.length)[0];
-    const toolsOpen = !collapsed.tools || tools.some((t) => t.path === active);
-    const appsOpen = !collapsed.apps || apps.some((a) => activePath.startsWith(a.path));
+    const v_activo = v_todasRutas
+        .filter((p) => fn_esActivo(activePath, p))
+        .sort((a, b) => b.length - a.length)[0];
+    const v_estaHerramientasAbiertas = !v_contraido.tools || tools.some((t) => t.path === v_activo);
+    const v_estaAppsAbiertas = !v_contraido.apps || apps.some((a) => activePath.startsWith(a.path));
 
-    const link = (item: PanelLink, compact = false) => (
+    const fn_obtenerEnlace = (item: EnlacePanel, compact = false) => (
         <Link
             key={item.path}
             href={item.path}
             onClick={onClose}
             title={item.label}
-            aria-current={active === item.path ? "page" : undefined}
+            aria-current={v_activo === item.path ? "page" : undefined}
             className={classNames(styles.item, { [styles.compact]: compact })}
         >
             <span className={styles.icon}>
-                <WorkspaceIcon name={item.iconName} size={compact ? 18 : 20} />
+                <IconoEspacio name={item.iconName} size={compact ? 18 : 20} />
             </span>
             <span className={styles.label}>{item.label}</span>
             {!!item.badge && <span className={styles.badge}>{item.badge}</span>}
@@ -140,7 +142,7 @@ export function PanelSidebar({
                 )}
                 <nav className={styles.nav} aria-label="Menú principal">
                     <div className={styles.group} data-tour="nav-principal">
-                        {primary.map((item) => link(item))}
+                        {primary.map((item) => fn_obtenerEnlace(item))}
                     </div>
 
                     <section
@@ -152,34 +154,34 @@ export function PanelSidebar({
                             type="button"
                             id="grupo-aplicaciones"
                             className={styles.groupToggle}
-                            aria-expanded={appsOpen}
-                            onClick={() => toggle("apps")}
+                            aria-expanded={v_estaAppsAbiertas}
+                            onClick={() => fn_alternar("apps")}
                         >
                             <span>Aplicaciones</span>
                             <span className={styles.chevron} aria-hidden="true" />
                         </button>
-                        {appsOpen && (
+                        {v_estaAppsAbiertas && (
                             <div className={styles.groupBody}>
                                 {apps.map((app) => {
-                                    const inside = activePath.startsWith(app.path);
+                                    const v_esInterior = activePath.startsWith(app.path);
                                     return (
                                         <div key={app.id} className={styles.app}>
                                             <Link
                                                 href={app.path}
                                                 onClick={onClose}
                                                 title={app.label}
-                                                aria-current={active === app.path ? "page" : undefined}
+                                                aria-current={v_activo === app.path ? "page" : undefined}
                                                 className={classNames(styles.item, styles.compact, {
-                                                    [styles.inside]: inside,
+                                                    [styles.inside]: v_esInterior,
                                                 })}
                                                 style={{ "--accent": app.accent } as React.CSSProperties}
                                             >
                                                 <span className={styles.appIcon}>
-                                                    <WorkspaceIcon name={app.iconName} size={14} />
+                                                    <IconoEspacio name={app.iconName} size={14} />
                                                 </span>
                                                 <span className={styles.label}>{app.label}</span>
                                             </Link>
-                                            {inside && !!app.sections?.length && (
+                                            {v_esInterior && !!app.sections?.length && (
                                                 <div className={styles.sections}>
                                                     {app.sections.map((section) => (
                                                         <Link
@@ -187,7 +189,7 @@ export function PanelSidebar({
                                                             href={section.path}
                                                             onClick={onClose}
                                                             aria-current={
-                                                                active === section.path ? "page" : undefined
+                                                                v_activo === section.path ? "page" : undefined
                                                             }
                                                             className={styles.section}
                                                         >
@@ -202,11 +204,11 @@ export function PanelSidebar({
                                 <Link
                                     href={catalogPath}
                                     onClick={onClose}
-                                    aria-current={active === catalogPath ? "page" : undefined}
+                                    aria-current={v_activo === catalogPath ? "page" : undefined}
                                     className={classNames(styles.item, styles.compact, styles.catalog)}
                                 >
                                     <span className={styles.icon}>
-                                        <WorkspaceIcon name="table-cells-large-solid" size={18} />
+                                        <IconoEspacio name="table-cells-large-solid" size={18} />
                                     </span>
                                     <span className={styles.label}>
                                         {apps.length ? "Todas las aplicaciones" : "Catálogo de aplicaciones"}
@@ -226,15 +228,15 @@ export function PanelSidebar({
                                 type="button"
                                 id="grupo-herramientas"
                                 className={styles.groupToggle}
-                                aria-expanded={toolsOpen}
-                                onClick={() => toggle("tools")}
+                                aria-expanded={v_estaHerramientasAbiertas}
+                                onClick={() => fn_alternar("tools")}
                             >
                                 <span>{toolsLabel}</span>
                                 <span className={styles.chevron} aria-hidden="true" />
                             </button>
-                            {toolsOpen && (
+                            {v_estaHerramientasAbiertas && (
                                 <div className={styles.groupBody}>
-                                    {tools.map((item) => link(item, true))}
+                                    {tools.map((item) => fn_obtenerEnlace(item, true))}
                                 </div>
                             )}
                         </section>
@@ -242,7 +244,7 @@ export function PanelSidebar({
                 </nav>
                 <div className={styles.footer}>
                     <Link href={helpPath} onClick={onClose} data-tour="ayuda">
-                        <WorkspaceIcon name="help" size={18} />
+                        <IconoEspacio name="help" size={18} />
                         <span>Ayuda</span>
                     </Link>
                     {onLogout && (
@@ -253,7 +255,7 @@ export function PanelSidebar({
                                 onLogout();
                             }}
                         >
-                            <WorkspaceIcon name="right-from-bracket-solid" size={18} />
+                            <IconoEspacio name="right-from-bracket-solid" size={18} />
                             <span>Cerrar sesión</span>
                         </button>
                     )}
@@ -262,4 +264,4 @@ export function PanelSidebar({
         </>
     );
 }
-export default PanelSidebar;
+export default BarraLateralPanel;

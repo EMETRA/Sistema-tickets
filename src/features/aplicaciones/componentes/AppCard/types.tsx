@@ -1,7 +1,7 @@
-import { IconName } from "../../../../components/atoms/Icon/types";
+import { NombreIcono } from "../../../../components/atoms/Icon/types";
 
-export interface AppCardProps {
-    icon: IconName;
+export interface PropsTarjetaApp {
+    icon: NombreIcono;
     iconLabel: string;
     iconColor?: string;
     title: string;

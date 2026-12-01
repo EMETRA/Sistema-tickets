@@ -1,4 +1,4 @@
-export interface FileProps {
+export interface PropsArchivo {
     id: string;
     name: string;
     onClick: (fileId: string) => void;

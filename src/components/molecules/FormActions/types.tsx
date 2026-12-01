@@ -3,12 +3,12 @@ import { ReactNode } from "react";
 /**
  * Alineacion.
  */
-export type FormActionsAlign = "left" | "right" | "center" | "space-between";
+export type AlineacionAccionesFormulario = "left" | "right" | "center" | "space-between";
 
 /**
  * Propiedades del componente FormActions.
  */
-export interface FormActionsProps {
+export interface PropsAccionesFormulario {
     /**
      * Contenido del formfield.
      */
@@ -18,7 +18,7 @@ export interface FormActionsProps {
      * Alineación
      * @default right
      */
-    align?: FormActionsAlign;
+    align?: AlineacionAccionesFormulario;
 
     /**
      * Clase CSS adicional.

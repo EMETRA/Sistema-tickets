@@ -1,24 +1,24 @@
-import { HrNotificationsProvider } from "@/compartido/plataforma/hr-notifications";
-import { SystemLayout } from "@/components/templates/SystemLayout";
-import { PlatformProvider } from "@/compartido/plataforma/context";
-import { QueryProvider } from "@/compartido/plataforma/query";
-import { AppsCatalogProvider } from "@/compartido/contexto/AppsCatalogContext";
-import { RuntimeIncidents } from "@/compartido/observabilidad/RuntimeIncidents";
-import { WorkspaceViewProvider } from "@/compartido/plataforma/presentation-context";
+import { ProveedorNotificacionesRrhh } from "@/compartido/plataforma/hr-notifications";
+import { PlantillaSistema } from "@/components/templates/SystemLayout";
+import { ProveedorPlataforma } from "@/compartido/plataforma/context";
+import { ProveedorConsulta } from "@/compartido/plataforma/query";
+import { ProveedorCatalogoApps } from "@/compartido/contexto/AppsCatalogContext";
+import { IncidentesEntorno } from "@/compartido/observabilidad/RuntimeIncidents";
+import { ProveedorVistaEspacio } from "@/compartido/plataforma/presentation-context";
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+export default function PlantillaPanel({ children }: { children: React.ReactNode }) {
     return (
-        <QueryProvider>
-            <PlatformProvider>
-                <WorkspaceViewProvider>
-                    <RuntimeIncidents />
-                    <AppsCatalogProvider>
-                        <HrNotificationsProvider>
-                            <SystemLayout>{children}</SystemLayout>
-                        </HrNotificationsProvider>
-                    </AppsCatalogProvider>
-                </WorkspaceViewProvider>
-            </PlatformProvider>
-        </QueryProvider>
+        <ProveedorConsulta>
+            <ProveedorPlataforma>
+                <ProveedorVistaEspacio>
+                    <IncidentesEntorno />
+                    <ProveedorCatalogoApps>
+                        <ProveedorNotificacionesRrhh>
+                            <PlantillaSistema>{children}</PlantillaSistema>
+                        </ProveedorNotificacionesRrhh>
+                    </ProveedorCatalogoApps>
+                </ProveedorVistaEspacio>
+            </ProveedorPlataforma>
+        </ProveedorConsulta>
     );
 }

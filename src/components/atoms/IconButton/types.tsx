@@ -1,10 +1,10 @@
-import { IconNameInput } from "../Icon/types";
+import { EntradaNombreIcono } from "../Icon/types";
 
-export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+export interface PropsBotonIcono extends React.ButtonHTMLAttributes<HTMLButtonElement> {
     /**
      * Nombre del icono a mostrar
      */
-    icon: IconNameInput;
+    icon: EntradaNombreIcono;
 
     /**
      * Tamaño del icono en píxeles

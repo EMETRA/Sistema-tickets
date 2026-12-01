@@ -1,17 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { SendMessage } from "./index";
+import { EnviarMensaje } from "./index";
 
-const meta: Meta<typeof SendMessage> = {
+const META: Meta<typeof EnviarMensaje> = {
     title: "Molecules/SendMessage",
-    component: SendMessage,
+    component: EnviarMensaje,
     tags: ["autodocs"],
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
 // Default — empty input ready to type
-export const Default: Story = {
+export const Predeterminado: Historia = {
     args: {
         placeholder: "Escribe aquí",
         onSend: async (message, files) => {
@@ -21,7 +21,7 @@ export const Default: Story = {
 };
 
 // Disabled — e.g. while ticket is closed
-export const Disabled: Story = {
+export const Deshabilitado: Historia = {
     args: {
         placeholder: "Escribe aquí",
         disabled: true,
@@ -30,7 +30,7 @@ export const Disabled: Story = {
 };
 
 // Custom placeholder
-export const CustomPlaceholder: Story = {
+export const MarcadorPersonalizado: Historia = {
     args: {
         placeholder: "Escribe tu respuesta...",
         onSend: async (message, files) => {

@@ -1,33 +1,33 @@
 import React, { useId, useState } from "react";
 import Link from "next/link";
-import { TicketStateChip } from "@/features/tickets/componentes/TicketStateChip";
-import type { ChipState } from "@/features/tickets/componentes/TicketStateChip/types";
-import { displayDate } from "@/compartido/utilidades/displayDate";
-import { FileViewer, type ViewedFile } from "@/components/organisms/FileViewer/FileViewer";
+import { ChipEstadoTicket } from "@/features/tickets/componentes/TicketStateChip";
+import type { EstadoChip } from "@/features/tickets/componentes/TicketStateChip/types";
+import { fn_obtenerFechaVisualizacion } from "@/compartido/utilidades/displayDate";
+import { VisorArchivo, type ArchivoVisto } from "@/components/organisms/FileViewer/FileViewer";
 
-import { PopOver } from "@/components/atoms/PopOver";
-import { File } from "@/components/atoms/File";
-import { Button } from "@/components/atoms/Button";
+import { VentanaEmergente } from "@/components/atoms/PopOver";
+import { Archivo } from "@/components/atoms/File";
+import { Boton } from "@/components/atoms/Button";
 
 import { Chat } from "@/features/tickets/componentes/Chat";
-import { HistoryMessage } from "@/features/tickets/componentes/HistoryMessage";
+import { MensajeHistorial } from "@/features/tickets/componentes/HistoryMessage";
 
-import { useAuthStore } from "@/compartido/estado/useAuthStore";
+import { useAlmacenAutenticacion } from "@/compartido/estado/useAuthStore";
 
-import { useGetTicketById } from "@/features/tickets/hooks/useGetTicketById";
-import { useGetTicketTagCatalog } from "@/features/tickets/hooks/useGetTicketTagCatalog";
-import { useUpdateTicket } from "@/features/tickets/hooks/useUpdateTicket";
-import { useGetTicketAttachments } from "@/features/tickets/hooks/useGetTicketAttachments";
+import { useObtenerTicketPorId } from "@/features/tickets/hooks/useGetTicketById";
+import { useObtenerCatalogoEtiquetaTicket } from "@/features/tickets/hooks/useGetTicketTagCatalog";
+import { useActualizarTicket } from "@/features/tickets/hooks/useUpdateTicket";
+import { useObtenerAdjuntosTicket } from "@/features/tickets/hooks/useGetTicketAttachments";
 
 import styles from "./TicketDetail.module.scss";
-import { TicketDetailProps } from "./types";
-import { MarkdownViewer } from "@/components/atoms/MarkdownViewer";
-import { TicketClassification } from "./TicketClassification";
-import { usePlatform } from "@/compartido/plataforma/context";
-import { WorkspaceIcon } from "@/components/atoms/WorkspaceIcon/WorkspaceIcon";
-import { Skeleton } from "@/components/atoms/Skeleton";
+import { PropsDetalleTicket } from "./types";
+import { VisorMarkdown } from "@/components/atoms/MarkdownViewer";
+import { ClasificacionTicket } from "./TicketClassification";
+import { usePlataforma } from "@/compartido/plataforma/context";
+import { IconoEspacio } from "@/components/atoms/WorkspaceIcon/WorkspaceIcon";
+import { Esqueleto } from "@/components/atoms/Skeleton";
 
-const TicketDetailContent: React.FC<TicketDetailProps> = ({
+const ContenidoDetalleTicket: React.FC<PropsDetalleTicket> = ({
     ticketId,
     isOpen,
     onClose,
@@ -35,128 +35,133 @@ const TicketDetailContent: React.FC<TicketDetailProps> = ({
     presentation = "dialog",
     returnHref = "/mis-tickets",
 }) => {
-    const [tab, setTab] = useState("conversacion");
-    const [actionError, setActionError] = useState("");
-    const [viewedFile, setViewedFile] = useState<ViewedFile | null>(null);
-    const tabsId = useId();
-    const role = useAuthStore((state) => state.getRole());
-    const { data: platform } = usePlatform();
-    const { updateTicket, loading: isUpdating } = useUpdateTicket();
+    const [v_pestana, fn_asignarPestana] = useState("conversacion");
+    const [v_errorAccion, fn_asignarErrorAccion] = useState("");
+    const [v_archivoVisto, fn_asignarArchivoVisto] = useState<ArchivoVisto | null>(null);
+    const v_idPestanas = useId();
+    const v_rol = useAlmacenAutenticacion((state) => state.getRole());
+    const { data: v_plataforma } = usePlataforma();
+    const { updateTicket: fn_actualizarTicket, loading: v_estaActualizando } = useActualizarTicket();
     const {
-        data: ticketData,
-        loading: isTicketLoading,
-        error: ticketError,
-        refetch: refetchTicket,
-    } = useGetTicketById(ticketId);
+        data: v_datosTicket,
+        loading: v_estaCargandoTicket,
+        error: v_errorTicket,
+        refetch: fn_recargarTicket,
+    } = useObtenerTicketPorId(ticketId);
     const {
-        data: ticketAttachments,
-        loading: isTicketAttachmentsLoading,
-        error: attachmentsError,
-        refetch: refetchAttachments,
-    } = useGetTicketAttachments(ticketId);
+        data: v_adjuntosTicket,
+        loading: v_estaCargandoAdjuntosTicket,
+        error: v_errorAdjuntos,
+        refetch: fn_recargarAdjuntos,
+    } = useObtenerAdjuntosTicket(ticketId);
     const {
-        data: tagCatalog,
-        error: catalogError,
-        loading: catalogLoading,
-        refetch: refetchCatalog,
-    } = useGetTicketTagCatalog();
-    const [tagCount, setTagCount] = useState<number | null>(null),
-        [tagDirty, setTagDirty] = useState(false),
-        [tagBusy, setTagBusy] = useState(false),
-        [historyRevision, setHistoryRevision] = useState(0);
+        data: v_catalogoEtiqueta,
+        error: v_errorCatalogo,
+        loading: v_estaCargandoCatalogo,
+        refetch: fn_recargarCatalogo,
+    } = useObtenerCatalogoEtiquetaTicket();
+    const [v_conteoEtiqueta, fn_asignarConteoEtiqueta] = useState<number | null>(null),
+        [v_estaEtiquetaModificada, fn_asignarEstaEtiquetaModificada] = useState(false),
+        [v_estaEtiquetaOcupada, fn_asignarEstaEtiquetaOcupada] = useState(false),
+        [v_historialRevision, fn_asignarHistorialRevision] = useState(0);
 
-    const handleOnTicketCancel = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    const fn_manejarEnCancelacionTicket = async (e: React.MouseEvent<HTMLButtonElement>) => {
         e.preventDefault();
-        setActionError("");
+        fn_asignarErrorAccion("");
         try {
-            const updated = await updateTicket(ticketId, { estadoId: 4 });
-            if (!updated) throw new Error("ACTUALIZACION_NO_CONFIRMADA");
+            const v_actualizado = await fn_actualizarTicket(ticketId, { estadoId: 4 });
+            if (!v_actualizado) throw new Error("ACTUALIZACION_NO_CONFIRMADA");
             onTicketUpdated?.();
             onClose();
         } catch (err) {
-            setActionError(
+            fn_asignarErrorAccion(
                 "No se pudo actualizar el ticket. Conservamos la información para que reintentes.",
             );
             console.error("Error cancelando ticket:", err);
         }
     };
 
-    const handleOnTicketProcess = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    const fn_manejarEnProcesoTicket = async (e: React.MouseEvent<HTMLButtonElement>) => {
         e.preventDefault();
-        setActionError("");
+        fn_asignarErrorAccion("");
         try {
-            const updated = await updateTicket(ticketId, { estadoId: 3 });
-            if (!updated) throw new Error("ACTUALIZACION_NO_CONFIRMADA"); // En trabajo
+            const v_actualizado = await fn_actualizarTicket(ticketId, { estadoId: 3 });
+            if (!v_actualizado) throw new Error("ACTUALIZACION_NO_CONFIRMADA"); // En trabajo
             onTicketUpdated?.();
             onClose();
         } catch (err) {
-            setActionError(
+            fn_asignarErrorAccion(
                 "No se pudo actualizar el ticket. Conservamos la información para que reintentes.",
             );
             console.error("Error poniendo ticket en proceso:", err);
         }
     };
 
-    const handleOnTicketFinish = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    const fn_manejarEnFinTicket = async (e: React.MouseEvent<HTMLButtonElement>) => {
         e.preventDefault();
-        setActionError("");
+        fn_asignarErrorAccion("");
         try {
-            const updated = await updateTicket(ticketId, { estadoId: 5 });
-            if (!updated) throw new Error("ACTUALIZACION_NO_CONFIRMADA"); // Completado
+            const v_actualizado = await fn_actualizarTicket(ticketId, { estadoId: 5 });
+            if (!v_actualizado) throw new Error("ACTUALIZACION_NO_CONFIRMADA"); // Completado
             onTicketUpdated?.();
             onClose();
         } catch (err) {
-            setActionError(
+            fn_asignarErrorAccion(
                 "No se pudo actualizar el ticket. Conservamos la información para que reintentes.",
             );
             console.error("Error finalizando ticket:", err);
         }
     };
 
-    const code = ticketData?.codigo?.trim();
-    const ticketCode = code && !/^(null|undefined)$/i.test(code) ? code : "#" + ticketId;
-    const ticketState = ticketData?.estadoNombre?.toLowerCase();
-    const stateId = Number(ticketData?.estadoId);
-    const canAttend = platform
-        ? platform.actor.admin ||
-          (platform.capabilities.attend && Number(ticketData?.usuarioAsignadoId) === platform.actor.id)
-        : role !== "USUARIO";
-    const canManageTags = Boolean(
-        platform && [2, 3].includes(stateId) && ticketData?.usuarioAsignadoId && canAttend,
+    const v_codigo = v_datosTicket?.codigo?.trim();
+    const v_codigoTicket = v_codigo && !/^(null|undefined)$/i.test(v_codigo) ? v_codigo : "#" + ticketId;
+    const v_estadoTicket = v_datosTicket?.estadoNombre?.toLowerCase();
+    const v_idEstado = Number(v_datosTicket?.estadoId);
+    const v_puedeAtender = v_plataforma
+        ? v_plataforma.actor.admin ||
+          (v_plataforma.capabilities.attend &&
+              Number(v_datosTicket?.usuarioAsignadoId) === v_plataforma.actor.id)
+        : v_rol !== "USUARIO";
+    const v_puedeGestionarEtiquetas = Boolean(
+        v_plataforma && [2, 3].includes(v_idEstado) && v_datosTicket?.usuarioAsignadoId && v_puedeAtender,
     );
-    const canCancel =
-        [1, 2, 3].includes(stateId) &&
-        (platform
-            ? platform.actor.admin ||
-              (Number(ticketData?.usuarioCreadorId) === platform.actor.id && !ticketData?.usuarioAsignadoId)
-            : !["asignado"].includes(ticketState || ""));
-    const canStart = stateId === 2 && canAttend;
-    const canResolve = stateId === 3 && canAttend;
+    const v_puedeCancelar =
+        [1, 2, 3].includes(v_idEstado) &&
+        (v_plataforma
+            ? v_plataforma.actor.admin ||
+              (Number(v_datosTicket?.usuarioCreadorId) === v_plataforma.actor.id &&
+                  !v_datosTicket?.usuarioAsignadoId)
+            : !["asignado"].includes(v_estadoTicket || ""));
+    const v_puedeIniciar = v_idEstado === 2 && v_puedeAtender;
+    const v_puedeResolver = v_idEstado === 3 && v_puedeAtender;
 
-    const state = ticketState?.replaceAll(" ", "_") as ChipState | undefined;
-    const tabs = [
+    const v_estado = v_estadoTicket?.replaceAll(" ", "_") as EstadoChip | undefined;
+    const v_pestanas = [
         { id: "conversacion", label: "Conversación" },
         { id: "historial", label: "Historial" },
         { id: "archivos", label: "Archivos" },
     ];
-    const files = (
+    const v_archivos = (
         <>
-            {isTicketAttachmentsLoading ? (
-                <Skeleton variant="list" rows={2} label="Cargando archivos…" />
-            ) : attachmentsError ? (
+            {v_estaCargandoAdjuntosTicket ? (
+                <Esqueleto variant="list" rows={2} label="Cargando archivos…" />
+            ) : v_errorAdjuntos ? (
                 <div role="alert" className={styles.error}>
                     No se pudieron cargar los archivos.{" "}
-                    <button onClick={() => void refetchAttachments()}>Reintentar archivos</button>
+                    <button onClick={() => void fn_recargarAdjuntos()}>Reintentar archivos</button>
                 </div>
-            ) : ticketAttachments.length ? (
+            ) : v_adjuntosTicket.length ? (
                 <div className={styles.files}>
-                    {ticketAttachments.map((file) => (
-                        <File
+                    {v_adjuntosTicket.map((file) => (
+                        <Archivo
                             key={file.id}
                             id={file.id}
                             name={file.nombreArchivo || "Archivo adjunto"}
                             onClick={() =>
-                                setViewedFile({ id: file.id, name: file.nombreArchivo || "Archivo adjunto" })
+                                fn_asignarArchivoVisto({
+                                    id: file.id,
+                                    name: file.nombreArchivo || "Archivo adjunto",
+                                })
                             }
                             variant="outlined"
                         />
@@ -168,65 +173,85 @@ const TicketDetailContent: React.FC<TicketDetailProps> = ({
         </>
     );
     // Acciones del ticket fijas al pie, con la misma lógica de etiquetas.
-    const needsTags = canResolve && (tagCount === null || tagCount === 0 || tagDirty);
-    const actions = (canStart || canResolve || canCancel) && (
+    const v_necesitaEtiquetas =
+        v_puedeResolver && (v_conteoEtiqueta === null || v_conteoEtiqueta === 0 || v_estaEtiquetaModificada);
+    const v_acciones = (v_puedeIniciar || v_puedeResolver || v_puedeCancelar) && (
         <>
-            {canCancel && (
-                <Button
+            {v_puedeCancelar && (
+                <Boton
                     color="danger"
                     variant="outlined"
-                    onClick={handleOnTicketCancel}
-                    state={isUpdating ? "loading" : "default"}
+                    onClick={fn_manejarEnCancelacionTicket}
+                    state={v_estaActualizando ? "loading" : "default"}
                 >
                     Cancelar ticket
-                </Button>
+                </Boton>
             )}
-            {canStart && (
-                <Button
-                    onClick={handleOnTicketProcess}
-                    state={isUpdating ? "loading" : tagDirty || tagBusy ? "disabled" : "default"}
+            {v_puedeIniciar && (
+                <Boton
+                    onClick={fn_manejarEnProcesoTicket}
+                    state={
+                        v_estaActualizando
+                            ? "loading"
+                            : v_estaEtiquetaModificada || v_estaEtiquetaOcupada
+                              ? "disabled"
+                              : "default"
+                    }
                 >
                     Iniciar atención
-                </Button>
+                </Boton>
             )}
-            {canResolve && (
-                <Button
-                    onClick={handleOnTicketFinish}
-                    state={isUpdating ? "loading" : needsTags || tagBusy ? "disabled" : "default"}
+            {v_puedeResolver && (
+                <Boton
+                    onClick={fn_manejarEnFinTicket}
+                    state={
+                        v_estaActualizando
+                            ? "loading"
+                            : v_necesitaEtiquetas || v_estaEtiquetaOcupada
+                              ? "disabled"
+                              : "default"
+                    }
                 >
                     Resolver ticket
-                </Button>
+                </Boton>
             )}
         </>
     );
-    const content = (
+    const v_contenido = (
         <div className={`${styles.ticketDetailContainer} ${styles.sheet}`}>
             {presentation === "page" && (
                 <nav className={styles.breadcrumb} aria-label="Ruta del ticket">
                     <Link href={returnHref}>Tickets</Link>
                     <span aria-hidden="true">/</span>
-                    <span>{ticketCode}</span>
+                    <span>{v_codigoTicket}</span>
                 </nav>
             )}
             <header className={styles.sheetHead}>
                 <span className={styles.sheetIcon} aria-hidden="true">
-                    <WorkspaceIcon name="ticket-solid" size={20} />
+                    <IconoEspacio name="ticket-solid" size={20} />
                 </span>
                 <div className={styles.sheetTitles}>
                     <div className={styles.sheetKind}>
                         Ticket
-                        {ticketData?.categoriaNombre ? ` · ${ticketData.categoriaNombre}` : ""}
-                        {ticketData && <TicketStateChip state={state} label={ticketData.estadoNombre} />}
+                        {v_datosTicket?.categoriaNombre ? ` · ${v_datosTicket.categoriaNombre}` : ""}
+                        {v_datosTicket && (
+                            <ChipEstadoTicket state={v_estado} label={v_datosTicket.estadoNombre} />
+                        )}
                     </div>
                     {presentation === "page" ? (
-                        <h1>{ticketData ? ticketData.titulo : `Ticket #${ticketId}`}</h1>
+                        <h1>{v_datosTicket ? v_datosTicket.titulo : `Ticket #${ticketId}`}</h1>
                     ) : (
-                        <h2>{ticketData ? `${ticketCode} · ${ticketData.titulo}` : `Ticket #${ticketId}`}</h2>
+                        <h2>
+                            {v_datosTicket
+                                ? `${v_codigoTicket} · ${v_datosTicket.titulo}`
+                                : `Ticket #${ticketId}`}
+                        </h2>
                     )}
-                    {ticketData && (
+                    {v_datosTicket && (
                         <p className={styles.sheetSub}>
-                            Solicitado por {ticketData.creador?.nombre || ticketData.usuarioCreadorNombre} ·{" "}
-                            {displayDate(ticketData.fechaCreacion)}
+                            Solicitado por{" "}
+                            {v_datosTicket.creador?.nombre || v_datosTicket.usuarioCreadorNombre} ·{" "}
+                            {fn_obtenerFechaVisualizacion(v_datosTicket.fechaCreacion)}
                         </p>
                     )}
                 </div>
@@ -241,107 +266,115 @@ const TicketDetailContent: React.FC<TicketDetailProps> = ({
                     ×
                 </button>
             </header>
-            {viewedFile && (
-                <FileViewer
-                    key={viewedFile.id}
+            {v_archivoVisto && (
+                <VisorArchivo
+                    key={v_archivoVisto.id}
                     ticketId={ticketId}
-                    file={viewedFile}
-                    onClose={() => setViewedFile(null)}
+                    file={v_archivoVisto}
+                    onClose={() => fn_asignarArchivoVisto(null)}
                 />
             )}
-            {actionError && (
+            {v_errorAccion && (
                 <p className={styles.error} role="alert">
-                    {actionError} <button onClick={() => void refetchTicket()}>Actualizar detalle</button>
+                    {v_errorAccion}{" "}
+                    <button onClick={() => void fn_recargarTicket()}>Actualizar detalle</button>
                 </p>
             )}
-            {isTicketLoading && !ticketData ? (
-                <Skeleton variant="detail" label="Cargando detalles del ticket…" />
-            ) : ticketError ? (
+            {v_estaCargandoTicket && !v_datosTicket ? (
+                <Esqueleto variant="detail" label="Cargando detalles del ticket…" />
+            ) : v_errorTicket ? (
                 <div role="alert" className={styles.error}>
                     No fue posible consultar este ticket.{" "}
-                    <button onClick={() => void refetchTicket()}>Reintentar ticket</button>
+                    <button onClick={() => void fn_recargarTicket()}>Reintentar ticket</button>
                 </div>
-            ) : !ticketData ? (
+            ) : !v_datosTicket ? (
                 <div className={styles.card}>No se encontraron detalles para este ticket.</div>
             ) : (
                 <div className={styles.content}>
                     <section className={styles.mainPanel} aria-label="Seguimiento del ticket">
                         <div className={styles.tabs} role="tablist" aria-label="Vistas del ticket">
-                            {tabs.map((item, index) => (
+                            {v_pestanas.map((item, index) => (
                                 <button
                                     key={item.id}
-                                    id={tabsId + "-" + item.id}
+                                    id={v_idPestanas + "-" + item.id}
                                     role="tab"
-                                    aria-selected={tab === item.id}
-                                    aria-controls={tabsId + "-panel-" + item.id}
-                                    tabIndex={tab === item.id ? 0 : -1}
-                                    onClick={() => setTab(item.id)}
+                                    aria-selected={v_pestana === item.id}
+                                    aria-controls={v_idPestanas + "-panel-" + item.id}
+                                    tabIndex={v_pestana === item.id ? 0 : -1}
+                                    onClick={() => fn_asignarPestana(item.id)}
                                     onKeyDown={(event) => {
-                                        const next =
+                                        const v_siguiente =
                                             event.key === "ArrowRight"
-                                                ? (index + 1) % tabs.length
+                                                ? (index + 1) % v_pestanas.length
                                                 : event.key === "ArrowLeft"
-                                                  ? (index + tabs.length - 1) % tabs.length
+                                                  ? (index + v_pestanas.length - 1) % v_pestanas.length
                                                   : event.key === "Home"
                                                     ? 0
                                                     : event.key === "End"
-                                                      ? tabs.length - 1
+                                                      ? v_pestanas.length - 1
                                                       : -1;
-                                        if (next < 0) return;
+                                        if (v_siguiente < 0) return;
                                         event.preventDefault();
-                                        setTab(tabs[next].id);
-                                        document.getElementById(tabsId + "-" + tabs[next].id)?.focus();
+                                        fn_asignarPestana(v_pestanas[v_siguiente].id);
+                                        document
+                                            .getElementById(v_idPestanas + "-" + v_pestanas[v_siguiente].id)
+                                            ?.focus();
                                     }}
                                 >
                                     {item.label}
-                                    {item.id === "archivos" && ticketAttachments.length > 0 && (
-                                        <span className={styles.tabCount}>{ticketAttachments.length}</span>
+                                    {item.id === "archivos" && v_adjuntosTicket.length > 0 && (
+                                        <span className={styles.tabCount}>{v_adjuntosTicket.length}</span>
                                     )}
                                 </button>
                             ))}
                         </div>
                         <div
-                            id={tabsId + "-panel-conversacion"}
+                            id={v_idPestanas + "-panel-conversacion"}
                             role="tabpanel"
-                            aria-labelledby={tabsId + "-conversacion"}
-                            hidden={tab !== "conversacion"}
+                            aria-labelledby={v_idPestanas + "-conversacion"}
+                            hidden={v_pestana !== "conversacion"}
                         >
                             <div className={styles.description}>
                                 <h3>Descripción de la solicitud</h3>
-                                <MarkdownViewer content={ticketData.descripcion} />
+                                <VisorMarkdown content={v_datosTicket.descripcion} />
                             </div>
-                            <Chat ticketId={ticketId} classname={styles.chat} onOpenFile={setViewedFile} />
+                            <Chat
+                                ticketId={ticketId}
+                                classname={styles.chat}
+                                onOpenFile={fn_asignarArchivoVisto}
+                            />
                         </div>
                         <div
-                            id={tabsId + "-panel-historial"}
+                            id={v_idPestanas + "-panel-historial"}
                             role="tabpanel"
-                            aria-labelledby={tabsId + "-historial"}
-                            hidden={tab !== "historial"}
+                            aria-labelledby={v_idPestanas + "-historial"}
+                            hidden={v_pestana !== "historial"}
                         >
-                            <HistoryMessage
-                                key={historyRevision}
+                            <MensajeHistorial
+                                key={v_historialRevision}
                                 ticketId={ticketId}
                                 variant="table"
                                 actorNames={{
-                                    [ticketData.usuarioCreadorId]:
-                                        ticketData.creador?.nombre || ticketData.usuarioCreadorNombre,
-                                    ...(ticketData.asignado && ticketData.usuarioAsignadoId
+                                    [v_datosTicket.usuarioCreadorId]:
+                                        v_datosTicket.creador?.nombre || v_datosTicket.usuarioCreadorNombre,
+                                    ...(v_datosTicket.asignado && v_datosTicket.usuarioAsignadoId
                                         ? {
-                                              [ticketData.usuarioAsignadoId]: ticketData.asignado.nombre,
+                                              [v_datosTicket.usuarioAsignadoId]:
+                                                  v_datosTicket.asignado.nombre,
                                           }
                                         : {}),
                                 }}
                             />
                         </div>
                         <div
-                            id={tabsId + "-panel-archivos"}
+                            id={v_idPestanas + "-panel-archivos"}
                             role="tabpanel"
-                            aria-labelledby={tabsId + "-archivos"}
-                            hidden={tab !== "archivos"}
+                            aria-labelledby={v_idPestanas + "-archivos"}
+                            hidden={v_pestana !== "archivos"}
                             className={styles.filesPanel}
                         >
                             <h3>Archivos del ticket</h3>
-                            {files}
+                            {v_archivos}
                         </div>
                     </section>
                     {
@@ -350,54 +383,60 @@ const TicketDetailContent: React.FC<TicketDetailProps> = ({
                                 <div>
                                     <dt>Asignado a</dt>
                                     <dd>
-                                        {ticketData.asignado?.nombre ||
-                                            ticketData.usuarioAsignadoNombre ||
+                                        {v_datosTicket.asignado?.nombre ||
+                                            v_datosTicket.usuarioAsignadoNombre ||
                                             "Sin asignar"}
                                     </dd>
                                 </div>
                                 <div>
                                     <dt>Prioridad</dt>
-                                    <dd>{ticketData.prioridadNombre || "—"}</dd>
+                                    <dd>{v_datosTicket.prioridadNombre || "—"}</dd>
                                 </div>
                                 <div>
                                     <dt>Creado por</dt>
-                                    <dd>{ticketData.creador?.nombre || ticketData.usuarioCreadorNombre}</dd>
+                                    <dd>
+                                        {v_datosTicket.creador?.nombre || v_datosTicket.usuarioCreadorNombre}
+                                    </dd>
                                 </div>
                                 <div>
                                     <dt>Creado</dt>
-                                    <dd>{displayDate(ticketData.fechaCreacion)}</dd>
+                                    <dd>{fn_obtenerFechaVisualizacion(v_datosTicket.fechaCreacion)}</dd>
                                 </div>
                             </dl>
                             <section className={styles.sideSection} aria-label="Clasificación del trabajo">
                                 <h3>Clasificación del trabajo</h3>
-                                {catalogLoading && (
-                                    <Skeleton
+                                {v_estaCargandoCatalogo && (
+                                    <Esqueleto
                                         variant="lines"
                                         rows={2}
                                         label="Cargando catálogo de etiquetas…"
                                     />
                                 )}
-                                {catalogError && (
+                                {v_errorCatalogo && (
                                     <div role="alert">
                                         <p>No se pudo cargar el catálogo de etiquetas.</p>
-                                        <Button variant="outlined" onClick={() => void refetchCatalog()}>
+                                        <Boton variant="outlined" onClick={() => void fn_recargarCatalogo()}>
                                             Reintentar catálogo
-                                        </Button>
+                                        </Boton>
                                     </div>
                                 )}
-                                <TicketClassification
-                                    catalogReady={!catalogLoading && !catalogError}
-                                    onCatalogChanged={refetchCatalog}
+                                <ClasificacionTicket
+                                    catalogReady={!v_estaCargandoCatalogo && !v_errorCatalogo}
+                                    onCatalogChanged={fn_recargarCatalogo}
                                     ticketId={ticketId}
-                                    catalog={tagCatalog}
-                                    editable={canManageTags && !catalogError && !catalogLoading}
-                                    admin={Boolean(platform?.actor.admin)}
-                                    onDirtyChange={setTagDirty}
-                                    onBusyChange={setTagBusy}
-                                    onCountChange={setTagCount}
+                                    catalog={v_catalogoEtiqueta}
+                                    editable={
+                                        v_puedeGestionarEtiquetas &&
+                                        !v_errorCatalogo &&
+                                        !v_estaCargandoCatalogo
+                                    }
+                                    admin={Boolean(v_plataforma?.actor.admin)}
+                                    onDirtyChange={fn_asignarEstaEtiquetaModificada}
+                                    onBusyChange={fn_asignarEstaEtiquetaOcupada}
+                                    onCountChange={fn_asignarConteoEtiqueta}
                                     onSaved={async () => {
-                                        setActionError("");
-                                        setHistoryRevision((value) => value + 1);
+                                        fn_asignarErrorAccion("");
+                                        fn_asignarHistorialRevision((value) => value + 1);
                                     }}
                                 />
                             </section>
@@ -405,33 +444,33 @@ const TicketDetailContent: React.FC<TicketDetailProps> = ({
                     }
                 </div>
             )}
-            {ticketData && (actions || needsTags) && (
+            {v_datosTicket && (v_acciones || v_necesitaEtiquetas) && (
                 <footer className={styles.sheetFoot}>
                     <p>
-                        {needsTags
+                        {v_necesitaEtiquetas
                             ? "Guarda al menos una etiqueta de trabajo antes de resolver el ticket."
                             : "Los cambios de estado quedan en el historial del ticket."}
                     </p>
-                    <div className={styles.sheetActions}>{actions}</div>
+                    <div className={styles.sheetActions}>{v_acciones}</div>
                 </footer>
             )}
         </div>
     );
     return presentation === "page" ? (
-        content
+        v_contenido
     ) : (
-        <PopOver
+        <VentanaEmergente
             isOpen={isOpen}
             onClose={onClose}
             position="center"
             className={`${styles.popOver} ${styles.popOverProposal}`}
         >
-            {content}
-        </PopOver>
+            {v_contenido}
+        </VentanaEmergente>
     );
 };
 
-const TicketDetail: React.FC<TicketDetailProps> = (props) =>
-    props.isOpen && props.ticketId ? <TicketDetailContent key={props.ticketId} {...props} /> : null;
+const DetalleTicket: React.FC<PropsDetalleTicket> = (props) =>
+    props.isOpen && props.ticketId ? <ContenidoDetalleTicket key={props.ticketId} {...props} /> : null;
 
-export default TicketDetail;
+export default DetalleTicket;

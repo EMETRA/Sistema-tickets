@@ -1,11 +1,11 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import type { TourStep } from "@/compartido/configuracion/guided-tour";
-import { GuidedTour } from "./GuidedTour";
+import type { PasoRecorrido } from "@/compartido/configuracion/guided-tour";
+import { RecorridoGuiado } from "./GuidedTour";
 
-const meta: Meta<typeof GuidedTour> = {
+const META: Meta<typeof RecorridoGuiado> = {
     title: "Organisms/GuidedTour",
-    component: GuidedTour,
+    component: RecorridoGuiado,
     tags: ["autodocs"],
     parameters: {
         layout: "fullscreen",
@@ -17,10 +17,10 @@ const meta: Meta<typeof GuidedTour> = {
         },
     },
 };
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-const STEPS: TourStep[] = [
+const PASOS: PasoRecorrido[] = [
     { id: "hola", title: "Te damos la bienvenida", body: "Un paso centrado, sin elemento señalado." },
     {
         id: "menu",
@@ -44,8 +44,8 @@ const STEPS: TourStep[] = [
 ];
 
 function Demo() {
-    const [open, setOpen] = useState(true);
-    const [result, setResult] = useState("");
+    const [v_estaAbierto, fn_asignarEstaAbierto] = useState(true);
+    const [v_resultado, fn_asignarResultado] = useState("");
     return (
         <div style={{ display: "grid", gridTemplateColumns: "220px 1fr", minHeight: 520 }}>
             <nav
@@ -63,21 +63,21 @@ function Demo() {
                 <a>Calendario</a>
             </nav>
             <main style={{ padding: 24 }}>
-                <button data-tour="demo-boton" type="button" onClick={() => setOpen(true)}>
+                <button data-tour="demo-boton" type="button" onClick={() => fn_asignarEstaAbierto(true)}>
                     Ver recorrido de nuevo
                 </button>
-                {result && <p>Resultado: {result}</p>}
+                {v_resultado && <p>Resultado: {v_resultado}</p>}
             </main>
-            <GuidedTour
-                steps={STEPS}
-                open={open}
+            <RecorridoGuiado
+                steps={PASOS}
+                open={v_estaAbierto}
                 onClose={(done) => {
-                    setOpen(false);
-                    setResult(done ? "completado" : "omitido");
+                    fn_asignarEstaAbierto(false);
+                    fn_asignarResultado(done ? "completado" : "omitido");
                 }}
             />
         </div>
     );
 }
 
-export const Recorrido: Story = { render: () => <Demo /> };
+export const Recorrido: Historia = { render: () => <Demo /> };

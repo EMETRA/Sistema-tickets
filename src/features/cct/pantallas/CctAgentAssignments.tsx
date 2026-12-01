@@ -1,47 +1,47 @@
 "use client";
 import { useEffect, useRef, useState, useEffectEvent } from "react";
-import { Button } from "@/components/atoms/Button";
-import { platformFetch } from "@/compartido/plataforma/client";
-import type { CctPage, CctRow } from "@/features/cct/servicios/cct";
-import { CctPager, CctTable, cctError } from "./CctParts";
+import { Boton } from "@/components/atoms/Button";
+import { fn_consultarPlataforma } from "@/compartido/plataforma/client";
+import type { PaginaCct, FilaCct } from "@/features/cct/servicios/cct";
+import { PaginadorCct, TablaCct, fn_obtenerErrorCct } from "./CctParts";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
-import { Skeleton } from "@/components/atoms/Skeleton";
-export function CctAgentAssignments({ agente }: { agente: CctRow }) {
-    const [data, setData] = useState<CctPage | null>(null),
-        [busy, setBusy] = useState(false),
-        [error, setError] = useState("");
-    const request = useRef<AbortController | null>(null);
-    async function load(offset = 0) {
-        request.current?.abort();
-        const c = new AbortController();
-        request.current = c;
-        setBusy(true);
-        setError("");
+import { Esqueleto } from "@/components/atoms/Skeleton";
+export function AsignacionesAgenteCct({ agente }: { agente: FilaCct }) {
+    const [v_datos, fn_asignarDatos] = useState<PaginaCct | null>(null),
+        [v_estaOcupado, fn_asignarEstaOcupado] = useState(false),
+        [v_error, fn_asignarError] = useState("");
+    const v_solicitud = useRef<AbortController | null>(null);
+    async function fn_cargar(offset = 0) {
+        v_solicitud.current?.abort();
+        const v_c = new AbortController();
+        v_solicitud.current = v_c;
+        fn_asignarEstaOcupado(true);
+        fn_asignarError("");
         try {
-            const result = await platformFetch<CctPage>(
+            const v_resultado = await fn_consultarPlataforma<PaginaCct>(
                 `/cct/agentes/${encodeURIComponent(agente.TIPO_AGENTE!)}/${encodeURIComponent(agente.CHAPA!)}/asignaciones?offset=${offset}`,
-                { signal: c.signal },
+                { signal: v_c.signal },
             );
             if (
-                !result ||
-                !Array.isArray(result.items) ||
-                !Number.isSafeInteger(result.total) ||
-                typeof result.hayMas !== "boolean"
+                !v_resultado ||
+                !Array.isArray(v_resultado.items) ||
+                !Number.isSafeInteger(v_resultado.total) ||
+                typeof v_resultado.hayMas !== "boolean"
             )
                 throw Error("La respuesta de asignaciones no es válida.");
-            if (!c.signal.aborted) setData(result);
+            if (!v_c.signal.aborted) fn_asignarDatos(v_resultado);
         } catch (e) {
-            if (!c.signal.aborted) setError(cctError(e));
+            if (!v_c.signal.aborted) fn_asignarError(fn_obtenerErrorCct(e));
         } finally {
-            if (!c.signal.aborted) setBusy(false);
+            if (!v_c.signal.aborted) fn_asignarEstaOcupado(false);
         }
     }
     // Carga inicial con la versión más reciente de load (sin repetir el efecto).
-    const loadOnChange = useEffectEvent(() => void load());
+    const fn_cargarEnCambio = useEffectEvent(() => void fn_cargar());
     useEffect(() => {
-        if (agente.TIPO_AGENTE) loadOnChange();
-        const current = request;
-        return () => current.current?.abort();
+        if (agente.TIPO_AGENTE) fn_cargarEnCambio();
+        const v_actual = v_solicitud;
+        return () => v_actual.current?.abort();
     }, [agente.TIPO_AGENTE, agente.CHAPA]);
     return (
         <section aria-label="Asignaciones de remisiones">
@@ -50,19 +50,19 @@ export function CctAgentAssignments({ agente }: { agente: CctRow }) {
                 <p>Falta el tipo del agente en el catálogo para enlazar sus talonarios con certeza.</p>
             ) : (
                 <>
-                    {busy && <Skeleton variant="table" rows={4} label="Consultando talonarios…" />}
-                    {error && (
+                    {v_estaOcupado && <Esqueleto variant="table" rows={4} label="Consultando talonarios…" />}
+                    {v_error && (
                         <div role="alert" className={styles.error}>
-                            {error}
-                            <Button variant="outlined" onClick={() => void load(data?.offset || 0)}>
+                            {v_error}
+                            <Boton variant="outlined" onClick={() => void fn_cargar(v_datos?.offset || 0)}>
                                 Reintentar asignaciones
-                            </Button>
+                            </Boton>
                         </div>
                     )}
-                    {data && (
+                    {v_datos && (
                         <>
-                            <CctTable
-                                items={data.items}
+                            <TablaCct
+                                items={v_datos.items}
                                 columns={[
                                     "TALONARIO",
                                     "SERIE",
@@ -75,7 +75,11 @@ export function CctAgentAssignments({ agente }: { agente: CctRow }) {
                                     "FECHA_FINAL",
                                 ]}
                             />
-                            <CctPager data={data} disabled={busy} onPage={(offset) => void load(offset)} />
+                            <PaginadorCct
+                                data={v_datos}
+                                disabled={v_estaOcupado}
+                                onPage={(offset) => void fn_cargar(offset)}
+                            />
                         </>
                     )}
                 </>

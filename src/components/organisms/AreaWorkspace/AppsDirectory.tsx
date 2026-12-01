@@ -1,34 +1,39 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { WorkspaceIcon } from "@/components/atoms/WorkspaceIcon/WorkspaceIcon";
-import type { AppsCatalog } from "@/compartido/configuracion/apps-catalog";
-import { buildModulePath, buildSectionPath } from "@/compartido/configuracion/apps-catalog";
-import { areaAccent, areaName } from "@/compartido/configuracion/app-areas";
+import { IconoEspacio } from "@/components/atoms/WorkspaceIcon/WorkspaceIcon";
+import type { CatalogoApps } from "@/compartido/configuracion/apps-catalog";
+import { fn_construirRutaModulo, fn_construirRutaSeccion } from "@/compartido/configuracion/apps-catalog";
+import { fn_obtenerAcentoArea, fn_obtenerNombreArea } from "@/compartido/configuracion/app-areas";
 import styles from "./AppsDirectory.module.scss";
 
-const norm = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const fn_obtenerNorma = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** Directorio de aplicaciones institucionales: todas las áreas, secciones y módulos de un vistazo. */
-export function AppsDirectory({ catalog }: { catalog: AppsCatalog }) {
-    const [query, setQuery] = useState("");
-    const q = norm(query.trim());
-    const areas = Object.values(catalog)
+export function DirectorioApps({ catalog }: { catalog: CatalogoApps }) {
+    const [v_consulta, fn_asignarConsulta] = useState("");
+    const v_busquedaNormalizada = fn_obtenerNorma(v_consulta.trim());
+    const v_areas = Object.values(catalog)
         .map((app) => {
-            const name = areaName(app.meta.title);
-            const areaMatch = !q || norm(name).includes(q);
-            const sections = Object.values(app.sections)
+            const v_nombre = fn_obtenerNombreArea(app.meta.title);
+            const v_coincideArea =
+                !v_busquedaNormalizada || fn_obtenerNorma(v_nombre).includes(v_busquedaNormalizada);
+            const v_secciones = Object.values(app.sections)
                 .map((s) => ({
                     ...s,
                     modules: s.modules.filter(
-                        (m) => areaMatch || norm(`${m.title} ${m.label} ${s.meta.title}`).includes(q),
+                        (m) =>
+                            v_coincideArea ||
+                            fn_obtenerNorma(`${m.title} ${m.label} ${s.meta.title}`).includes(
+                                v_busquedaNormalizada,
+                            ),
                     ),
                 }))
                 .filter((s) => s.modules.length);
-            return { app, name, sections };
+            return { app, name: v_nombre, sections: v_secciones };
         })
         .filter((a) => a.sections.length);
-    const total = Object.values(catalog).reduce(
+    const v_total = Object.values(catalog).reduce(
         (n, a) => n + Object.values(a.sections).reduce((m, s) => m + s.modules.length, 0),
         0,
     );
@@ -36,29 +41,29 @@ export function AppsDirectory({ catalog }: { catalog: AppsCatalog }) {
         <div className={styles.directory}>
             <div className={styles.toolbar}>
                 <p>
-                    {Object.keys(catalog).length} áreas · {total} módulos autorizados para tu perfil
+                    {Object.keys(catalog).length} áreas · {v_total} módulos autorizados para tu perfil
                 </p>
                 <label className={styles.filter}>
                     <span className={styles.srOnly}>Filtrar aplicaciones</span>
                     <input
                         type="search"
                         placeholder="Filtrar por área o módulo…"
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
+                        value={v_consulta}
+                        onChange={(e) => fn_asignarConsulta(e.target.value)}
                     />
                 </label>
             </div>
             <div className={styles.grid}>
-                {areas.map(({ app, name, sections }) => (
+                {v_areas.map(({ app, name, sections }) => (
                     <section
                         key={app.meta.id}
                         className={styles.area}
-                        style={{ "--accent": areaAccent(app.meta.id) } as React.CSSProperties}
+                        style={{ "--accent": fn_obtenerAcentoArea(app.meta.id) } as React.CSSProperties}
                         aria-labelledby={"area-" + app.meta.id}
                     >
                         <Link href={`/home/${app.meta.id}`} className={styles.head}>
                             <span className={styles.icon}>
-                                <WorkspaceIcon name={app.meta.iconName} size={20} />
+                                <IconoEspacio name={app.meta.iconName} size={20} />
                             </span>
                             <span>
                                 <strong id={"area-" + app.meta.id}>{name}</strong>
@@ -74,7 +79,7 @@ export function AppsDirectory({ catalog }: { catalog: AppsCatalog }) {
                             {sections.map((s) => (
                                 <div key={s.meta.id}>
                                     <Link
-                                        href={buildSectionPath(app.meta.id, s.meta.id)}
+                                        href={fn_construirRutaSeccion(app.meta.id, s.meta.id)}
                                         className={styles.sectionName}
                                     >
                                         {s.meta.title}
@@ -82,7 +87,13 @@ export function AppsDirectory({ catalog }: { catalog: AppsCatalog }) {
                                     <ul>
                                         {s.modules.map((m) => (
                                             <li key={m.id}>
-                                                <Link href={buildModulePath(app.meta.id, s.meta.id, m.id)}>
+                                                <Link
+                                                    href={fn_construirRutaModulo(
+                                                        app.meta.id,
+                                                        s.meta.id,
+                                                        m.id,
+                                                    )}
+                                                >
                                                     {m.title}
                                                     <small>{m.label}</small>
                                                 </Link>
@@ -95,8 +106,10 @@ export function AppsDirectory({ catalog }: { catalog: AppsCatalog }) {
                     </section>
                 ))}
             </div>
-            {!areas.length && <p className={styles.empty}>Ningún área o módulo coincide con «{query}».</p>}
+            {!v_areas.length && (
+                <p className={styles.empty}>Ningún área o módulo coincide con «{v_consulta}».</p>
+            )}
         </div>
     );
 }
-export default AppsDirectory;
+export default DirectorioApps;

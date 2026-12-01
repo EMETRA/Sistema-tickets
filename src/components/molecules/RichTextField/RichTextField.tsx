@@ -7,16 +7,16 @@ import Underline from "@tiptap/extension-underline";
 import { Markdown } from "tiptap-markdown";
 import classNames from "classnames";
 import styles from "./RichTextField.module.scss";
-import { RichTextFieldProps } from "./types";
-import { RichTextToolbar } from "./RichTextToolbar";
+import { PropsCampoTextoEnriquecido } from "./types";
+import { BarraHerramientasTextoEnriquecidas } from "./RichTextToolbar";
 
-interface MarkdownStorage {
+interface AlmacenamientoMarkdown {
     markdown: {
         getMarkdown: () => string;
     };
 }
 
-export const RichTextField: React.FC<RichTextFieldProps> = ({
+export const CampoTextoEnriquecido: React.FC<PropsCampoTextoEnriquecido> = ({
     value,
     onChange,
     className,
@@ -25,7 +25,7 @@ export const RichTextField: React.FC<RichTextFieldProps> = ({
     label,
     readOnly = false,
 }) => {
-    const editor = useEditor({
+    const v_editor = useEditor({
         extensions: [
             StarterKit.configure({
                 heading: false,
@@ -48,40 +48,40 @@ export const RichTextField: React.FC<RichTextFieldProps> = ({
             },
         },
         onUpdate: ({ editor }) => {
-            const storage = editor.storage as unknown as MarkdownStorage;
-            const markdown = storage.markdown.getMarkdown();
-            onChange(markdown);
+            const v_almacenamiento = editor.storage as unknown as AlmacenamientoMarkdown;
+            const v_markdown = v_almacenamiento.markdown.getMarkdown();
+            onChange(v_markdown);
         },
     });
 
     useEffect(() => {
-        editor?.setEditable(!readOnly, false);
-    }, [editor, readOnly]);
+        v_editor?.setEditable(!readOnly, false);
+    }, [v_editor, readOnly]);
 
     // Sincronización robusta con el estado externo
     useEffect(() => {
-        if (!editor) return;
-        const storage = editor.storage as unknown as MarkdownStorage;
-        const markdown = storage.markdown.getMarkdown();
+        if (!v_editor) return;
+        const v_almacenamiento = v_editor.storage as unknown as AlmacenamientoMarkdown;
+        const v_markdown = v_almacenamiento.markdown.getMarkdown();
 
         // Solo actualizamos si el cambio viene de afuera y es distinto
-        if (value !== markdown) {
-            editor.commands.setContent(value);
+        if (value !== v_markdown) {
+            v_editor.commands.setContent(value);
         }
-    }, [value, editor]);
+    }, [value, v_editor]);
 
-    if (!editor) return null;
+    if (!v_editor) return null;
 
     return (
         <div className={classNames(styles.RichTextField, className)}>
             <fieldset disabled={readOnly} className={styles.toolbarControls}>
-                <RichTextToolbar editor={editor} />
+                <BarraHerramientasTextoEnriquecidas editor={v_editor} />
             </fieldset>
             <div className={styles.editorContainer}>
-                <EditorContent editor={editor} placeholder={placeholder} />
+                <EditorContent editor={v_editor} placeholder={placeholder} />
             </div>
         </div>
     );
 };
 
-export default RichTextField;
+export default CampoTextoEnriquecido;

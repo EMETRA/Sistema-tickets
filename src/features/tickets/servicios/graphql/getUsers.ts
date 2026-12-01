@@ -1,7 +1,7 @@
 /**
  * Query GraphQL para obtener todos los usuarios
  */
-export const GET_USERS_QUERY = `
+export const CONSULTA_OBTENER_USUARIOS = `
   query Users {
     users {
       avatar
@@ -15,4 +15,4 @@ export const GET_USERS_QUERY = `
   }
 `;
 
-export type { GetUsersResponse } from "./usuarios.types";
+export type { RespuestaObtenerUsuarios } from "./usuarios.types";

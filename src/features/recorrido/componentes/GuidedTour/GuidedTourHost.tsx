@@ -1,40 +1,45 @@
 "use client";
 import { useEffect, useMemo } from "react";
 import { usePathname } from "next/navigation";
-import { GUIDED_TOUR, type TourAudience } from "@/compartido/configuracion/guided-tour";
-import { usePlatform } from "@/compartido/plataforma/context";
-import { closeTour, startTour, tourSeen, useTourOpen } from "@/features/recorrido/servicios/tour";
-import { GuidedTour } from "./GuidedTour";
+import { RECORRIDO_GUIADO, type AudienciaRecorrido } from "@/compartido/configuracion/guided-tour";
+import { usePlataforma } from "@/compartido/plataforma/context";
+import {
+    fn_cerrarRecorrido,
+    fn_iniciarRecorrido,
+    fn_esRecorridoVisto,
+    useRecorridoAbierto,
+} from "@/features/recorrido/servicios/tour";
+import { RecorridoGuiado } from "./GuidedTour";
 
 /**
  * Monta el recorrido en el layout: lo ofrece solo la primera vez que alguien
  * llega al Inicio (no en pruebas automatizadas) y filtra los pasos por perfil.
  */
-export function GuidedTourHost({ autoStart }: { autoStart: boolean }) {
-    const open = useTourOpen();
-    const pathname = usePathname();
-    const { data } = usePlatform();
-    const audiences = useMemo(() => {
-        const set = new Set<TourAudience>(["todos"]);
-        if (data?.actor.admin) set.add("administracion");
-        if (data && data.actor.mode !== "USUARIO") set.add("personal-ti");
-        if (data?.capabilities.assign || data?.capabilities.attend) set.add("mesa");
-        return set;
-    }, [data]);
-    const steps = useMemo(
-        () => GUIDED_TOUR.filter((s) => !s.audience || s.audience.some((a) => audiences.has(a))),
-        [audiences],
+export function ContenedorRecorridoGuiado({ autoStart }: { autoStart: boolean }) {
+    const v_estaAbierto = useRecorridoAbierto();
+    const v_ruta = usePathname();
+    const { data: v_datos } = usePlataforma();
+    const v_audiencias = useMemo(() => {
+        const v_conjunto = new Set<AudienciaRecorrido>(["todos"]);
+        if (v_datos?.actor.admin) v_conjunto.add("administracion");
+        if (v_datos && v_datos.actor.mode !== "USUARIO") v_conjunto.add("personal-ti");
+        if (v_datos?.capabilities.assign || v_datos?.capabilities.attend) v_conjunto.add("mesa");
+        return v_conjunto;
+    }, [v_datos]);
+    const v_pasos = useMemo(
+        () => RECORRIDO_GUIADO.filter((s) => !s.audience || s.audience.some((a) => v_audiencias.has(a))),
+        [v_audiencias],
     );
     useEffect(() => {
-        if (!autoStart || pathname !== "/home" || tourSeen() || navigator.webdriver) return;
-        const timer = setTimeout(startTour, 900);
-        return () => clearTimeout(timer);
-    }, [autoStart, pathname]);
+        if (!autoStart || v_ruta !== "/home" || fn_esRecorridoVisto() || navigator.webdriver) return;
+        const v_temporizador = setTimeout(fn_iniciarRecorrido, 900);
+        return () => clearTimeout(v_temporizador);
+    }, [autoStart, v_ruta]);
     return (
-        <GuidedTour
-            steps={steps}
-            open={open}
-            onClose={(done) => closeTour(done ? "completado" : "omitido")}
+        <RecorridoGuiado
+            steps={v_pasos}
+            open={v_estaAbierto}
+            onClose={(done) => fn_cerrarRecorrido(done ? "completado" : "omitido")}
         />
     );
 }

@@ -2,13 +2,13 @@ import React from "react";
 import styles from "./Divider.module.scss";
 import classNames from "classnames";
 
-interface DividerProps {
+interface PropsDivisor {
     orientation?: "horizontal" | "vertical";
     className?: string;
 }
 
-export const Divider = ({ orientation = "horizontal", className }: DividerProps) => {
+export const Divisor = ({ orientation = "horizontal", className }: PropsDivisor) => {
     return <div className={classNames(styles.divider, styles[orientation], className)} role="separator" />;
 };
 
-export default Divider;
+export default Divisor;

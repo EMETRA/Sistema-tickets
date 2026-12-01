@@ -3,8 +3,8 @@
 import React, { forwardRef, useImperativeHandle, useRef } from "react";
 import classNames from "classnames";
 import styles from "./Checkbox.module.scss";
-import { CheckboxProps } from "./types";
-import { Icon } from "../Icon";
+import { PropsCasilla } from "./types";
+import { Icono } from "../Icon";
 
 /**
  * Componente de checkbox reutilizable con diferentes estados.
@@ -12,19 +12,19 @@ import { Icon } from "../Icon";
  * @param {CheckboxProps} props - Las propiedades del componente de checkbox.
  * @returns {JSX.Element} El componente de checkbox renderizado.
  */
-const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
+const Casilla = forwardRef<HTMLInputElement, PropsCasilla>(
     ({ className, state = "default", errorMessage, label, id, size = 16, ...props }, ref) => {
         // Referencia interna al checkbox
-        const checkboxRef = useRef<HTMLInputElement>(null);
+        const v_refCasilla = useRef<HTMLInputElement>(null);
 
         // Combina la referencia interna con la referencia pasada
-        useImperativeHandle(ref, () => checkboxRef.current as HTMLInputElement, []);
+        useImperativeHandle(ref, () => v_refCasilla.current as HTMLInputElement, []);
 
         // Generar un ID único si no se proporciona
-        const checkboxId = id || `checkbox-${label}`;
+        const v_idCasilla = id || `checkbox-${label}`;
 
         // Construir las clases CSS dinámicamente usando classnames
-        const containerClasses = classNames(
+        const v_clasesContenedor = classNames(
             styles.Container,
             {
                 [styles.ContainerError]: state === "error",
@@ -35,11 +35,11 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
 
         return (
             <div className={styles.Wrapper}>
-                <label htmlFor={checkboxId} className={containerClasses}>
+                <label htmlFor={v_idCasilla} className={v_clasesContenedor}>
                     <input
-                        ref={checkboxRef}
+                        ref={v_refCasilla}
                         type="checkbox"
-                        id={checkboxId}
+                        id={v_idCasilla}
                         className={styles.HiddenCheckbox}
                         disabled={state === "disabled"}
                         {...props}
@@ -53,7 +53,7 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
                             minHeight: size,
                         }}
                     >
-                        <Icon name="check-solid" size={size * 0.7} className={styles.CheckIcon} />
+                        <Icono name="check-solid" size={size * 0.7} className={styles.CheckIcon} />
                     </div>
                     {label && <span className={styles.Label}>{label}</span>}
                 </label>
@@ -65,6 +65,6 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
     },
 );
 
-Checkbox.displayName = "Checkbox";
+Casilla.displayName = "Checkbox";
 
-export default Checkbox;
+export default Casilla;

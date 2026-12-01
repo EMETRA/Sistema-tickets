@@ -3,9 +3,9 @@
  * pero el tono permite detectar excepciones (Denegado, Pendiente) sin leer
  * fila por fila.
  */
-export type StatusTone = "success" | "danger" | "warning" | "info" | "neutral";
+export type TonoEstado = "success" | "danger" | "warning" | "info" | "neutral";
 
-const TONES: Record<Exclude<StatusTone, "neutral">, string[]> = {
+const TONOS: Record<Exclude<TonoEstado, "neutral">, string[]> = {
     success: [
         "CORRECTO",
         "APROBADO",
@@ -66,22 +66,22 @@ const TONES: Record<Exclude<StatusTone, "neutral">, string[]> = {
     ],
 };
 
-function normalize(value: string) {
+function fn_normalizar(value: string) {
     return value.normalize("NFD").replace(/[̀-ͯ]/g, "").replaceAll("_", " ").trim().toUpperCase();
 }
 
-export function statusTone(value: string | null | undefined): StatusTone {
+export function fn_obtenerTonoEstado(value: string | null | undefined): TonoEstado {
     if (!value) return "neutral";
-    const key = normalize(value);
-    for (const [tone, list] of Object.entries(TONES)) if (list.includes(key)) return tone as StatusTone;
+    const v_clave = fn_normalizar(value);
+    for (const [tone, list] of Object.entries(TONOS)) if (list.includes(v_clave)) return tone as TonoEstado;
     return "neutral";
 }
 
 /** "EN_REVISION" → "En revision"; conserva textos que ya vienen en minúsculas. */
-export function statusLabel(value: string | null | undefined) {
+export function fn_obtenerEtiquetaEstado(value: string | null | undefined) {
     if (!value) return "Sin estado";
-    const text = value.replaceAll("_", " ").trim();
-    if (text !== text.toUpperCase()) return text;
-    const lower = text.toLocaleLowerCase("es-GT");
-    return lower.charAt(0).toLocaleUpperCase("es-GT") + lower.slice(1);
+    const v_texto = value.replaceAll("_", " ").trim();
+    if (v_texto !== v_texto.toUpperCase()) return v_texto;
+    const v_inferior = v_texto.toLocaleLowerCase("es-GT");
+    return v_inferior.charAt(0).toLocaleUpperCase("es-GT") + v_inferior.slice(1);
 }

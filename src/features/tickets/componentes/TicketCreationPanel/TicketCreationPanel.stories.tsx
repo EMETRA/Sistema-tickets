@@ -1,22 +1,22 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { TicketCreationPanel } from "./TicketCreationPanel";
-import { SelectOption } from "@/components/atoms/Select/types";
-import type { TicketFormData } from "./types";
+import { PanelCreacionTicket } from "./TicketCreationPanel";
+import { OpcionSelector } from "@/components/atoms/Select/types";
+import type { DatosFormularioTicket } from "./types";
 import { useState } from "react";
 
-const meta: Meta<typeof TicketCreationPanel> = {
+const META: Meta<typeof PanelCreacionTicket> = {
     title: "Organisms/TicketCreationPanel",
-    component: TicketCreationPanel,
+    component: PanelCreacionTicket,
     parameters: {
         layout: "padded",
     },
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
 // Departamentos de ejemplo
-const sampleDepartments: SelectOption[] = [
+const DEPARTAMENTOS_MUESTRA: OpcionSelector[] = [
     { value: "1", label: "Recursos Humanos" },
     { value: "2", label: "Informática" },
     { value: "3", label: "Jurídico" },
@@ -28,9 +28,9 @@ const sampleDepartments: SelectOption[] = [
 /**
  * Vista básica del formulario
  */
-export const Default: Story = {
+export const Predeterminado: Historia = {
     args: {
-        departments: sampleDepartments,
+        departments: DEPARTAMENTOS_MUESTRA,
         onSubmit: (data) => console.log("Formulario enviado:", data),
         onCancel: () => console.log("Cancelado"),
     },
@@ -39,9 +39,9 @@ export const Default: Story = {
 /**
  * Con valores iniciales
  */
-export const WithInitialValues: Story = {
+export const ConValoresIniciales: Historia = {
     args: {
-        departments: sampleDepartments,
+        departments: DEPARTAMENTOS_MUESTRA,
         onSubmit: (data) => console.log("Formulario enviado:", data),
         onCancel: () => console.log("Cancelado"),
         initialValues: {
@@ -56,9 +56,9 @@ export const WithInitialValues: Story = {
 /**
  * En estado de carga
  */
-export const Loading: Story = {
+export const Cargando: Historia = {
     args: {
-        departments: sampleDepartments,
+        departments: DEPARTAMENTOS_MUESTRA,
         onSubmit: (data) => console.log("Formulario enviado:", data),
         onCancel: () => console.log("Cancelado"),
         loading: true,
@@ -68,22 +68,22 @@ export const Loading: Story = {
 /**
  * Vista interactiva completa
  */
-export const Interactive: Story = {
+export const Interactivo: Historia = {
     render: () => {
-        const [isSubmitting, setIsSubmitting] = useState(false);
+        const [v_estaEnviando, fn_asignarEstaEnviando] = useState(false);
 
-        const handleSubmit = (data: TicketFormData) => {
+        const fn_manejarEnvio = (data: DatosFormularioTicket) => {
             console.log("Datos del formulario:", data);
-            setIsSubmitting(true);
+            fn_asignarEstaEnviando(true);
 
             // Simular envío al servidor
             setTimeout(() => {
-                setIsSubmitting(false);
+                fn_asignarEstaEnviando(false);
                 alert("Ticket creado exitosamente!");
             }, 2000);
         };
 
-        const handleCancel = () => {
+        const fn_manejarCancelacion = () => {
             console.log("Formulario cancelado");
             if (confirm("¿Estás seguro de cancelar? Se perderán los cambios.")) {
                 // Aquí podrías hacer algo como limpiar el formulario o redirigir
@@ -92,11 +92,11 @@ export const Interactive: Story = {
         };
 
         return (
-            <TicketCreationPanel
-                departments={sampleDepartments}
-                onSubmit={handleSubmit}
-                onCancel={handleCancel}
-                loading={isSubmitting}
+            <PanelCreacionTicket
+                departments={DEPARTAMENTOS_MUESTRA}
+                onSubmit={fn_manejarEnvio}
+                onCancel={fn_manejarCancelacion}
+                loading={v_estaEnviando}
             />
         );
     },
@@ -105,7 +105,7 @@ export const Interactive: Story = {
 /**
  * Solo con departamentos limitados
  */
-export const LimitedDepartments: Story = {
+export const DepartamentosLimitados: Historia = {
     args: {
         departments: [
             { value: "2", label: "Informática" },

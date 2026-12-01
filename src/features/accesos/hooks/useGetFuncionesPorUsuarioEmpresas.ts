@@ -1,34 +1,34 @@
 import { useCallback, useEffect, useState } from 'react';
-import { apiFetch } from '@/compartido/api/graphql/client';
+import { fn_consultarApi } from '@/compartido/api/graphql/client';
 import type { FuncionesPorUsuarioEmpresa } from "@/features/accesos/servicios/graphql/MOD06/types";
 
-export const useGetFuncionesPorUsuarioEmpresas = () => {
-    const [data, setData] = useState<FuncionesPorUsuarioEmpresa[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<Error | null>(null);
+export const useObtenerFuncionesPorUsuarioEmpresas = () => {
+    const [v_datos, fn_asignarDatos] = useState<FuncionesPorUsuarioEmpresa[]>([]);
+    const [v_estaCargando, fn_asignarEstaCargando] = useState(false);
+    const [v_error, fn_asignarError] = useState<Error | null>(null);
 
-    const refetch = useCallback(async () => {
-        setLoading(true);
-        setError(null);
+    const fn_recargar = useCallback(async () => {
+        fn_asignarEstaCargando(true);
+        fn_asignarError(null);
         try {
-            const res = await apiFetch<{ data: FuncionesPorUsuarioEmpresa[] }>('/api/MOD06/empresas');
-            setData(res.data ?? []);
+            const v_respuesta = await fn_consultarApi<{ data: FuncionesPorUsuarioEmpresa[] }>('/api/MOD06/empresas');
+            fn_asignarDatos(v_respuesta.data ?? []);
         } catch (err) {
-            setError(err instanceof Error ? err : new Error(String(err)));
-            setData([]);
+            fn_asignarError(err instanceof Error ? err : new Error(String(err)));
+            fn_asignarDatos([]);
         } finally {
-            setLoading(false);
+            fn_asignarEstaCargando(false);
         }
     }, []);
 
     useEffect(() => {
-        refetch();
-    }, [refetch]);
+        fn_recargar();
+    }, [fn_recargar]);
 
     return {
-        data,
-        loading,
-        error,
-        refetch,
+        data: v_datos,
+        loading: v_estaCargando,
+        error: v_error,
+        refetch: fn_recargar,
     };
 };

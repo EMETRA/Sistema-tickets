@@ -1,2 +1,2 @@
-export { default as ButtonTab } from "./ButtonTab";
-export type { ButtonTabProps, ButtonTabOption } from "./types";
+export { default as PestanaBoton } from "./ButtonTab";
+export type { PropsPestanaBoton, OpcionPestanaBoton } from "./types";

@@ -1,18 +1,18 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { Button } from "@/components/atoms/Button";
-import { InventoryWorkspace } from "@/features/registros/componentes/ResourceWorkspace/InventoryWorkspace";
+import { Boton } from "@/components/atoms/Button";
+import { EspacioInventario } from "@/features/registros/componentes/ResourceWorkspace/InventoryWorkspace";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
-export function InventoryLinkDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
-    const dialog = useRef<HTMLDialogElement>(null);
+export function DialogoEnlaceInventario({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+    const v_dialogo = useRef<HTMLDialogElement>(null);
     useEffect(() => {
-        const element = dialog.current;
-        element?.showModal();
-        return () => element?.close();
+        const v_elemento = v_dialogo.current;
+        v_elemento?.showModal();
+        return () => v_elemento?.close();
     }, []);
     return (
         <dialog
-            ref={dialog}
+            ref={v_dialogo}
             className={styles.dialog}
             aria-label="Vincular un bien a la red"
             onCancel={(e) => {
@@ -29,11 +29,11 @@ export function InventoryLinkDialog({ onClose, onSaved }: { onClose: () => void;
                             responsabilidad conserva su asignación oficial.
                         </p>
                     </div>
-                    <Button variant="outlined" onClick={onClose}>
+                    <Boton variant="outlined" onClick={onClose}>
                         Cerrar búsqueda de bienes
-                    </Button>
+                    </Boton>
                 </div>
-                <InventoryWorkspace type="dispositivos" onSaved={onSaved} />
+                <EspacioInventario type="dispositivos" onSaved={onSaved} />
             </div>
         </dialog>
     );

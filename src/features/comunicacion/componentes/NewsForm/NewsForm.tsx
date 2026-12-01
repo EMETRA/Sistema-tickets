@@ -2,35 +2,39 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import classNames from "classnames";
-import { Button } from "@/components/atoms/Button";
-import { Icon } from "@/components/atoms/Icon";
-import { IconButton } from "@/components/atoms/IconButton";
-import { Input } from "@/components/atoms/Input";
-import { TextArea } from "@/components/atoms/TextArea";
-import { Select } from "@/components/atoms/Select";
-import { LabelChip } from "@/components/atoms/LabelChip";
-import { Title } from "@/components/atoms/Title";
-import { Text } from "@/components/atoms/Text";
-import { FormField } from "@/components/molecules/FormField";
-import { FormActions } from "@/components/molecules/FormActions";
-import { FileDropzone } from "@/components/molecules/FileDropzone";
-import { FileItem } from "@/components/molecules/FileItem";
-import { LabelChipGroup } from "@/components/molecules/LabelChipGroup";
-import { YouTubeLinkField } from "@/components/molecules/YouTubeLinkField";
-import { NewsContentSection } from "../NewsContentSection";
-import { apiDateToDdMmYyyy, ddMmYyyyToIsoDate, maskDateInput } from "@/compartido/utilidades/dateInput";
+import { Boton } from "@/components/atoms/Button";
+import { Icono } from "@/components/atoms/Icon";
+import { BotonIcono } from "@/components/atoms/IconButton";
+import { Entrada } from "@/components/atoms/Input";
+import { AreaTexto } from "@/components/atoms/TextArea";
+import { Selector } from "@/components/atoms/Select";
+import { ChipEtiqueta } from "@/components/atoms/LabelChip";
+import { Titulo } from "@/components/atoms/Title";
+import { Texto } from "@/components/atoms/Text";
+import { CampoFormulario } from "@/components/molecules/FormField";
+import { AccionesFormulario } from "@/components/molecules/FormActions";
+import { ZonaArrastreArchivo } from "@/components/molecules/FileDropzone";
+import { ElementoArchivo } from "@/components/molecules/FileItem";
+import { GrupoChipEtiqueta } from "@/components/molecules/LabelChipGroup";
+import { CampoEnlaceYoutube } from "@/components/molecules/YouTubeLinkField";
+import { SeccionContenidoNoticias } from "../NewsContentSection";
 import {
-    fileDescription,
-    filterAcceptedFiles,
-    fitFilesInLimit,
-    newImagesBytes,
-    sizeLimitMessage,
+    fn_convertirFechaApiADdmmyyyy,
+    fn_convertirDdmmyyyyAFechaIso,
+    fn_enmascararEntradaFecha,
+} from "@/compartido/utilidades/dateInput";
+import {
+    fn_obtenerDescripcionArchivo,
+    fn_filtrarArchivosAceptados,
+    fn_ajustarArchivosEnLimite,
+    fn_obtenerBytesImagenesNuevas,
+    fn_obtenerMensajeLimiteTamano,
 } from "./utils";
-import { mediaThumbnail } from "./mediaThumbnail";
-import type { NewsFormProps, NewsSectionField } from "./types";
+import { fn_obtenerMiniaturaMedios } from "./mediaThumbnail";
+import type { PropsFormularioNoticias, CampoSeccionNoticias } from "./types";
 import styles from "./NewsForm.module.scss";
 
-interface CalendarPickerButtonProps {
+interface PropsBotonSelectorCalendario {
     /** Fecha actual del campo, dd/mm/aaaa */
     value: string;
     disabled: boolean;
@@ -42,24 +46,24 @@ interface CalendarPickerButtonProps {
  * Botón de calendario para el campo de fecha. Abre el selector nativo del navegador sobre un
  * input type="date" oculto (su valor siempre es YYYY-MM-DD) y devuelve la fecha en dd/mm/aaaa.
  */
-function CalendarPickerButton({ value, disabled, onPick }: CalendarPickerButtonProps) {
-    const pickerRef = useRef<HTMLInputElement>(null);
+function BotonSelectorCalendario({ value, disabled, onPick }: PropsBotonSelectorCalendario) {
+    const v_refSelector = useRef<HTMLInputElement>(null);
 
-    const openPicker = () => {
-        const picker = pickerRef.current;
-        if (!picker) return;
+    const fn_abrirSelector = () => {
+        const v_selector = v_refSelector.current;
+        if (!v_selector) return;
         try {
-            picker.showPicker();
+            v_selector.showPicker();
         } catch {
             // Navegadores sin showPicker: se intenta abrir con foco y clic.
-            picker.focus();
-            picker.click();
+            v_selector.focus();
+            v_selector.click();
         }
     };
 
     return (
         <>
-            <IconButton
+            <BotonIcono
                 icon="calendar-regular"
                 size={18}
                 // Color explícito (mismo del texto del Input): sin él, el ícono toma el color del
@@ -67,18 +71,18 @@ function CalendarPickerButton({ value, disabled, onPick }: CalendarPickerButtonP
                 iconColor="#262626"
                 borderless
                 disabled={disabled}
-                onClick={openPicker}
+                onClick={fn_abrirSelector}
                 aria-label="Elegir fecha en el calendario"
             />
             <input
-                ref={pickerRef}
+                ref={v_refSelector}
                 type="date"
                 tabIndex={-1}
                 aria-hidden="true"
                 className={styles.hiddenDatePicker}
-                value={ddMmYyyyToIsoDate(value) ?? ""}
+                value={fn_convertirDdmmyyyyAFechaIso(value) ?? ""}
                 onChange={(e) => {
-                    if (e.target.value) onPick(apiDateToDdMmYyyy(e.target.value));
+                    if (e.target.value) onPick(fn_convertirFechaApiADdmmyyyy(e.target.value));
                 }}
             />
         </>
@@ -89,7 +93,7 @@ function CalendarPickerButton({ value, disabled, onPick }: CalendarPickerButtonP
  * Componente NewsForm - Formulario de creación / edición de noticias.
  * Solo presenta los datos: el estado y la validación viven en la vista (useNewsForm).
  */
-const NewsForm: React.FC<NewsFormProps> = ({
+const FormularioNoticias: React.FC<PropsFormularioNoticias> = ({
     heading,
     values,
     errors,
@@ -120,26 +124,26 @@ const NewsForm: React.FC<NewsFormProps> = ({
     canPublish = true,
     className,
 }) => {
-    const [rejectedMain, setRejectedMain] = useState<string[]>([]);
-    const [rejectedGallery, setRejectedGallery] = useState<string[]>([]);
+    const [v_rechazadoPrincipal, fn_asignarRechazadoPrincipal] = useState<string[]>([]);
+    const [v_galeriaRechazada, fn_asignarGaleriaRechazada] = useState<string[]>([]);
     // Imágenes que no se agregaron por superar el límite total (accept.maxTotalBytes)
-    const [sizeErrorMain, setSizeErrorMain] = useState<string | null>(null);
-    const [sizeErrorGallery, setSizeErrorGallery] = useState<string | null>(null);
+    const [v_errorPrincipalTamano, fn_asignarErrorPrincipalTamano] = useState<string | null>(null);
+    const [v_galeriaErrorTamano, fn_asignarGaleriaErrorTamano] = useState<string | null>(null);
 
     // Props de error de un campo. aria-invalid también permite ubicar el primer error para hacer scroll.
-    const errorProps = (path: string) => ({
+    const fn_obtenerPropsError = (path: string) => ({
         state: errors[path] ? ("error" as const) : ("default" as const),
         errorMessage: errors[path],
         "aria-invalid": Boolean(errors[path]),
     });
 
-    const sectionErrors = (index: number): Partial<Record<NewsSectionField, string>> => ({
+    const fn_obtenerErroresSeccion = (index: number): Partial<Record<CampoSeccionNoticias, string>> => ({
         encabezado: errors[`secciones.${index}.encabezado`],
         contenido: errors[`secciones.${index}.contenido`],
     });
 
     // Etiquetas seleccionadas, en el orden en que se agregaron
-    const selectedTags = useMemo(
+    const v_etiquetasSeleccionadas = useMemo(
         () =>
             values.etiquetaIds
                 .map((id) => options.etiquetas.find((option) => option.value === id))
@@ -147,50 +151,64 @@ const NewsForm: React.FC<NewsFormProps> = ({
         [values.etiquetaIds, options.etiquetas],
     );
 
-    const handleMainFiles = (files: File[]) => {
-        const { accepted, rejected } = filterAcceptedFiles(files, accept.principal);
-        setRejectedMain(rejected);
+    const fn_manejarArchivosPrincipales = (files: File[]) => {
+        const { accepted: v_aceptado, rejected: v_rechazado } = fn_filtrarArchivosAceptados(
+            files,
+            accept.principal,
+        );
+        fn_asignarRechazadoPrincipal(v_rechazado);
         // La imagen principal reemplaza a la anterior: la anterior no cuenta para el límite.
-        const used = newImagesBytes(values, values.archivoPrincipal);
-        const { fitting, tooLarge } = fitFilesInLimit(accepted.slice(0, 1), used, accept.maxTotalBytes);
-        setSizeErrorMain(
-            tooLarge.length > 0 && accept.maxTotalBytes
-                ? sizeLimitMessage(tooLarge, used, accept.maxTotalBytes)
+        const v_usado = fn_obtenerBytesImagenesNuevas(values, values.archivoPrincipal);
+        const { fitting: v_ajustado, tooLarge: v_demasiadoGrande } = fn_ajustarArchivosEnLimite(
+            v_aceptado.slice(0, 1),
+            v_usado,
+            accept.maxTotalBytes,
+        );
+        fn_asignarErrorPrincipalTamano(
+            v_demasiadoGrande.length > 0 && accept.maxTotalBytes
+                ? fn_obtenerMensajeLimiteTamano(v_demasiadoGrande, v_usado, accept.maxTotalBytes)
                 : null,
         );
-        if (fitting.length > 0) onMainFileChange(fitting[0]);
+        if (v_ajustado.length > 0) onMainFileChange(v_ajustado[0]);
     };
 
-    const handleGalleryFiles = (files: File[]) => {
-        const { accepted, rejected } = filterAcceptedFiles(files, accept.galeria);
-        setRejectedGallery(rejected);
-        const used = newImagesBytes(values);
-        const { fitting, tooLarge } = fitFilesInLimit(accepted, used, accept.maxTotalBytes);
-        const usedAfter = used + fitting.reduce((total, file) => total + file.size, 0);
-        setSizeErrorGallery(
-            tooLarge.length > 0 && accept.maxTotalBytes
-                ? sizeLimitMessage(tooLarge, usedAfter, accept.maxTotalBytes)
+    const fn_manejarArchivosGaleria = (files: File[]) => {
+        const { accepted: v_aceptado, rejected: v_rechazado } = fn_filtrarArchivosAceptados(
+            files,
+            accept.galeria,
+        );
+        fn_asignarGaleriaRechazada(v_rechazado);
+        const v_usado = fn_obtenerBytesImagenesNuevas(values);
+        const { fitting: v_ajustado, tooLarge: v_demasiadoGrande } = fn_ajustarArchivosEnLimite(
+            v_aceptado,
+            v_usado,
+            accept.maxTotalBytes,
+        );
+        const v_usadoPosterior = v_usado + v_ajustado.reduce((total, file) => total + file.size, 0);
+        fn_asignarGaleriaErrorTamano(
+            v_demasiadoGrande.length > 0 && accept.maxTotalBytes
+                ? fn_obtenerMensajeLimiteTamano(v_demasiadoGrande, v_usadoPosterior, accept.maxTotalBytes)
                 : null,
         );
-        if (fitting.length > 0) onAddGalleryFiles(fitting);
+        if (v_ajustado.length > 0) onAddGalleryFiles(v_ajustado);
     };
 
     /** Bytes que puede usar la imagen de una sección (su imagen actual no cuenta: se reemplaza). */
-    const sectionImageLimit = (index: number) => {
+    const fn_obtenerLimiteImagenSeccion = (index: number) => {
         if (accept.maxTotalBytes === undefined) return undefined;
-        const used = newImagesBytes(values, values.secciones[index]?.imagen);
-        return { usedBytes: used, maxBytes: accept.maxTotalBytes };
+        const v_usado = fn_obtenerBytesImagenesNuevas(values, values.secciones[index]?.imagen);
+        return { usedBytes: v_usado, maxBytes: accept.maxTotalBytes };
     };
 
     return (
         <div className={classNames(styles.NewsForm, className)}>
             <div className={styles.pageHeader}>
-                <Title variant="mid" tag="h1" className={styles.heading}>
+                <Titulo variant="mid" tag="h1" className={styles.heading}>
                     {heading}
-                </Title>
-                <Text variant="caption" className={styles.hint}>
+                </Titulo>
+                <Texto variant="caption" className={styles.hint}>
                     Los campos con * son obligatorios. Los marcados como automáticos no se editan aquí.
-                </Text>
+                </Texto>
             </div>
 
             <div className={styles.editorGrid}>
@@ -198,129 +216,129 @@ const NewsForm: React.FC<NewsFormProps> = ({
                     <section className={styles.card}>
                         <h2 className={styles.cardTitle}>Información general</h2>
 
-                        <FormField label="Título" htmlFor="noticia-titulo" required>
-                            <Input
+                        <CampoFormulario label="Título" htmlFor="noticia-titulo" required>
+                            <Entrada
                                 id="noticia-titulo"
                                 value={values.titulo}
                                 onChange={(e) => onTitleChange(e.target.value)}
-                                {...errorProps("titulo")}
+                                {...fn_obtenerPropsError("titulo")}
                             />
-                        </FormField>
+                        </CampoFormulario>
 
-                        <FormField label="Resumen" htmlFor="noticia-resumen" required>
-                            <TextArea
+                        <CampoFormulario label="Resumen" htmlFor="noticia-resumen" required>
+                            <AreaTexto
                                 id="noticia-resumen"
                                 rows={2}
                                 value={values.resumen}
                                 onChange={(e) => onFieldChange("resumen", e.target.value)}
-                                {...errorProps("resumen")}
+                                {...fn_obtenerPropsError("resumen")}
                             />
-                        </FormField>
+                        </CampoFormulario>
 
-                        <FormField label="Autor" htmlFor="noticia-autor" required>
-                            <Input
+                        <CampoFormulario label="Autor" htmlFor="noticia-autor" required>
+                            <Entrada
                                 id="noticia-autor"
                                 value={values.autor}
                                 onChange={(e) => onFieldChange("autor", e.target.value)}
-                                {...errorProps("autor")}
+                                {...fn_obtenerPropsError("autor")}
                             />
-                        </FormField>
+                        </CampoFormulario>
 
                         <div className={styles.row}>
-                            <FormField label="Categoría" htmlFor="noticia-categoria" required>
-                                <Select
+                            <CampoFormulario label="Categoría" htmlFor="noticia-categoria" required>
+                                <Selector
                                     id="noticia-categoria"
                                     placeholder="Selecciona una categoría"
                                     options={options.categorias}
                                     value={values.categoriaId}
                                     onChange={(e) => onFieldChange("categoriaId", e.target.value)}
-                                    {...errorProps("categoriaId")}
+                                    {...fn_obtenerPropsError("categoriaId")}
                                 />
-                            </FormField>
+                            </CampoFormulario>
 
-                            <FormField label="Subcategoría" htmlFor="noticia-subcategoria">
-                                <Select
+                            <CampoFormulario label="Subcategoría" htmlFor="noticia-subcategoria">
+                                <Selector
                                     id="noticia-subcategoria"
                                     options={options.subcategorias}
                                     value={values.subcategoriaId}
                                     onChange={(e) => onFieldChange("subcategoriaId", e.target.value)}
                                     state={options.subcategorias.length <= 1 ? "disabled" : "default"}
                                 />
-                            </FormField>
+                            </CampoFormulario>
                         </div>
 
                         <div className={styles.tagsField}>
                             <span className={styles.fieldLabel}>Etiquetas</span>
-                            <LabelChipGroup
+                            <GrupoChipEtiqueta
                                 editable
-                                labels={selectedTags}
+                                labels={v_etiquetasSeleccionadas}
                                 availableOptions={options.etiquetas}
                                 onChange={(labels) => onTagsChange(labels.map((label) => label.value))}
                             />
                         </div>
 
                         <div className={styles.row}>
-                            <FormField label="Idioma" htmlFor="noticia-idioma" required>
-                                <Select
+                            <CampoFormulario label="Idioma" htmlFor="noticia-idioma" required>
+                                <Selector
                                     id="noticia-idioma"
                                     placeholder="Selecciona un idioma"
                                     options={options.idiomas}
                                     value={values.idioma}
                                     onChange={(e) => onFieldChange("idioma", e.target.value)}
-                                    {...errorProps("idioma")}
+                                    {...fn_obtenerPropsError("idioma")}
                                 />
-                            </FormField>
+                            </CampoFormulario>
 
-                            <FormField label="Visibilidad" htmlFor="noticia-visibilidad" required>
-                                <Select
+                            <CampoFormulario label="Visibilidad" htmlFor="noticia-visibilidad" required>
+                                <Selector
                                     id="noticia-visibilidad"
                                     placeholder="Selecciona la visibilidad"
                                     options={options.visibilidades}
                                     value={values.visibilidad}
                                     onChange={(e) => onFieldChange("visibilidad", e.target.value)}
-                                    {...errorProps("visibilidad")}
+                                    {...fn_obtenerPropsError("visibilidad")}
                                 />
-                            </FormField>
+                            </CampoFormulario>
                         </div>
 
                         <div className={styles.row}>
-                            <FormField label="Ubicación de la noticia" htmlFor="noticia-ubicacion">
-                                <Input
+                            <CampoFormulario label="Ubicación de la noticia" htmlFor="noticia-ubicacion">
+                                <Entrada
                                     disabled={disabled}
                                     id="noticia-ubicacion"
                                     value={values.ubicacion || ""}
                                     maxLength={350}
                                     placeholder="Ej. 1 Calle y 5 Avenida, zona 5"
                                     onChange={(e) => onFieldChange("ubicacion", e.target.value)}
-                                    {...errorProps("ubicacion")}
+                                    {...fn_obtenerPropsError("ubicacion")}
                                 />
-                            </FormField>
+                            </CampoFormulario>
                         </div>
                         <div className={styles.row}>
-                            <FormField label="Latitud" htmlFor="noticia-latitud">
-                                <Input
+                            <CampoFormulario label="Latitud" htmlFor="noticia-latitud">
+                                <Entrada
                                     state={disabled ? "disabled" : "default"}
                                     id="noticia-latitud"
                                     value={values.latitud || ""}
                                     placeholder="14.6"
                                     onChange={(e) => onFieldChange("latitud", e.target.value)}
                                 />
-                            </FormField>
-                            <FormField label="Longitud" htmlFor="noticia-longitud">
-                                <Input
+                            </CampoFormulario>
+                            <CampoFormulario label="Longitud" htmlFor="noticia-longitud">
+                                <Entrada
                                     state={disabled ? "disabled" : "default"}
                                     id="noticia-longitud"
                                     value={values.longitud || ""}
                                     placeholder="-90.5"
                                     onChange={(e) => onFieldChange("longitud", e.target.value)}
                                 />
-                            </FormField>
+                            </CampoFormulario>
                         </div>
                         <div className={styles.row}>
-                            <FormField label="Fecha de publicación" htmlFor="noticia-fecha" required>
+                            <CampoFormulario label="Fecha de publicación" htmlFor="noticia-fecha" required>
                                 {/* Se escribe dd/mm/aaaa (no type="date": su formato depende del navegador)
                             o se elige en el calendario del botón. */}
-                                <Input
+                                <Entrada
                                     id="noticia-fecha"
                                     type="text"
                                     inputMode="numeric"
@@ -329,68 +347,71 @@ const NewsForm: React.FC<NewsFormProps> = ({
                                     maxLength={10}
                                     value={values.fechaPublicacion}
                                     onChange={(e) =>
-                                        onFieldChange("fechaPublicacion", maskDateInput(e.target.value))
+                                        onFieldChange(
+                                            "fechaPublicacion",
+                                            fn_enmascararEntradaFecha(e.target.value),
+                                        )
                                     }
                                     icon={
-                                        <CalendarPickerButton
+                                        <BotonSelectorCalendario
                                             value={values.fechaPublicacion}
                                             disabled={disabled}
                                             onPick={(fecha) => onFieldChange("fechaPublicacion", fecha)}
                                         />
                                     }
-                                    {...errorProps("fechaPublicacion")}
+                                    {...fn_obtenerPropsError("fechaPublicacion")}
                                 />
-                            </FormField>
+                            </CampoFormulario>
 
-                            <FormField label="URL (slug)" htmlFor="noticia-slug" required>
-                                <Input
+                            <CampoFormulario label="URL (slug)" htmlFor="noticia-slug" required>
+                                <Entrada
                                     id="noticia-slug"
                                     value={values.slug}
                                     onChange={(e) => onSlugChange(e.target.value)}
-                                    {...errorProps("slug")}
+                                    {...fn_obtenerPropsError("slug")}
                                 />
                                 <span className={styles.helper}>
                                     Sugerido a partir del título. Puedes editarlo; el valor que quede aquí es
                                     el que se guarda.
                                 </span>
-                            </FormField>
+                            </CampoFormulario>
                         </div>
 
                         <div className={styles.row}>
-                            <FormField label="Tiempo de lectura (minutos)" htmlFor="noticia-tiempo">
-                                <Input
+                            <CampoFormulario label="Tiempo de lectura (minutos)" htmlFor="noticia-tiempo">
+                                <Entrada
                                     id="noticia-tiempo"
                                     type="number"
                                     min={1}
                                     placeholder="Ej. 4"
                                     value={values.tiempoLectura}
                                     onChange={(e) => onFieldChange("tiempoLectura", e.target.value)}
-                                    {...errorProps("tiempoLectura")}
+                                    {...fn_obtenerPropsError("tiempoLectura")}
                                 />
                                 <span className={styles.helper}>Puede dejarse vacío.</span>
-                            </FormField>
+                            </CampoFormulario>
                         </div>
                     </section>
                     <section className={styles.card}>
                         <div className={styles.cardHeader}>
                             <h2 className={styles.cardTitle}>Contenido</h2>
-                            <LabelChip label="Varias secciones" className={styles.badge} />
+                            <ChipEtiqueta label="Varias secciones" className={styles.badge} />
                         </div>
 
                         <div className={styles.sections}>
                             {values.secciones.map((section, index) => (
-                                <NewsContentSection
+                                <SeccionContenidoNoticias
                                     key={section.id}
                                     index={index}
                                     section={section}
-                                    errors={sectionErrors(index)}
+                                    errors={fn_obtenerErroresSeccion(index)}
                                     accept={accept.seccion}
                                     canMoveUp={index > 0}
                                     canMoveDown={index < values.secciones.length - 1}
                                     canRemove={values.secciones.length > 1}
                                     onChange={(field, value) => onSectionChange(section.id, field, value)}
                                     onImageChange={(file) => onSectionImageChange(section.id, file)}
-                                    imageLimit={sectionImageLimit(index)}
+                                    imageLimit={fn_obtenerLimiteImagenSeccion(index)}
                                     onVideoAdd={
                                         onSectionVideoAdd
                                             ? (url, youtubeId) =>
@@ -410,7 +431,7 @@ const NewsForm: React.FC<NewsFormProps> = ({
                         )}
 
                         <div className={styles.addSection}>
-                            <Button
+                            <Boton
                                 type="button"
                                 variant="outlined"
                                 rounded
@@ -418,7 +439,7 @@ const NewsForm: React.FC<NewsFormProps> = ({
                                 className={styles.addSectionButton}
                             >
                                 + Agregar sección
-                            </Button>
+                            </Boton>
                         </div>
                     </section>
                 </div>
@@ -426,39 +447,39 @@ const NewsForm: React.FC<NewsFormProps> = ({
                     <section className={styles.card}>
                         <div className={styles.cardHeader}>
                             <h2 className={styles.cardTitle}>Imagen o video principal</h2>
-                            <LabelChip
+                            <ChipEtiqueta
                                 label={mainFileRequired ? "Único, obligatorio" : "Único, opcional"}
                                 className={styles.badge}
                             />
                         </div>
 
                         {values.archivoPrincipal ? (
-                            <FileItem
+                            <ElementoArchivo
                                 name={values.archivoPrincipal.name}
                                 status={values.archivoPrincipal.file ? "ready" : "done"}
-                                description={fileDescription(values.archivoPrincipal)}
-                                thumbnail={mediaThumbnail(values.archivoPrincipal)}
+                                description={fn_obtenerDescripcionArchivo(values.archivoPrincipal)}
+                                thumbnail={fn_obtenerMiniaturaMedios(values.archivoPrincipal)}
                                 onRemove={() => onMainFileChange(null)}
                             />
                         ) : (
                             <div className={styles.mediaPicker}>
-                                <FileDropzone
+                                <ZonaArrastreArchivo
                                     variant="compact"
                                     multiple={false}
                                     accept={accept.principal}
                                     title="Arrastra la imagen principal aquí"
                                     subtitle={`Se usa como portada en el listado y en el detalle. ${mainFileRequired ? "Obligatorio." : "Opcional."}`}
-                                    onFiles={handleMainFiles}
-                                    rejectedFiles={rejectedMain}
+                                    onFiles={fn_manejarArchivosPrincipales}
+                                    rejectedFiles={v_rechazadoPrincipal}
                                     hasError={Boolean(errors.archivoPrincipal)}
                                 />
-                                {sizeErrorMain && (
+                                {v_errorPrincipalTamano && (
                                     <span className={styles.error} role="alert">
-                                        {sizeErrorMain}
+                                        {v_errorPrincipalTamano}
                                     </span>
                                 )}
                                 {onMainVideoAdd && (
-                                    <YouTubeLinkField
+                                    <CampoEnlaceYoutube
                                         id="noticia-principal-video"
                                         disabled={disabled}
                                         onAdd={onMainVideoAdd}
@@ -475,25 +496,25 @@ const NewsForm: React.FC<NewsFormProps> = ({
                     <section className={styles.card}>
                         <div className={styles.cardHeader}>
                             <h2 className={styles.cardTitle}>Galería y adjuntos</h2>
-                            <LabelChip label="Varios, opcional" className={styles.badge} />
+                            <ChipEtiqueta label="Varios, opcional" className={styles.badge} />
                         </div>
 
                         <div className={styles.mediaPicker}>
-                            <FileDropzone
+                            <ZonaArrastreArchivo
                                 variant="compact"
                                 accept={accept.galeria}
                                 title="Arrastra imágenes adicionales aquí"
                                 subtitle={`Opcional. ${accept.formatsLabel}`}
-                                onFiles={handleGalleryFiles}
-                                rejectedFiles={rejectedGallery}
+                                onFiles={fn_manejarArchivosGaleria}
+                                rejectedFiles={v_galeriaRechazada}
                             />
-                            {sizeErrorGallery && (
+                            {v_galeriaErrorTamano && (
                                 <span className={styles.error} role="alert">
-                                    {sizeErrorGallery}
+                                    {v_galeriaErrorTamano}
                                 </span>
                             )}
                             {onAddGalleryVideo && (
-                                <YouTubeLinkField
+                                <CampoEnlaceYoutube
                                     id="noticia-galeria-video"
                                     label="¿Quieres agregar un video? Pega el enlace de YouTube"
                                     disabled={disabled}
@@ -505,12 +526,12 @@ const NewsForm: React.FC<NewsFormProps> = ({
                         {values.galeria.length > 0 && (
                             <div className={styles.fileList}>
                                 {values.galeria.map((file) => (
-                                    <FileItem
+                                    <ElementoArchivo
                                         key={file.id}
                                         name={file.name}
                                         status={file.file ? "ready" : "done"}
-                                        description={fileDescription(file)}
-                                        thumbnail={mediaThumbnail(file)}
+                                        description={fn_obtenerDescripcionArchivo(file)}
+                                        thumbnail={fn_obtenerMiniaturaMedios(file)}
                                         onRemove={() => onRemoveGalleryFile(file.id)}
                                     />
                                 ))}
@@ -522,21 +543,21 @@ const NewsForm: React.FC<NewsFormProps> = ({
 
             {notice && (
                 <div className={styles.notice} role="status">
-                    <Icon
+                    <Icono
                         name="circle-exclamation-solid"
                         size={18}
                         color="var(--tickets-warning)"
                         className={styles.noticeIcon}
                     />
-                    <Text variant="caption" className={styles.noticeText}>
+                    <Texto variant="caption" className={styles.noticeText}>
                         {notice}
-                    </Text>
+                    </Texto>
                 </div>
             )}
 
             {/* ============ Acciones ============ */}
-            <FormActions align="space-between" className={styles.actions}>
-                <Button
+            <AccionesFormulario align="space-between" className={styles.actions}>
+                <Boton
                     type="button"
                     variant="outlined"
                     color="neutral-light"
@@ -545,10 +566,10 @@ const NewsForm: React.FC<NewsFormProps> = ({
                     state={disabled ? "disabled" : "default"}
                 >
                     Cancelar
-                </Button>
+                </Boton>
 
                 <div className={styles.actionsRight}>
-                    <Button
+                    <Boton
                         type="button"
                         variant="outlined"
                         color="neutral-light"
@@ -557,8 +578,8 @@ const NewsForm: React.FC<NewsFormProps> = ({
                         state={disabled ? "disabled" : "default"}
                     >
                         Guardar borrador
-                    </Button>
-                    <Button
+                    </Boton>
+                    <Boton
                         type="button"
                         rounded
                         onClick={onPreview}
@@ -566,21 +587,21 @@ const NewsForm: React.FC<NewsFormProps> = ({
                         state={disabled ? "disabled" : "default"}
                     >
                         Vista previa
-                    </Button>
+                    </Boton>
                     {canPublish && (
-                        <Button
+                        <Boton
                             type="button"
                             rounded
                             onClick={onPublish}
                             state={disabled ? "disabled" : "default"}
                         >
                             Publicar
-                        </Button>
+                        </Boton>
                     )}
                 </div>
-            </FormActions>
+            </AccionesFormulario>
         </div>
     );
 };
 
-export default NewsForm;
+export default FormularioNoticias;

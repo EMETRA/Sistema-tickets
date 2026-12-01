@@ -1,25 +1,25 @@
 "use client";
 
-import { Title } from "@/components/atoms/Title";
-import { Text } from "@/components/atoms/Text";
-import { Button } from "@/components/atoms/Button";
+import { Titulo } from "@/components/atoms/Title";
+import { Texto } from "@/components/atoms/Text";
+import { Boton } from "@/components/atoms/Button";
 import { useRouter } from "next/navigation";
 import styles from "./not-found.module.scss";
 
-export default function NotFound() {
-    const router = useRouter();
+export default function NoEncontrado() {
+    const v_enrutador = useRouter();
 
     return (
         <div className={styles.page}>
             <div className={styles.content}>
-                <Title variant="large">Página no encontrada</Title>
-                <Text variant="caption">
+                <Titulo variant="large">Página no encontrada</Titulo>
+                <Texto variant="caption">
                     La página que buscas no existe o la dirección es incorrecta. Verifica la URL e intenta
                     nuevamente.
-                </Text>
-                <Button type="button" color="cancel" onClick={() => router.push("/home")}>
+                </Texto>
+                <Boton type="button" color="cancel" onClick={() => v_enrutador.push("/home")}>
                     Volver al inicio
-                </Button>
+                </Boton>
             </div>
         </div>
     );

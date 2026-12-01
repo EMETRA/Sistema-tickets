@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { CardSwitch } from "./index";
+import { TarjetaInterruptor } from "./index";
 import { useState } from "react";
 
-const meta: Meta<typeof CardSwitch> = {
+const META: Meta<typeof TarjetaInterruptor> = {
     title: "Molecules/CardSwitch",
-    component: CardSwitch,
+    component: TarjetaInterruptor,
     tags: ["autodocs"],
     decorators: [
         (Story) => (
@@ -15,28 +15,28 @@ const meta: Meta<typeof CardSwitch> = {
     ],
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
 // Creamos un Template base que maneje el estado para todas las historias
-const CardSwitchWithState = (args: React.ComponentProps<typeof CardSwitch>) => {
+const TarjetaInterruptorConEstado = (args: React.ComponentProps<typeof TarjetaInterruptor>) => {
     // Inicializamos con el valor que venga en los args o el primero de la lista
-    const [selected, setSelected] = useState(args.value || args.options[0].value);
+    const [v_seleccionado, fn_asignarSeleccionado] = useState(args.value || args.options[0].value);
 
     return (
-        <CardSwitch
+        <TarjetaInterruptor
             {...args}
-            value={selected}
+            value={v_seleccionado}
             onChange={(val) => {
-                setSelected(val);
+                fn_asignarSeleccionado(val);
                 args.onChange(val);
             }}
         />
     );
 };
 
-export const TwoOptions: Story = {
-    render: (args) => <CardSwitchWithState {...args} />,
+export const DosOpciones: Historia = {
+    render: (args) => <TarjetaInterruptorConEstado {...args} />,
     args: {
         options: [
             { label: "Perfil", value: "perfil" },
@@ -45,8 +45,8 @@ export const TwoOptions: Story = {
     },
 };
 
-export const MultipleOptions: Story = {
-    render: (args) => <CardSwitchWithState {...args} />,
+export const OpcionesMultiples: Historia = {
+    render: (args) => <TarjetaInterruptorConEstado {...args} />,
     args: {
         options: [
             { label: "Vista 1", value: "view1" },

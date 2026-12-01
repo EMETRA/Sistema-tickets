@@ -1,2 +1,2 @@
-export { default as SearchField } from "./SearchField";
-export type { SearchFieldProps } from "./types";
+export { default as CampoBusqueda } from "./SearchField";
+export type { PropsCampoBusqueda } from "./types";

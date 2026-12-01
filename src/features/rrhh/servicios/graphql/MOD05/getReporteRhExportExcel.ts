@@ -10,7 +10,7 @@
  * - mimeType
  * - totalFilas
  */
-export const GET_REPORTE_RH_EXPORT_EXCEL_QUERY = `
+export const CONSULTA_OBTENER_EXPORTACION_REPORTE_RH_EXCEL = `
   query ReporteRhExportExcel($input: ReporteRhInput!) {
     reporteRhExportExcel(input: $input) {
       contentBase64

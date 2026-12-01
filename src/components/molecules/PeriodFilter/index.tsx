@@ -1,1 +1,1 @@
-export { PeriodFilter, formatPeriod, PERIOD_PRESETS } from "./PeriodFilter";
+export { FiltroPeriodo, fn_formatearPeriodo, AJUSTES_PERIODO } from "./PeriodFilter";

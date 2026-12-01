@@ -4,85 +4,94 @@ import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { mensajes, texto } from "@/compartido/plataforma/forms";
-import { Title } from "@/components/atoms/Title";
-import { Text } from "@/components/atoms/Text";
-import { FormField } from "@/components/molecules/FormField";
-import { FormActions } from "@/components/molecules/FormActions";
-import { Input } from "@/components/atoms/Input";
-import { Button } from "@/components/atoms/Button";
-import { Link } from "@/components/atoms/Link";
-import { AccessLayout } from "@/components/templates/AccessLayout/AccessLayout";
+import { MENSAJES, fn_crearEsquemaTexto } from "@/compartido/plataforma/forms";
+import { Titulo } from "@/components/atoms/Title";
+import { Texto } from "@/components/atoms/Text";
+import { CampoFormulario } from "@/components/molecules/FormField";
+import { AccionesFormulario } from "@/components/molecules/FormActions";
+import { Entrada } from "@/components/atoms/Input";
+import { Boton } from "@/components/atoms/Button";
+import { Enlace } from "@/components/atoms/Link";
+import { PlantillaAcceso } from "@/components/templates/AccessLayout/AccessLayout";
 // TODO: Turnstile desactivado en el login (indicación de Elías y Feyser, 2026-10-07). Para
 // reactivarlo, descomentar el import, el estado captchaToken, la validación y el widget de abajo.
 // import { Turnstile } from "@/components/atoms/Turnstile/Turnstile";
-import { useLogin } from "@/features/sesion/hooks/useLogin";
-import { useAuthStore } from "@/compartido/estado/useAuthStore";
-import { apiFetch } from "@/compartido/api/graphql/client";
+import { useIniciarSesion } from "@/features/sesion/hooks/useLogin";
+import { useAlmacenAutenticacion } from "@/compartido/estado/useAuthStore";
+import { fn_consultarApi } from "@/compartido/api/graphql/client";
 import styles from "./Login.module.scss";
 import { useRouter } from "next/dist/client/components/navigation";
 import { ActivarCuenta } from "./ActivarCuenta";
 import type { UsuarioPerfil } from "@/compartido/api/graphql/aplicaciones/types";
 
-const loginSchema = z.object({
-    email: texto("Usuario", { requerido: true, max: 254 }),
-    clave: z.string().min(1, mensajes.requerido("Contraseña")),
+const ESQUEMA_INICIO_SESION = z.object({
+    email: fn_crearEsquemaTexto("Usuario", { requerido: true, max: 254 }),
+    clave: z.string().min(1, MENSAJES.requerido("Contraseña")),
 });
-type LoginValues = z.infer<typeof loginSchema>;
+type ValoresInicioSesion = z.infer<typeof ESQUEMA_INICIO_SESION>;
 
-const Login: React.FC = () => {
-    const router = useRouter();
-    const { loading, error: loginError, login } = useLogin();
-    const setAuth = useAuthStore((state) => state.setAuth);
+const InicioSesion: React.FC = () => {
+    const v_enrutador = useRouter();
     const {
-        register,
-        handleSubmit: validate,
-        setValue,
-        getValues,
-        formState: { errors },
-    } = useForm<LoginValues>({ resolver: zodResolver(loginSchema), defaultValues: { email: "", clave: "" } });
-    const setClave = (value: string) => setValue("clave", value);
-    const [error, setError] = useState<string | null>(null);
-    const [activando, setActivando] = useState(false);
-    const [activada, setActivada] = useState(false);
-    const [submitting, setSubmitting] = useState(false);
-    const submittingRef = useRef(false);
-    const busy = loading || submitting;
+        loading: v_estaCargando,
+        error: v_errorInicioSesion,
+        login: fn_iniciarSesion,
+    } = useIniciarSesion();
+    const fn_asignarAutenticacion = useAlmacenAutenticacion((state) => state.setAuth);
+    const {
+        register: fn_registrar,
+        handleSubmit: fn_validar,
+        setValue: fn_asignarValor,
+        getValues: fn_obtenerValores,
+        formState: { errors: v_errores },
+    } = useForm<ValoresInicioSesion>({
+        resolver: zodResolver(ESQUEMA_INICIO_SESION),
+        defaultValues: { email: "", clave: "" },
+    });
+    const fn_asignarClave = (value: string) => fn_asignarValor("clave", value);
+    const [v_error, fn_asignarError] = useState<string | null>(null);
+    const [v_estaActivando, fn_asignarEstaActivando] = useState(false);
+    const [v_esActivada, fn_asignarEsActivada] = useState(false);
+    const [v_estaEnviando, fn_asignarEstaEnviando] = useState(false);
+    const v_refEnviando = useRef(false);
+    const v_estaOcupado = v_estaCargando || v_estaEnviando;
     // const [captchaToken, setCaptchaToken] = useState<string | null>(null);
 
     /**
      * Obtener información del usuario desde el backend
      * El token se envía automáticamente via apiFetch
      */
-    const fetchUserInfo = async (token: string): Promise<UsuarioPerfil | null> => {
+    const fn_obtenerInfoUsuario = async (token: string): Promise<UsuarioPerfil | null> => {
         try {
-            const response = await apiFetch<{ usuario: UsuarioPerfil }>("/api/usuario", token);
-            return response.usuario || null;
+            const v_respuesta = await fn_consultarApi<{ usuario: UsuarioPerfil }>("/api/usuario", token);
+            return v_respuesta.usuario || null;
         } catch (error) {
-            const e = error as {
+            const v_e = error as {
                 statusCode?: number;
                 body?: { referencia?: string };
             };
-            const message =
-                e.statusCode === 401
+            const v_mensaje =
+                v_e.statusCode === 401
                     ? "La sesión no fue validada. Vuelve a iniciar sesión."
-                    : e.statusCode === 403
+                    : v_e.statusCode === 403
                       ? "Tu cuenta no tiene permiso para consultar el perfil."
                       : "Se obtuvo la respuesta de acceso, pero no se pudo cargar tu perfil. Intenta nuevamente.";
-            const referencia = e.body?.referencia;
+            const v_referencia = v_e.body?.referencia;
             throw new Error(
-                message +
-                    (referencia && /^[a-f0-9-]{36}$/.test(referencia) ? ` Referencia: ${referencia}` : ""),
+                v_mensaje +
+                    (v_referencia && /^[a-f0-9-]{36}$/.test(v_referencia)
+                        ? ` Referencia: ${v_referencia}`
+                        : ""),
             );
         }
     };
 
-    const handleSubmit = validate(async ({ email, clave }) => {
-        if (submittingRef.current) return;
-        submittingRef.current = true;
-        setSubmitting(true);
-        setError(null);
-        setActivada(false);
+    const fn_manejarEnvio = fn_validar(async ({ email, clave }) => {
+        if (v_refEnviando.current) return;
+        v_refEnviando.current = true;
+        fn_asignarEstaEnviando(true);
+        fn_asignarError(null);
+        fn_asignarEsActivada(false);
 
         try {
             // if (!captchaToken) {
@@ -90,99 +99,109 @@ const Login: React.FC = () => {
             //     return;
             // }
 
-            const response = await login(email, clave);
+            const v_respuesta = await fn_iniciarSesion(email, clave);
 
-            if (!response) {
-                setClave("");
+            if (!v_respuesta) {
+                fn_asignarClave("");
                 return;
             }
 
-            if (response.requiereActivacion) {
-                setActivando(true);
+            if (v_respuesta.requiereActivacion) {
+                fn_asignarEstaActivando(true);
                 return;
             }
-            if (!response.token) throw new Error("No se recibió token de autenticación.");
-            const userInfo = await fetchUserInfo(response.token);
+            if (!v_respuesta.token) throw new Error("No se recibió token de autenticación.");
+            const v_infoUsuario = await fn_obtenerInfoUsuario(v_respuesta.token);
 
-            if (!userInfo) {
-                setError("No se recibió un perfil válido. Intenta nuevamente.");
-                setClave("");
+            if (!v_infoUsuario) {
+                fn_asignarError("No se recibió un perfil válido. Intenta nuevamente.");
+                fn_asignarClave("");
                 return;
             }
 
-            const userRole = userInfo.rol || "USUARIO";
-            const normalizedUser: UsuarioPerfil = {
-                ...userInfo,
-                rol: userRole,
+            const v_rolUsuario = v_infoUsuario.rol || "USUARIO";
+            const v_usuarioNormalizado: UsuarioPerfil = {
+                ...v_infoUsuario,
+                rol: v_rolUsuario,
             };
 
-            setAuth(response.token, normalizedUser);
+            fn_asignarAutenticacion(v_respuesta.token, v_usuarioNormalizado);
 
-            router.push("/home");
+            v_enrutador.push("/home");
         } catch (err) {
-            setError(err instanceof Error ? err.message : "No se pudo completar el inicio de sesión.");
-            setClave("");
+            fn_asignarError(err instanceof Error ? err.message : "No se pudo completar el inicio de sesión.");
+            fn_asignarClave("");
             // setCaptchaToken(null);
         } finally {
-            submittingRef.current = false;
-            setSubmitting(false);
+            v_refEnviando.current = false;
+            fn_asignarEstaEnviando(false);
         }
     });
 
-    if (activando)
+    if (v_estaActivando)
         return (
             <ActivarCuenta
-                correo={getValues("email")}
-                claveTemporal={getValues("clave")}
+                correo={fn_obtenerValores("email")}
+                claveTemporal={fn_obtenerValores("clave")}
                 salir={(completado) => {
-                    setClave("");
-                    setActivando(false);
-                    setActivada(completado);
+                    fn_asignarClave("");
+                    fn_asignarEstaActivando(false);
+                    fn_asignarEsActivada(completado);
                 }}
             />
         );
 
     return (
-        <AccessLayout>
+        <PlantillaAcceso>
             <div className={styles.formContainer}>
-                <form onSubmit={handleSubmit} noValidate>
+                <form onSubmit={fn_manejarEnvio} noValidate>
                     <div className={styles.headerContainer}>
-                        <Title variant="large">Iniciar Sesión</Title>
-                        <Text variant="caption" className={styles.headerText}>
+                        <Titulo variant="large">Iniciar Sesión</Titulo>
+                        <Texto variant="caption" className={styles.headerText}>
                             Tu perfil y tus permisos se cargan después de validar tu cuenta.
-                        </Text>
+                        </Texto>
                     </div>
-                    {activada && (
+                    {v_esActivada && (
                         <p role="status" className={styles.activationSuccess}>
                             Tu cuenta está activa. Inicia sesión con la nueva contraseña.
                         </p>
                     )}
                     <div className={styles.formFieldsContainer}>
-                        <FormField htmlFor="email" label="Usuario" required error={errors.email?.message}>
-                            <Input
+                        <CampoFormulario
+                            htmlFor="email"
+                            label="Usuario"
+                            required
+                            error={v_errores.email?.message}
+                        >
+                            <Entrada
                                 id="email"
                                 autoComplete="username"
                                 placeholder="email@ejemplo.com"
-                                {...register("email")}
-                                readOnly={busy}
-                                aria-invalid={!!errors.email}
+                                {...fn_registrar("email")}
+                                readOnly={v_estaOcupado}
+                                aria-invalid={!!v_errores.email}
                             />
-                        </FormField>
-                        <FormField htmlFor="clave" label="Contraseña" required error={errors.clave?.message}>
-                            <Input
+                        </CampoFormulario>
+                        <CampoFormulario
+                            htmlFor="clave"
+                            label="Contraseña"
+                            required
+                            error={v_errores.clave?.message}
+                        >
+                            <Entrada
                                 id="clave"
                                 autoComplete="current-password"
                                 type="password"
                                 placeholder="Contraseña"
-                                {...register("clave")}
-                                readOnly={busy}
-                                aria-invalid={!!errors.clave}
+                                {...fn_registrar("clave")}
+                                readOnly={v_estaOcupado}
+                                aria-invalid={!!v_errores.clave}
                                 iconcolor="currentColor"
                             />
-                        </FormField>
-                        <Link href="/forgot-password" className={styles.forgotPasswordLink}>
+                        </CampoFormulario>
+                        <Enlace href="/forgot-password" className={styles.forgotPasswordLink}>
                             ¿Olvidaste tu contraseña?
-                        </Link>
+                        </Enlace>
                         {/* <div className={styles.captchaContainer}>
                                 <Turnstile
                                     onSuccess={(token) => setCaptchaToken(token)}
@@ -194,24 +213,29 @@ const Login: React.FC = () => {
                                     disabled={loading}
                                 />
                             </div> */}
-                        {(loginError || error) && (
+                        {(v_errorInicioSesion || v_error) && (
                             <p className={styles.errorText} role="alert">
-                                {error || loginError}
+                                {v_error || v_errorInicioSesion}
                             </p>
                         )}
                     </div>
-                    <FormActions className={styles.loginButton}>
-                        <Button color="default" fullWidth type="submit" state={busy ? "loading" : "default"}>
-                            {busy ? "Iniciando..." : "Iniciar Sesión"}
-                        </Button>
-                    </FormActions>
+                    <AccionesFormulario className={styles.loginButton}>
+                        <Boton
+                            color="default"
+                            fullWidth
+                            type="submit"
+                            state={v_estaOcupado ? "loading" : "default"}
+                        >
+                            {v_estaOcupado ? "Iniciando..." : "Iniciar Sesión"}
+                        </Boton>
+                    </AccionesFormulario>
                 </form>
             </div>
             <p className={styles.accessNote}>
                 El acceso a cada aplicación depende de los permisos otorgados por Informática.
             </p>
-        </AccessLayout>
+        </PlantillaAcceso>
     );
 };
 
-export default Login;
+export default InicioSesion;

@@ -1,8 +1,8 @@
-import { UserRole } from "../tipos/roles";
+import { RolUsuario } from "../tipos/roles";
 
-export type { UserRole };
+export type { RolUsuario };
 
-export interface PageMetadata {
+export interface MetadatosPagina {
     label: string;
     title: string;
     iconName: string;
@@ -10,7 +10,7 @@ export interface PageMetadata {
 }
 
 // Metadata única de cada página del menú de sistema
-export const PAGES_CONFIG: Record<string, PageMetadata> = {
+export const CONFIGURACION_PAGINAS: Record<string, MetadatosPagina> = {
     mi_perfil: { path: "/mi-perfil", label: "Mi perfil", title: "Mi perfil", iconName: "user-solid" },
     notificaciones: {
         path: "/notificaciones",
@@ -94,7 +94,7 @@ export const PAGES_CONFIG: Record<string, PageMetadata> = {
     },
 };
 
-export const ROLE_LAYOUTS: Record<UserRole, string[]> = {
+export const PLANTILLAS_ROL: Record<RolUsuario, string[]> = {
     ADMINISTRADOR: [
         "home",
         "mis_tickets",
@@ -143,10 +143,10 @@ export const ROLE_LAYOUTS: Record<UserRole, string[]> = {
     ],
 };
 
-export const getMenuByRole = (role: UserRole): PageMetadata[] => {
-    const layout = ROLE_LAYOUTS[role] ?? ROLE_LAYOUTS.USUARIO;
-    return layout.map((id) => ({
-        ...PAGES_CONFIG[id],
+export const fn_obtenerMenuPorRol = (role: RolUsuario): MetadatosPagina[] => {
+    const v_plantilla = PLANTILLAS_ROL[role] ?? PLANTILLAS_ROL.USUARIO;
+    return v_plantilla.map((id) => ({
+        ...CONFIGURACION_PAGINAS[id],
         ...(id === "tickets" && (role === "TECNICO" || role === "DESARROLLADOR")
             ? { label: "Mis asignados" }
             : {}),

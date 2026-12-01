@@ -1,15 +1,15 @@
 import React from "react";
 
-import { Icon } from "@/components/atoms/Icon";
-import { Text } from "@/components/atoms/Text";
+import { Icono } from "@/components/atoms/Icon";
+import { Texto } from "@/components/atoms/Text";
 
 import classNames from "classnames";
 import styles from "./File.module.scss";
-import { FileProps } from "./types";
+import { PropsArchivo } from "./types";
 
-const getFileIcon = (filename: string): { icon: string; color?: string } => {
-    const ext = filename.split(".").pop()?.toLowerCase();
-    switch (ext) {
+const fn_obtenerIconoArchivo = (filename: string): { icon: string; color?: string } => {
+    const v_externo = filename.split(".").pop()?.toLowerCase();
+    switch (v_externo) {
         case "pdf":
             return { icon: "file-pdf-solid-full", color: "#E63946" };
         case "doc":
@@ -32,7 +32,7 @@ const getFileIcon = (filename: string): { icon: string; color?: string } => {
     }
 };
 
-const File: React.FC<FileProps> = ({
+const Archivo: React.FC<PropsArchivo> = ({
     id,
     name,
     onClick,
@@ -40,7 +40,7 @@ const File: React.FC<FileProps> = ({
     download = false,
     className,
 }) => {
-    const { icon, color } = getFileIcon(name);
+    const { icon: v_icono, color: v_color } = fn_obtenerIconoArchivo(name);
 
     return (
         <button
@@ -49,11 +49,11 @@ const File: React.FC<FileProps> = ({
             className={classNames(styles.File, { [styles.outlined]: variant === "outlined" }, className)}
             onClick={() => onClick(id)}
         >
-            <Icon name={icon} color={color} raw />
-            <Text variant="body">{name}</Text>
-            {download && <Icon name="download-solid" color="currentColor" size={24} raw />}
+            <Icono name={v_icono} color={v_color} raw />
+            <Texto variant="body">{name}</Texto>
+            {download && <Icono name="download-solid" color="currentColor" size={24} raw />}
         </button>
     );
 };
 
-export default File;
+export default Archivo;

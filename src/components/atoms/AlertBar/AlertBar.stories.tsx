@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { AlertBar } from "./index";
+import { BarraAlerta } from "./index";
 
-const meta: Meta<typeof AlertBar> = {
+const META: Meta<typeof BarraAlerta> = {
     title: "Atoms/AlertBar",
-    component: AlertBar,
+    component: BarraAlerta,
     tags: ["autodocs"],
     // Decorador para darle un ancho fijo en Storybook se vea como en la página
     decorators: [
@@ -19,18 +19,18 @@ const meta: Meta<typeof AlertBar> = {
     },
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
 // Caso 1: Carga rápida por defecto
-export const FastLoad: Story = {
+export const CargaRapida: Historia = {
     args: {
         duration: 2, // 2 segundos
     },
 };
 
 // Caso 2: Alerta de error (Rojo, más lento)
-export const ErrorTimeout: Story = {
+export const LimiteTiempoError: Historia = {
     args: {
         duration: 5,
         color: "#F44336", // Rojo alerta
@@ -38,7 +38,7 @@ export const ErrorTimeout: Story = {
 };
 
 // Caso 3: Éxito (Verde, rápido)
-export const SuccessQuick: Story = {
+export const ExitoRapido: Historia = {
     args: {
         duration: 1.5,
         color: "#4CAF50", // Verde éxito

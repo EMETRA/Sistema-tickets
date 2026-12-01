@@ -9,7 +9,7 @@
  * - categoriaEtiqueta
  * - manuales
  */
-export const GET_MANUALES_AGRUPADOS_QUERY = `
+export const CONSULTA_OBTENER_MANUALES_AGRUPADOS = `
   query ManualesAgrupados($filters: ManualesFilterInput) {
     manualesAgrupados(filters: $filters) {
       categoria

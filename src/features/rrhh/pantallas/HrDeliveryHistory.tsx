@@ -1,45 +1,47 @@
 "use client";
 import { useState } from "react";
-import { usePlatformQuery } from "@/compartido/plataforma/query";
-import { Button } from "@/components/atoms/Button";
-import { hrDate, type HrCampaign, type HrDelivery } from "@/features/rrhh/servicios/hr";
-import { HrSubmission, hrError } from "./HrProfileWorkspace";
+import { useConsultaPlataforma } from "@/compartido/plataforma/query";
+import { Boton } from "@/components/atoms/Button";
+import { fn_obtenerFechaRrhh, type CampanaRrhh, type EntregaRrhh } from "@/features/rrhh/servicios/hr";
+import { EnvioRrhh, fn_obtenerErrorRrhh } from "./HrProfileWorkspace";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
-import { Skeleton } from "@/components/atoms/Skeleton";
-type Page = { items: HrDelivery[]; offset: number; hayMas: boolean };
-export function HrDeliveryHistory({ campaign, userId }: { campaign: HrCampaign; userId: number }) {
-    const [open, setOpen] = useState(false),
-        [page, setPage] = useState(0);
-    const history = usePlatformQuery<Page>(
-        open ? "/hr/campaigns/" + campaign.id + "/users/" + userId + "/history?offset=" + page : null,
+import { Esqueleto } from "@/components/atoms/Skeleton";
+type Pagina = { items: EntregaRrhh[]; offset: number; hayMas: boolean };
+export function HistorialEntregaRrhh({ campaign, userId }: { campaign: CampanaRrhh; userId: number }) {
+    const [v_estaAbierto, fn_asignarEstaAbierto] = useState(false),
+        [v_pagina, fn_asignarPagina] = useState(0);
+    const v_historial = useConsultaPlataforma<Pagina>(
+        v_estaAbierto
+            ? "/hr/campaigns/" + campaign.id + "/users/" + userId + "/history?offset=" + v_pagina
+            : null,
     );
-    const data = history.data ?? null;
-    const error = history.error ? hrError(history.error) : "";
+    const v_datos = v_historial.data ?? null;
+    const v_error = v_historial.error ? fn_obtenerErrorRrhh(v_historial.error) : "";
     return (
         <section>
-            <Button variant="outlined" onClick={() => setOpen((v) => !v)}>
-                {open ? "Ocultar envíos anteriores" : "Ver envíos anteriores"}
-            </Button>
-            {open && (
+            <Boton variant="outlined" onClick={() => fn_asignarEstaAbierto((v) => !v)}>
+                {v_estaAbierto ? "Ocultar envíos anteriores" : "Ver envíos anteriores"}
+            </Boton>
+            {v_estaAbierto && (
                 <div>
-                    {error && (
+                    {v_error && (
                         <p role="alert" className={styles.error}>
-                            {error}
-                            <Button variant="text" onClick={() => void history.refetch()}>
+                            {v_error}
+                            <Boton variant="text" onClick={() => void v_historial.refetch()}>
                                 Reintentar historial
-                            </Button>
+                            </Boton>
                         </p>
                     )}
-                    {!data && !error && (
-                        <Skeleton variant="list" rows={3} label="Cargando envíos anteriores…" />
+                    {!v_datos && !v_error && (
+                        <Esqueleto variant="list" rows={3} label="Cargando envíos anteriores…" />
                     )}
-                    {data && !data.items.length && <p>No hay envíos anteriores.</p>}
-                    {data?.items.map((d) => (
+                    {v_datos && !v_datos.items.length && <p>No hay envíos anteriores.</p>}
+                    {v_datos?.items.map((d) => (
                         <details key={d.id}>
                             <summary>
-                                Envío {d.revision} · {hrDate(d.enviadoEn)}
+                                Envío {d.revision} · {fn_obtenerFechaRrhh(d.enviadoEn)}
                             </summary>
-                            <HrSubmission
+                            <EnvioRrhh
                                 data={{
                                     campana: campaign,
                                     entrega: d,
@@ -48,22 +50,22 @@ export function HrDeliveryHistory({ campaign, userId }: { campaign: HrCampaign; 
                             />
                         </details>
                     ))}
-                    {data && (
+                    {v_datos && (
                         <div className={styles.actions}>
-                            <Button
+                            <Boton
                                 variant="outlined"
-                                state={page === 0 ? "disabled" : "default"}
-                                onClick={() => setPage((v) => Math.max(0, v - 10))}
+                                state={v_pagina === 0 ? "disabled" : "default"}
+                                onClick={() => fn_asignarPagina((v) => Math.max(0, v - 10))}
                             >
                                 Más recientes
-                            </Button>
-                            <Button
+                            </Boton>
+                            <Boton
                                 variant="outlined"
-                                state={data.hayMas ? "default" : "disabled"}
-                                onClick={() => setPage((v) => v + 10)}
+                                state={v_datos.hayMas ? "default" : "disabled"}
+                                onClick={() => fn_asignarPagina((v) => v + 10)}
                             >
                                 Más antiguos
-                            </Button>
+                            </Boton>
                         </div>
                     )}
                 </div>

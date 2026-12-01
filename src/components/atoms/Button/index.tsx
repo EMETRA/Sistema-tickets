@@ -1,2 +1,2 @@
-export { default as Button } from "./Button";
-export type { ButtonProps, ButtonVariant, ButtonColor, ButtonState } from "./types";
+export { default as Boton } from "./Button";
+export type { PropsBoton, VarianteBoton, ColorBoton, EstadoBoton } from "./types";

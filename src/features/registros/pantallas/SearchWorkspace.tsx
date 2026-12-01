@@ -1,6 +1,6 @@
 "use client";
-import { RecordSearch } from "@/features/registros/componentes/RecordSearch";
+import { BusquedaRegistro } from "@/features/registros/componentes/RecordSearch";
 
-export function SearchWorkspace() {
-    return <RecordSearch />;
+export function EspacioBusqueda() {
+    return <BusquedaRegistro />;
 }

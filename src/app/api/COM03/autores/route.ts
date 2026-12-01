@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cmsFailure, cmsJson, privateCmsHeaders } from "@/features/comunicacion/servicios/cms/client.server";
+import {
+    fn_obtenerFalloCms,
+    fn_obtenerJsonCms,
+    ENCABEZADOS_CMS_PRIVADOS,
+} from "@/features/comunicacion/servicios/cms/client.server";
 export async function GET(request: NextRequest) {
     try {
         return NextResponse.json(
-            { data: await cmsJson(request, "/authors") },
-            { headers: privateCmsHeaders },
+            { data: await fn_obtenerJsonCms(request, "/authors") },
+            { headers: ENCABEZADOS_CMS_PRIVADOS },
         );
     } catch (error) {
-        return cmsFailure(error);
+        return fn_obtenerFalloCms(error);
     }
 }

@@ -1,20 +1,20 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { PeoplePicker, type PeopleSearch } from "./index";
+import { SelectorPersonas, type BusquedaPersonas } from "./index";
 
-const PEOPLE = [
+const PERSONAS = [
     { id: 1, nombre: "Ana Lucía Morales" },
     { id: 2, nombre: "Carlos Estrada" },
     { id: 3, nombre: "Rosa María Pérez" },
     { id: 4, nombre: "Julio Ajú" },
     { id: 5, nombre: "Marta Chávez" },
 ];
-const search: PeopleSearch = async (q) =>
-    PEOPLE.filter((p) => p.nombre.toLowerCase().includes(q.toLowerCase()));
+const fn_buscar: BusquedaPersonas = async (q) =>
+    PERSONAS.filter((p) => p.nombre.toLowerCase().includes(q.toLowerCase()));
 
-const meta: Meta<typeof PeoplePicker> = {
+const META: Meta<typeof SelectorPersonas> = {
     title: "Molecules/PeoplePicker",
-    component: PeoplePicker,
+    component: SelectorPersonas,
     tags: ["autodocs"],
     parameters: {
         docs: {
@@ -25,24 +25,24 @@ const meta: Meta<typeof PeoplePicker> = {
         },
     },
 };
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-function Controlled({ initial = [] as number[], disabled = false }) {
-    const [value, setValue] = useState<number[]>(initial);
+function Controlado({ initial = [] as number[], disabled = false }) {
+    const [v_valor, fn_asignarValor] = useState<number[]>(initial);
     return (
         <div style={{ maxWidth: 520 }}>
-            <PeoplePicker
+            <SelectorPersonas
                 label="Participantes"
-                value={value}
-                onChange={setValue}
-                search={search}
+                value={v_valor}
+                onChange={fn_asignarValor}
+                search={fn_buscar}
                 disabled={disabled}
             />
         </div>
     );
 }
 
-export const Vacio: Story = { render: () => <Controlled /> };
-export const ConParticipantes: Story = { render: () => <Controlled initial={[1, 3]} /> };
-export const Deshabilitado: Story = { render: () => <Controlled initial={[2]} disabled /> };
+export const Vacio: Historia = { render: () => <Controlado /> };
+export const ConParticipantes: Historia = { render: () => <Controlado initial={[1, 3]} /> };
+export const Deshabilitado: Historia = { render: () => <Controlado initial={[2]} disabled /> };

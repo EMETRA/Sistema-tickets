@@ -1,14 +1,14 @@
 "use client";
 import { keepPreviousData } from "@tanstack/react-query";
-import { queryErrorMessage, usePlatformQuery } from "@/compartido/plataforma/query";
-import { statusLabel } from "@/compartido/utilidades/statusTone";
+import { fn_obtenerMensajeErrorConsulta, useConsultaPlataforma } from "@/compartido/plataforma/query";
+import { fn_obtenerEtiquetaEstado } from "@/compartido/utilidades/statusTone";
 import { useState } from "react";
-import { Button } from "@/components/atoms/Button";
-import type { PageResult } from "@/compartido/plataforma/types";
+import { Boton } from "@/components/atoms/Button";
+import type { ResultadoPagina } from "@/compartido/plataforma/types";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
-import { AuditFeed } from "./AuditFeed";
-import { Skeleton } from "@/components/atoms/Skeleton";
-type Audit = {
+import { FeedAuditoria } from "./AuditFeed";
+import { Esqueleto } from "@/components/atoms/Skeleton";
+type Auditoria = {
     id: string;
     actor: string;
     tipo: string;
@@ -22,17 +22,22 @@ type Audit = {
     revisadoEn: string | null;
     confirmadoEn: string | null;
 };
-export function AuditWorkspace() {
-    const [offset, setOffset] = useState(0),
-        [type, setType] = useState(""),
-        [outcome, setOutcome] = useState("");
-    const query = usePlatformQuery<PageResult<Audit>>(
-        "/audit?offset=" + offset + "&tipo=" + encodeURIComponent(type) + "&resultado=" + outcome,
+export function EspacioAuditoria() {
+    const [v_desplazamiento, fn_asignarDesplazamiento] = useState(0),
+        [v_tipo, fn_asignarTipo] = useState(""),
+        [v_resultado, fn_asignarResultado] = useState("");
+    const v_consulta = useConsultaPlataforma<ResultadoPagina<Auditoria>>(
+        "/audit?offset=" +
+            v_desplazamiento +
+            "&tipo=" +
+            encodeURIComponent(v_tipo) +
+            "&resultado=" +
+            v_resultado,
         { placeholderData: keepPreviousData },
     );
-    const result = query.data ?? { items: [], total: 0, offset: 0, limit: 50 };
-    const error = queryErrorMessage(query.error);
-    const loading = query.isFetching;
+    const v_resultados = v_consulta.data ?? { items: [], total: 0, offset: 0, limit: 50 };
+    const v_error = fn_obtenerMensajeErrorConsulta(v_consulta.error);
+    const v_estaCargando = v_consulta.isFetching;
     return (
         <section className={styles.page}>
             <div className={styles.toolbar}>
@@ -42,10 +47,10 @@ export function AuditWorkspace() {
                         <input
                             className={styles.control}
                             placeholder="Ej. activos, users…"
-                            value={type}
+                            value={v_tipo}
                             onChange={(e) => {
-                                setType(e.target.value);
-                                setOffset(0);
+                                fn_asignarTipo(e.target.value);
+                                fn_asignarDesplazamiento(0);
                             }}
                         />
                     </label>
@@ -53,51 +58,51 @@ export function AuditWorkspace() {
                         Resultado
                         <select
                             className={styles.control}
-                            value={outcome}
+                            value={v_resultado}
                             onChange={(e) => {
-                                setOutcome(e.target.value);
-                                setOffset(0);
+                                fn_asignarResultado(e.target.value);
+                                fn_asignarDesplazamiento(0);
                             }}
                         >
                             <option value="">Todos</option>
                             {["CORRECTO", "DENEGADO", "FALLIDO"].map((x) => (
                                 <option key={x} value={x}>
-                                    {statusLabel(x)}
+                                    {fn_obtenerEtiquetaEstado(x)}
                                 </option>
                             ))}
                         </select>
                     </label>
                 </div>
-                <Button variant="outlined" onClick={() => void query.refetch()}>
+                <Boton variant="outlined" onClick={() => void v_consulta.refetch()}>
                     Actualizar
-                </Button>
+                </Boton>
             </div>
-            {error ? (
+            {v_error ? (
                 <p className={styles.error} role="alert">
-                    {error}
+                    {v_error}
                 </p>
-            ) : loading ? (
-                <Skeleton variant="table" rows={8} label="Consultando trazabilidad…" />
+            ) : v_estaCargando ? (
+                <Esqueleto variant="table" rows={8} label="Consultando trazabilidad…" />
             ) : (
-                <AuditFeed items={result.items} />
+                <FeedAuditoria items={v_resultados.items} />
             )}
             <div className={styles.toolbar}>
-                <p className={styles.muted}>{result.total} movimientos · Historial de solo lectura</p>
+                <p className={styles.muted}>{v_resultados.total} movimientos · Historial de solo lectura</p>
                 <div className={styles.actions}>
-                    <Button
+                    <Boton
                         variant="outlined"
-                        state={offset ? "default" : "disabled"}
-                        onClick={() => setOffset(Math.max(0, offset - 50))}
+                        state={v_desplazamiento ? "default" : "disabled"}
+                        onClick={() => fn_asignarDesplazamiento(Math.max(0, v_desplazamiento - 50))}
                     >
                         Anterior
-                    </Button>
-                    <Button
+                    </Boton>
+                    <Boton
                         variant="outlined"
-                        state={offset + 50 < result.total ? "default" : "disabled"}
-                        onClick={() => setOffset(offset + 50)}
+                        state={v_desplazamiento + 50 < v_resultados.total ? "default" : "disabled"}
+                        onClick={() => fn_asignarDesplazamiento(v_desplazamiento + 50)}
                     >
                         Siguiente
-                    </Button>
+                    </Boton>
                 </div>
             </div>
         </section>

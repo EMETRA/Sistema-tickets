@@ -1,26 +1,26 @@
 import { NextRequest } from "next/server";
-import { UserRole } from "@/compartido/tipos/roles";
+import { RolUsuario } from "@/compartido/tipos/roles";
 import {
-    AUTH_COOKIE_NAME,
-    AUTH_ROLE_COOKIE_NAME,
-    AUTH_DEPARTAMENTO_COOKIE_NAME,
+    NOMBRE_COOKIE_AUTENTICACION,
+    NOMBRE_COOKIE_ROL_AUTENTICACION,
+    NOMBRE_COOKIE_DEPARTAMENTO_AUTENTICACION,
 } from "@/compartido/autenticacion/constants";
-import { normalizeRole } from "@/compartido/autenticacion/normalizeRole";
+import { fn_normalizarRol } from "@/compartido/autenticacion/normalizeRole";
 
-export type Session = {
+export type Sesion = {
     token: string;
-    role: UserRole;
+    role: RolUsuario;
     departamento: string | null;
 };
 
-export function getSessionFromRequest(request: NextRequest): Session | null {
-    const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
+export function fn_obtenerSesionDesdeSolicitud(request: NextRequest): Sesion | null {
+    const v_token = request.cookies.get(NOMBRE_COOKIE_AUTENTICACION)?.value;
 
-    if (!token) return null;
+    if (!v_token) return null;
 
-    const roleCookie = request.cookies.get(AUTH_ROLE_COOKIE_NAME)?.value;
-    const role = normalizeRole(roleCookie);
-    const departamento = request.cookies.get(AUTH_DEPARTAMENTO_COOKIE_NAME)?.value ?? null;
+    const v_cookieRol = request.cookies.get(NOMBRE_COOKIE_ROL_AUTENTICACION)?.value;
+    const v_rol = fn_normalizarRol(v_cookieRol);
+    const v_departamento = request.cookies.get(NOMBRE_COOKIE_DEPARTAMENTO_AUTENTICACION)?.value ?? null;
 
-    return { token, role, departamento };
+    return { token: v_token, role: v_rol, departamento: v_departamento };
 }

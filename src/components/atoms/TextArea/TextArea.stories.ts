@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { TextArea } from ".";
+import { AreaTexto } from ".";
 
-const meta = {
+const META = {
     title: "Atoms/TextArea",
-    component: TextArea,
+    component: AreaTexto,
     parameters: {
         layout: "centered",
     },
@@ -27,13 +27,13 @@ const meta = {
             description: "Número de filas visibles",
         },
     },
-} satisfies Meta<typeof TextArea>;
+} satisfies Meta<typeof AreaTexto>;
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
 // TextArea default
-export const Default: Story = {
+export const Predeterminado: Historia = {
     args: {
         placeholder: "Escribe tu mensaje aquí...",
         state: "default",
@@ -42,7 +42,7 @@ export const Default: Story = {
 };
 
 // TextArea con contenido
-export const WithContent: Story = {
+export const ConContenido: Historia = {
     args: {
         placeholder: "Escribe tu mensaje aquí...",
         state: "default",
@@ -52,7 +52,7 @@ export const WithContent: Story = {
 };
 
 // TextArea con error
-export const WithError: Story = {
+export const ConError: Historia = {
     args: {
         placeholder: "Escribe tu mensaje aquí...",
         state: "error",
@@ -62,7 +62,7 @@ export const WithError: Story = {
 };
 
 // TextArea deshabilitado
-export const Disabled: Story = {
+export const Deshabilitado: Historia = {
     args: {
         placeholder: "TextArea deshabilitado",
         state: "disabled",
@@ -72,7 +72,7 @@ export const Disabled: Story = {
 };
 
 // TextArea con muchas filas
-export const LargeTextArea: Story = {
+export const AreaTextoGrande: Historia = {
     args: {
         placeholder: "Escribe un texto largo...",
         state: "default",

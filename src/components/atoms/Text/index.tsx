@@ -1,2 +1,2 @@
-export { default as Text } from "./Text";
+export { default as Texto } from "./Text";
 export * from "./types";

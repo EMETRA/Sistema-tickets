@@ -4,35 +4,35 @@ import React, { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { mensajes, texto } from "@/compartido/plataforma/forms";
+import { MENSAJES, fn_crearEsquemaTexto } from "@/compartido/plataforma/forms";
 import classNames from "classnames";
-import { Title } from "@/components/atoms/Title";
-import { FormField } from "@/components/molecules/FormField";
-import { Input } from "@/components/atoms/Input";
-import { Select } from "@/components/atoms/Select";
-import { FileDropzone } from "@/components/molecules/FileDropzone";
-import { FileItem } from "@/components/molecules/FileItem";
-import { FormActions } from "@/components/molecules/FormActions";
-import { Button } from "@/components/atoms/Button";
-import type { TicketCreationPanelProps, TicketFormData, UploadedFile } from "./types";
+import { Titulo } from "@/components/atoms/Title";
+import { CampoFormulario } from "@/components/molecules/FormField";
+import { Entrada } from "@/components/atoms/Input";
+import { Selector } from "@/components/atoms/Select";
+import { ZonaArrastreArchivo } from "@/components/molecules/FileDropzone";
+import { ElementoArchivo } from "@/components/molecules/FileItem";
+import { AccionesFormulario } from "@/components/molecules/FormActions";
+import { Boton } from "@/components/atoms/Button";
+import type { PropsPanelCreacionTicket, DatosFormularioTicket, ArchivoSubido } from "./types";
 import styles from "./TicketCreationPanel.module.scss";
-import { RichTextField } from "@/components/molecules/RichTextField";
+import { CampoTextoEnriquecido } from "@/components/molecules/RichTextField";
 
 /** Texto visible de la descripción (el editor guarda HTML). */
-const plainText = (html: string) =>
+const fn_obtenerTextoSimple = (html: string) =>
     html
         .replace(/<[^>]*>/g, " ")
         .replace(/&nbsp;/g, " ")
         .trim();
-const ticketSchema = z.object({
-    subject: texto("Asunto", { requerido: true, max: 150 }),
-    departmentId: z.string().min(1, mensajes.opcion("Área que atiende")),
+const ESQUEMA_TICKET = z.object({
+    subject: fn_crearEsquemaTexto("Asunto", { requerido: true, max: 150 }),
+    departmentId: z.string().min(1, MENSAJES.opcion("Área que atiende")),
     description: z
         .string()
-        .max(24000, mensajes.maximo("Descripción del problema", 24000))
-        .refine((v) => plainText(v).length > 0, mensajes.requerido("Descripción del problema")),
+        .max(24000, MENSAJES.maximo("Descripción del problema", 24000))
+        .refine((v) => fn_obtenerTextoSimple(v).length > 0, MENSAJES.requerido("Descripción del problema")),
 });
-type TicketValues = z.infer<typeof ticketSchema>;
+type ValoresTicket = z.infer<typeof ESQUEMA_TICKET>;
 
 /**
  * Componente TicketCreationPanel - Formulario completo para crear un ticket
@@ -40,7 +40,7 @@ type TicketValues = z.infer<typeof ticketSchema>;
  * @param {TicketCreationPanelProps} props - Las propiedades del componente
  * @returns {JSX.Element} El componente TicketCreationPanel renderizado
  */
-export const TicketCreationPanel: React.FC<TicketCreationPanelProps> = ({
+export const PanelCreacionTicket: React.FC<PropsPanelCreacionTicket> = ({
     departments,
     onSubmit,
     onCancel,
@@ -52,31 +52,33 @@ export const TicketCreationPanel: React.FC<TicketCreationPanelProps> = ({
 }) => {
     // Campos validados con las mismas reglas del API (asunto ≤ 150, descripción con texto ≤ 24 000).
     const {
-        control,
-        setValue,
-        handleSubmit: validate,
-        formState: { errors, isSubmitted },
-    } = useForm<TicketValues>({
-        resolver: zodResolver(ticketSchema),
+        control: v_control,
+        setValue: fn_asignarValor,
+        handleSubmit: fn_validar,
+        formState: { errors: v_errores, isSubmitted: v_esEnviado },
+    } = useForm<ValoresTicket>({
+        resolver: zodResolver(ESQUEMA_TICKET),
         defaultValues: {
             subject: initialValues?.subject || "",
             departmentId: initialValues?.departmentId?.toString() || "",
             description: initialValues?.description || "",
         },
     });
-    const [subject, departmentId, description] = useWatch({
-        control,
+    const [v_asunto, v_idDepartamento, v_descripcion] = useWatch({
+        control: v_control,
         name: ["subject", "departmentId", "description"],
     });
     // Después del primer intento, cada cambio vuelve a validar y quita el mensaje al corregir.
-    const update = (name: keyof TicketValues, value: string) =>
-        setValue(name, value, { shouldValidate: isSubmitted, shouldDirty: true });
-    const setSubject = (value: string) => update("subject", value);
-    const setDepartmentId = (value: string) => update("departmentId", value);
-    const setDescription = (value: string) => update("description", value);
-    const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>(initialValues?.files || []);
-    const [rejectedFiles, setRejectedFiles] = useState<string[]>([]);
-    const ALLOWED_EXTENSIONS = [
+    const fn_actualizar = (name: keyof ValoresTicket, value: string) =>
+        fn_asignarValor(name, value, { shouldValidate: v_esEnviado, shouldDirty: true });
+    const fn_asignarAsunto = (value: string) => fn_actualizar("subject", value);
+    const fn_asignarIdDepartamento = (value: string) => fn_actualizar("departmentId", value);
+    const fn_asignarDescripcion = (value: string) => fn_actualizar("description", value);
+    const [v_archivosSubidos, fn_asignarArchivosSubidos] = useState<ArchivoSubido[]>(
+        initialValues?.files || [],
+    );
+    const [v_archivosRechazados, fn_asignarArchivosRechazados] = useState<string[]>([]);
+    const v_extensionesPermitidas = [
         "pdf",
         "doc",
         "docx",
@@ -91,23 +93,23 @@ export const TicketCreationPanel: React.FC<TicketCreationPanelProps> = ({
         "gif",
     ];
 
-    const handleFiles = (files: File[]) => {
-        const rejected: string[] = [];
+    const fn_manejarArchivos = (files: File[]) => {
+        const v_rechazado: string[] = [];
 
-        const validFiles = files.filter((file) => {
-            const ext = file.name.split(".").pop()?.toLowerCase();
-            if (!ext || !ALLOWED_EXTENSIONS.includes(ext)) {
-                rejected.push(file.name);
+        const v_archivosValidos = files.filter((file) => {
+            const v_externo = file.name.split(".").pop()?.toLowerCase();
+            if (!v_externo || !v_extensionesPermitidas.includes(v_externo)) {
+                v_rechazado.push(file.name);
                 return false;
             }
             return true;
         });
 
-        setRejectedFiles(rejected);
+        fn_asignarArchivosRechazados(v_rechazado);
 
-        if (validFiles.length === 0) return;
+        if (v_archivosValidos.length === 0) return;
 
-        const newFiles: UploadedFile[] = validFiles.map((file, index) => ({
+        const v_nuevosArchivos: ArchivoSubido[] = v_archivosValidos.map((file, index) => ({
             id: Date.now() + index,
             name: file.name,
             status: "ready" as const,
@@ -115,41 +117,41 @@ export const TicketCreationPanel: React.FC<TicketCreationPanelProps> = ({
             file,
         }));
 
-        setUploadedFiles((prev) => [...prev, ...newFiles]);
+        fn_asignarArchivosSubidos((prev) => [...prev, ...v_nuevosArchivos]);
     };
     // Eliminar archivo
-    const handleRemoveFile = (fileId: string | number) => {
-        setUploadedFiles((prev) => prev.filter((file) => file.id !== fileId));
+    const fn_manejarEliminacionArchivo = (fileId: string | number) => {
+        fn_asignarArchivosSubidos((prev) => prev.filter((file) => file.id !== fileId));
     };
 
     // Manejar envío del formulario
-    const handleSubmit = validate((values) => {
+    const fn_manejarEnvio = fn_validar((values) => {
         if (loading) return;
-        const formData: TicketFormData = {
+        const v_datosFormulario: DatosFormularioTicket = {
             subject: values.subject.trim(),
             departmentId: values.departmentId,
             description: values.description,
-            files: uploadedFiles,
+            files: v_archivosSubidos,
         };
-        onSubmit?.(formData);
+        onSubmit?.(v_datosFormulario);
     });
 
     // Manejar cancelación
-    const handleCancel = () => {
+    const fn_manejarCancelacion = () => {
         onCancel?.();
     };
 
-    const department = departments.find((option) => String(option.value) === departmentId)?.label;
-    const filesList = uploadedFiles.length > 0 && (
+    const v_departamento = departments.find((option) => String(option.value) === v_idDepartamento)?.label;
+    const v_listaArchivos = v_archivosSubidos.length > 0 && (
         <div className={styles.filesList}>
-            {uploadedFiles.map((file) => (
-                <FileItem
+            {v_archivosSubidos.map((file) => (
+                <ElementoArchivo
                     key={file.id}
                     name={file.name}
                     status={loading ? "uploading" : "ready"}
                     progress={loading ? uploadProgress : 0}
                     description={loading ? undefined : "Seleccionado · se enviará al guardar"}
-                    onRemove={loading ? undefined : () => handleRemoveFile(file.id)}
+                    onRemove={loading ? undefined : () => fn_manejarEliminacionArchivo(file.id)}
                 />
             ))}
         </div>
@@ -157,94 +159,96 @@ export const TicketCreationPanel: React.FC<TicketCreationPanelProps> = ({
     if (variant === "dialog")
         return (
             <form
-                onSubmit={handleSubmit}
+                onSubmit={fn_manejarEnvio}
                 noValidate
                 className={classNames(styles.dialogForm, className)}
                 aria-label="Nuevo ticket"
             >
                 <div className={styles.dialogBody}>
                     <div className={styles.fieldsRow}>
-                        <FormField
+                        <CampoFormulario
                             label="Asunto"
                             htmlFor="subject"
                             required
                             className={styles.fieldAsunto}
-                            error={errors.subject?.message}
+                            error={v_errores.subject?.message}
                         >
-                            <Input
+                            <Entrada
                                 id="subject"
                                 maxLength={150}
                                 type="text"
-                                value={subject}
+                                value={v_asunto}
                                 autoFocus
-                                onChange={(e) => setSubject(e.target.value)}
+                                onChange={(e) => fn_asignarAsunto(e.target.value)}
                                 placeholder="Ej. La impresora de recepción no imprime"
                                 state={loading ? "disabled" : "default"}
                                 required
                             />
-                        </FormField>
-                        <FormField
+                        </CampoFormulario>
+                        <CampoFormulario
                             label="Área que atiende"
                             htmlFor="department"
                             required
-                            error={errors.departmentId?.message}
+                            error={v_errores.departmentId?.message}
                             className={styles.fieldDepartamento}
                         >
-                            <Select
+                            <Selector
                                 id="department"
-                                value={departmentId}
-                                onChange={(e) => setDepartmentId(e.target.value)}
+                                value={v_idDepartamento}
+                                onChange={(e) => fn_asignarIdDepartamento(e.target.value)}
                                 options={departments}
                                 placeholder="Selecciona un área"
                                 state={loading ? "disabled" : "default"}
                                 required
                             />
-                        </FormField>
+                        </CampoFormulario>
                     </div>
-                    <FormField
+                    <CampoFormulario
                         label="Descripción del problema"
                         htmlFor="description"
                         required
-                        error={errors.description?.message}
+                        error={v_errores.description?.message}
                     >
-                        <RichTextField
+                        <CampoTextoEnriquecido
                             id="description"
                             readOnly={loading}
-                            value={description}
-                            onChange={setDescription}
+                            value={v_descripcion}
+                            onChange={fn_asignarDescripcion}
                             placeholder="Qué ocurre, desde cuándo y qué ya intentaste…"
                         />
-                    </FormField>
+                    </CampoFormulario>
                     <div className={styles.dialogFiles}>
                         <span className={styles.dialogLabel}>
                             Archivos adjuntos <small>· opcional</small>
                         </span>
-                        <FileDropzone
+                        <ZonaArrastreArchivo
                             subtitle="PDF, Office o imágenes. Se envían al crear el ticket."
                             accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.jpg,.jpeg,.png,.gif"
-                            onFiles={loading ? () => {} : handleFiles}
-                            rejectedFiles={rejectedFiles}
+                            onFiles={loading ? () => {} : fn_manejarArchivos}
+                            rejectedFiles={v_archivosRechazados}
                         />
-                        {filesList}
+                        {v_listaArchivos}
                     </div>
                 </div>
                 <footer className={styles.dialogFooter}>
                     <p className={styles.help}>
-                        {department ? `Lo recibirá ${department}` : "Los campos con * son obligatorios."}
-                        {uploadedFiles.length > 0 &&
-                            ` · ${uploadedFiles.length} ${uploadedFiles.length === 1 ? "adjunto" : "adjuntos"}`}
+                        {v_departamento
+                            ? `Lo recibirá ${v_departamento}`
+                            : "Los campos con * son obligatorios."}
+                        {v_archivosSubidos.length > 0 &&
+                            ` · ${v_archivosSubidos.length} ${v_archivosSubidos.length === 1 ? "adjunto" : "adjuntos"}`}
                     </p>
                     <div className={styles.dialogActions}>
-                        <Button
+                        <Boton
                             type="button"
                             variant="outlined"
                             color="cancel"
-                            onClick={handleCancel}
+                            onClick={fn_manejarCancelacion}
                             state={loading ? "disabled" : "default"}
                         >
                             Cancelar
-                        </Button>
-                        <Button
+                        </Boton>
+                        <Boton
                             type="submit"
                             variant="contained"
                             color="default"
@@ -252,116 +256,117 @@ export const TicketCreationPanel: React.FC<TicketCreationPanelProps> = ({
                             loadingText="Enviando..."
                         >
                             Crear ticket
-                        </Button>
+                        </Boton>
                     </div>
                 </footer>
             </form>
         );
     return (
         <div className={classNames(styles.TicketCreationPanel, className)}>
-            <form onSubmit={handleSubmit} noValidate className={styles.form}>
+            <form onSubmit={fn_manejarEnvio} noValidate className={styles.form}>
                 <section className={styles.details} aria-labelledby="ticket-details-title">
-                    <Title variant="mid" tag="h2" id="ticket-details-title" className={styles.title}>
+                    <Titulo variant="mid" tag="h2" id="ticket-details-title" className={styles.title}>
                         Detalles del ticket
-                    </Title>
+                    </Titulo>
                     <p className={styles.help}>Los campos con * son obligatorios.</p>
                     <div className={styles.fieldsRow}>
-                        <FormField
+                        <CampoFormulario
                             label="Asunto"
                             htmlFor="subject"
                             required
                             className={styles.fieldAsunto}
-                            error={errors.subject?.message}
+                            error={v_errores.subject?.message}
                         >
-                            <Input
+                            <Entrada
                                 id="subject"
                                 maxLength={150}
                                 type="text"
-                                value={subject}
-                                onChange={(e) => setSubject(e.target.value)}
+                                value={v_asunto}
+                                onChange={(e) => fn_asignarAsunto(e.target.value)}
                                 placeholder="Ingresa el asunto"
                                 state={loading ? "disabled" : "default"}
                                 required
                             />
-                        </FormField>
-                        <FormField
+                        </CampoFormulario>
+                        <CampoFormulario
                             label="Departamento"
                             htmlFor="department"
                             required
-                            error={errors.departmentId?.message}
+                            error={v_errores.departmentId?.message}
                             className={styles.fieldDepartamento}
                         >
-                            <Select
+                            <Selector
                                 id="department"
-                                value={departmentId}
-                                onChange={(e) => setDepartmentId(e.target.value)}
+                                value={v_idDepartamento}
+                                onChange={(e) => fn_asignarIdDepartamento(e.target.value)}
                                 options={departments}
                                 placeholder="Selecciona un departamento"
                                 state={loading ? "disabled" : "default"}
                                 required
                             />
-                        </FormField>
+                        </CampoFormulario>
                     </div>
-                    <FormField
+                    <CampoFormulario
                         label="Descripción del problema"
                         htmlFor="description"
                         required
-                        error={errors.description?.message}
+                        error={v_errores.description?.message}
                     >
-                        <RichTextField
+                        <CampoTextoEnriquecido
                             id="description"
                             readOnly={loading}
-                            value={description}
-                            onChange={setDescription}
+                            value={v_descripcion}
+                            onChange={fn_asignarDescripcion}
                             placeholder="Describe el problema detalladamente..."
                         />
-                    </FormField>
+                    </CampoFormulario>
                 </section>
                 <section className={styles.filesSection} aria-labelledby="ticket-files-title">
-                    <Title variant="mid" tag="h2" id="ticket-files-title">
+                    <Titulo variant="mid" tag="h2" id="ticket-files-title">
                         Archivos adjuntos
-                    </Title>
-                    <FileDropzone
+                    </Titulo>
+                    <ZonaArrastreArchivo
                         subtitle="PDF, documentos de Office e imágenes. Se enviarán al guardar."
                         accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.jpg,.jpeg,.png,.gif"
-                        onFiles={loading ? () => {} : handleFiles}
-                        rejectedFiles={rejectedFiles}
+                        onFiles={loading ? () => {} : fn_manejarArchivos}
+                        rejectedFiles={v_archivosRechazados}
                     />
-                    {filesList}
+                    {v_listaArchivos}
                 </section>
                 <aside className={styles.summary} aria-labelledby="ticket-summary-title">
-                    <Title variant="mid" tag="h2" id="ticket-summary-title">
+                    <Titulo variant="mid" tag="h2" id="ticket-summary-title">
                         Resumen de la solicitud
-                    </Title>
+                    </Titulo>
                     <p className={styles.help}>Verifica los datos antes de crear el ticket.</p>
                     <dl>
                         <div>
                             <dt>Departamento</dt>
-                            <dd>{department || "Sin seleccionar"}</dd>
+                            <dd>{v_departamento || "Sin seleccionar"}</dd>
                         </div>
                         <div>
                             <dt>Asunto</dt>
-                            <dd>{subject.trim() || "Sin asunto"}</dd>
+                            <dd>{v_asunto.trim() || "Sin asunto"}</dd>
                         </div>
                         <div>
                             <dt>Archivos</dt>
                             <dd>
-                                {uploadedFiles.length} {uploadedFiles.length === 1 ? "adjunto" : "adjuntos"}
+                                {v_archivosSubidos.length}{" "}
+                                {v_archivosSubidos.length === 1 ? "adjunto" : "adjuntos"}
                             </dd>
                         </div>
                     </dl>
                 </aside>
-                <FormActions align="right" className={styles.formActions}>
-                    <Button
+                <AccionesFormulario align="right" className={styles.formActions}>
+                    <Boton
                         type="button"
                         variant="outlined"
                         color="cancel"
-                        onClick={handleCancel}
+                        onClick={fn_manejarCancelacion}
                         state={loading ? "disabled" : "default"}
                     >
                         Cancelar
-                    </Button>
-                    <Button
+                    </Boton>
+                    <Boton
                         type="submit"
                         variant="contained"
                         color="default"
@@ -370,10 +375,10 @@ export const TicketCreationPanel: React.FC<TicketCreationPanelProps> = ({
                         loadingText="Enviando..."
                     >
                         Crear ticket
-                    </Button>
-                </FormActions>
+                    </Boton>
+                </AccionesFormulario>
             </form>
         </div>
     );
 };
-export default TicketCreationPanel;
+export default PanelCreacionTicket;

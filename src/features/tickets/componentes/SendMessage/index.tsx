@@ -1,2 +1,2 @@
-export { default as SendMessage } from "./SendMessage";
+export { default as EnviarMensaje } from "./SendMessage";
 export * from "./types";

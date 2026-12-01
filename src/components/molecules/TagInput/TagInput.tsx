@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import styles from "./TagInput.module.scss";
-export type TagOption = { id: string; nombre: string; color?: string | null };
-const fold = (value: string) =>
+export type OpcionEtiqueta = { id: string; nombre: string; color?: string | null };
+const fn_plegar = (value: string) =>
     value
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
@@ -10,7 +10,7 @@ const fold = (value: string) =>
         .trim()
         .replace(/\s+/g, " ");
 
-export function TagInput({
+export function EntradaEtiqueta({
     options,
     value,
     onChange,
@@ -18,80 +18,80 @@ export function TagInput({
     disabled = false,
     max = 10,
 }: {
-    options: TagOption[];
+    options: OpcionEtiqueta[];
     value: string[];
     onChange: (value: string[]) => void;
     onCreate?: (name: string) => Promise<boolean>;
     disabled?: boolean;
     max?: number;
 }) {
-    const id = useId(),
-        input = useRef<HTMLInputElement>(null);
-    const [query, setQuery] = useState(""),
-        [open, setOpen] = useState(false),
-        [active, setActive] = useState(0);
-    const matching = options.filter(
-        (tag) => !value.includes(tag.id) && fold(tag.nombre).includes(fold(query)),
+    const v_id = useId(),
+        v_entrada = useRef<HTMLInputElement>(null);
+    const [v_consulta, fn_asignarConsulta] = useState(""),
+        [v_estaAbierto, fn_asignarEstaAbierto] = useState(false),
+        [v_activo, fn_asignarActivo] = useState(0);
+    const v_coincidente = options.filter(
+        (tag) => !value.includes(tag.id) && fn_plegar(tag.nombre).includes(fn_plegar(v_consulta)),
     );
-    const exact = options.find((tag) => fold(tag.nombre) === fold(query));
-    const canCreate = !!onCreate && !!query.trim() && !exact && value.length < max;
-    const count = value.length < max ? matching.length + (canCreate ? 1 : 0) : 0;
-    const activeIndex = count ? Math.min(active, count - 1) : -1;
+    const v_exacto = options.find((tag) => fn_plegar(tag.nombre) === fn_plegar(v_consulta));
+    const v_puedeCrear = !!onCreate && !!v_consulta.trim() && !v_exacto && value.length < max;
+    const v_conteo = value.length < max ? v_coincidente.length + (v_puedeCrear ? 1 : 0) : 0;
+    const v_indiceActivo = v_conteo ? Math.min(v_activo, v_conteo - 1) : -1;
     useEffect(() => {
-        if (open && !disabled && activeIndex >= 0)
-            document.getElementById(id + "-option-" + activeIndex)?.scrollIntoView({ block: "nearest" });
-    }, [id, open, disabled, activeIndex, query]);
-    let emptyMessage = "El catálogo todavía no tiene etiquetas.";
-    if (options.length) emptyMessage = "No hay otras etiquetas con ese nombre.";
-    if (exact && value.includes(exact.id)) emptyMessage = "Esta etiqueta ya está seleccionada.";
-    if (value.length >= max) emptyMessage = `Puedes escoger hasta ${max} etiquetas.`;
-    function remove(tagId: string) {
+        if (v_estaAbierto && !disabled && v_indiceActivo >= 0)
+            document.getElementById(v_id + "-option-" + v_indiceActivo)?.scrollIntoView({ block: "nearest" });
+    }, [v_id, v_estaAbierto, disabled, v_indiceActivo, v_consulta]);
+    let v_mensajeVacio = "El catálogo todavía no tiene etiquetas.";
+    if (options.length) v_mensajeVacio = "No hay otras etiquetas con ese nombre.";
+    if (v_exacto && value.includes(v_exacto.id)) v_mensajeVacio = "Esta etiqueta ya está seleccionada.";
+    if (value.length >= max) v_mensajeVacio = `Puedes escoger hasta ${max} etiquetas.`;
+    function fn_quitar(tagId: string) {
         onChange(value.filter((v) => v !== tagId));
-        input.current?.focus();
+        v_entrada.current?.focus();
     }
-    async function choose(index: number) {
+    async function fn_elegir(index: number) {
         if (disabled || value.length >= max || index < 0) return;
-        if (index < matching.length) {
-            onChange([...value, matching[index].id]);
-        } else if (!canCreate || !(await onCreate?.(query.trim()))) return;
-        setQuery("");
-        setActive(0);
-        requestAnimationFrame(() => input.current?.focus());
+        if (index < v_coincidente.length) {
+            onChange([...value, v_coincidente[index].id]);
+        } else if (!v_puedeCrear || !(await onCreate?.(v_consulta.trim()))) return;
+        fn_asignarConsulta("");
+        fn_asignarActivo(0);
+        requestAnimationFrame(() => v_entrada.current?.focus());
     }
     return (
         <div
             className={styles.root}
             onBlur={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+                if (!e.currentTarget.contains(e.relatedTarget)) fn_asignarEstaAbierto(false);
             }}
         >
-            <label htmlFor={id}>Etiquetas de trabajo</label>
+            <label htmlFor={v_id}>Etiquetas de trabajo</label>
             <div className={styles.picker}>
                 <div
                     className={styles.control}
                     data-disabled={disabled || undefined}
-                    onClick={() => input.current?.focus()}
+                    onClick={() => v_entrada.current?.focus()}
                 >
                     {value.map((tagId) => {
-                        const tag = options.find((option) => option.id === tagId);
+                        const v_etiqueta = options.find((option) => option.id === tagId);
                         return (
                             <span
                                 key={tagId}
                                 className={styles.chip}
                                 style={{
-                                    borderInlineStartColor: /^#[0-9A-F]{6}$/i.test(tag?.color || "")
-                                        ? tag!.color!
+                                    borderInlineStartColor: /^#[0-9A-F]{6}$/i.test(v_etiqueta?.color || "")
+                                        ? v_etiqueta!.color!
                                         : undefined,
                                 }}
                             >
-                                <span>{tag?.nombre || "Etiqueta " + tagId}</span>
+                                <span>{v_etiqueta?.nombre || "Etiqueta " + tagId}</span>
                                 <button
                                     type="button"
-                                    aria-label={"Quitar " + (tag?.nombre || tagId)}
+                                    aria-label={"Quitar " + (v_etiqueta?.nombre || tagId)}
                                     disabled={disabled}
                                     onClick={(e) => {
                                         e.stopPropagation();
-                                        remove(tagId);
+                                        fn_quitar(tagId);
                                     }}
                                 >
                                     ×
@@ -100,99 +100,102 @@ export function TagInput({
                         );
                     })}
                     <input
-                        ref={input}
-                        id={id}
+                        ref={v_entrada}
+                        id={v_id}
                         role="combobox"
                         aria-autocomplete="list"
-                        aria-expanded={open && !disabled}
-                        aria-controls={id + "-options"}
+                        aria-expanded={v_estaAbierto && !disabled}
+                        aria-controls={v_id + "-options"}
                         aria-activedescendant={
-                            open && !disabled && activeIndex >= 0 ? id + "-option-" + activeIndex : undefined
+                            v_estaAbierto && !disabled && v_indiceActivo >= 0
+                                ? v_id + "-option-" + v_indiceActivo
+                                : undefined
                         }
-                        aria-describedby={id + "-hint"}
+                        aria-describedby={v_id + "-hint"}
                         autoComplete="off"
-                        value={query}
+                        value={v_consulta}
                         maxLength={50}
                         disabled={disabled}
                         placeholder={value.length ? "Agregar etiqueta…" : "Buscar o agregar etiquetas…"}
-                        onFocus={() => setOpen(true)}
-                        onClick={() => setOpen(true)}
+                        onFocus={() => fn_asignarEstaAbierto(true)}
+                        onClick={() => fn_asignarEstaAbierto(true)}
                         onChange={(e) => {
-                            setQuery(e.target.value);
-                            setActive(0);
-                            setOpen(true);
+                            fn_asignarConsulta(e.target.value);
+                            fn_asignarActivo(0);
+                            fn_asignarEstaAbierto(true);
                         }}
                         onKeyDown={(e) => {
                             if (e.nativeEvent.isComposing) return;
                             if (e.key === "Escape") {
                                 e.preventDefault();
-                                setOpen(false);
+                                fn_asignarEstaAbierto(false);
                             }
                             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                                 e.preventDefault();
-                                setOpen(true);
-                                if (count)
-                                    setActive(
-                                        (activeIndex + (e.key === "ArrowDown" ? 1 : -1) + count) % count,
+                                fn_asignarEstaAbierto(true);
+                                if (v_conteo)
+                                    fn_asignarActivo(
+                                        (v_indiceActivo + (e.key === "ArrowDown" ? 1 : -1) + v_conteo) %
+                                            v_conteo,
                                     );
                             }
                             if (e.key === "Enter") {
                                 e.preventDefault();
-                                if (open && activeIndex >= 0) void choose(activeIndex);
-                                else setOpen(true);
+                                if (v_estaAbierto && v_indiceActivo >= 0) void fn_elegir(v_indiceActivo);
+                                else fn_asignarEstaAbierto(true);
                             }
-                            if (e.key === "Backspace" && !query && value.length) {
+                            if (e.key === "Backspace" && !v_consulta && value.length) {
                                 e.preventDefault();
-                                remove(value[value.length - 1]);
+                                fn_quitar(value[value.length - 1]);
                             }
                         }}
                     />
                 </div>
-                {open && !disabled && (
+                {v_estaAbierto && !disabled && (
                     <ul
-                        id={id + "-options"}
+                        id={v_id + "-options"}
                         className={styles.options}
                         role="listbox"
                         aria-label="Etiquetas disponibles"
                         aria-multiselectable="true"
                     >
                         {value.length < max &&
-                            matching.map((tag, index) => (
+                            v_coincidente.map((tag, index) => (
                                 <li
-                                    id={id + "-option-" + index}
+                                    id={v_id + "-option-" + index}
                                     key={tag.id}
                                     role="option"
                                     aria-selected="false"
-                                    data-active={activeIndex === index || undefined}
+                                    data-active={v_indiceActivo === index || undefined}
                                     onMouseDown={(e) => e.preventDefault()}
-                                    onMouseEnter={() => setActive(index)}
-                                    onClick={() => void choose(index)}
+                                    onMouseEnter={() => fn_asignarActivo(index)}
+                                    onClick={() => void fn_elegir(index)}
                                 >
                                     {tag.nombre}
                                 </li>
                             ))}
-                        {canCreate && (
+                        {v_puedeCrear && (
                             <li
-                                id={id + "-option-" + matching.length}
+                                id={v_id + "-option-" + v_coincidente.length}
                                 role="option"
                                 aria-selected="false"
-                                data-active={activeIndex === matching.length || undefined}
+                                data-active={v_indiceActivo === v_coincidente.length || undefined}
                                 onMouseDown={(e) => e.preventDefault()}
-                                onMouseEnter={() => setActive(matching.length)}
-                                onClick={() => void choose(matching.length)}
+                                onMouseEnter={() => fn_asignarActivo(v_coincidente.length)}
+                                onClick={() => void fn_elegir(v_coincidente.length)}
                             >
-                                Crear «{query.trim()}»
+                                Crear «{v_consulta.trim()}»
                             </li>
                         )}
-                        {!count && (
+                        {!v_conteo && (
                             <li role="presentation" className={styles.empty}>
-                                {emptyMessage}
+                                {v_mensajeVacio}
                             </li>
                         )}
                     </ul>
                 )}
             </div>
-            <small id={id + "-hint"}>
+            <small id={v_id + "-hint"}>
                 Escribe para buscar, pulsa Enter para agregar y × para quitar. Guarda los cambios para
                 aplicarlos al ticket.
             </small>

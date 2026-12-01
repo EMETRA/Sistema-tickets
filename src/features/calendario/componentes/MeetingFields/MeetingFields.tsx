@@ -1,10 +1,10 @@
 "use client";
 import { useId, useState } from "react";
 import {
-    isValidMeetingUrl,
-    meetingLink,
-    meetingPlace,
-    meetingProvider,
+    fn_esUrlReunionValida,
+    fn_obtenerEnlaceReunion,
+    fn_obtenerLugarReunion,
+    fn_obtenerProveedorReunion,
 } from "@/features/calendario/servicios/meeting";
 import styles from "./MeetingFields.module.scss";
 
@@ -13,7 +13,7 @@ import styles from "./MeetingFields.module.scss";
  * (sala) o virtual (enlace + sala opcional si es híbrida). Se guarda en el
  * mismo campo «lugar» para no cambiar el esquema del API.
  */
-export function MeetingPlaceField({
+export function CampoLugarReunion({
     value,
     onChange,
     disabled,
@@ -22,17 +22,21 @@ export function MeetingPlaceField({
     onChange: (value: string) => void;
     disabled?: boolean;
 }) {
-    const id = useId();
-    const initialLink = meetingLink(value);
-    const [mode, setMode] = useState<"PRESENCIAL" | "VIRTUAL">(initialLink ? "VIRTUAL" : "PRESENCIAL"),
-        [link, setLink] = useState(initialLink || ""),
-        [room, setRoom] = useState(initialLink ? meetingPlace(value) : String(value ?? ""));
-    function emit(nextMode: typeof mode, nextLink: string, nextRoom: string) {
-        const r = nextRoom.trim(),
-            l = nextLink.trim();
-        onChange(nextMode === "VIRTUAL" ? (r && l ? `${r} · ${l}` : l || r) : r);
+    const v_id = useId();
+    const v_enlaceInicial = fn_obtenerEnlaceReunion(value);
+    const [v_modo, fn_asignarModo] = useState<"PRESENCIAL" | "VIRTUAL">(
+            v_enlaceInicial ? "VIRTUAL" : "PRESENCIAL",
+        ),
+        [v_enlace, fn_asignarEnlace] = useState(v_enlaceInicial || ""),
+        [v_sala, fn_asignarSala] = useState(
+            v_enlaceInicial ? fn_obtenerLugarReunion(value) : String(value ?? ""),
+        );
+    function fn_emitir(nextMode: typeof v_modo, nextLink: string, nextRoom: string) {
+        const v_r = nextRoom.trim(),
+            v_l = nextLink.trim();
+        onChange(nextMode === "VIRTUAL" ? (v_r && v_l ? `${v_r} · ${v_l}` : v_l || v_r) : v_r);
     }
-    const provider = isValidMeetingUrl(link) ? meetingProvider(link) : null;
+    const v_proveedor = fn_esUrlReunionValida(v_enlace) ? fn_obtenerProveedorReunion(v_enlace) : null;
     return (
         <fieldset className={styles.group} disabled={disabled}>
             <legend>Modalidad</legend>
@@ -43,15 +47,15 @@ export function MeetingPlaceField({
                         ["VIRTUAL", "Reunión virtual", "Teams, Meet, Zoom…"],
                     ] as const
                 ).map(([key, label, hint]) => (
-                    <label key={key} data-checked={mode === key || undefined}>
+                    <label key={key} data-checked={v_modo === key || undefined}>
                         <input
                             type="radio"
-                            name={id + "-modo"}
+                            name={v_id + "-modo"}
                             value={key}
-                            checked={mode === key}
+                            checked={v_modo === key}
                             onChange={() => {
-                                setMode(key);
-                                emit(key, link, room);
+                                fn_asignarModo(key);
+                                fn_emitir(key, v_enlace, v_sala);
                             }}
                         />
                         <span className={styles.glyph} aria-hidden="true">
@@ -92,70 +96,70 @@ export function MeetingPlaceField({
                     </label>
                 ))}
             </div>
-            {mode === "VIRTUAL" ? (
+            {v_modo === "VIRTUAL" ? (
                 <>
                     <div className={styles.row}>
-                        <label htmlFor={id + "-enlace"}>
+                        <label htmlFor={v_id + "-enlace"}>
                             Enlace de la reunión<span aria-label="obligatorio"> *</span>
                         </label>
                         <input
-                            id={id + "-enlace"}
+                            id={v_id + "-enlace"}
                             className={styles.input}
                             type="url"
                             inputMode="url"
                             required
                             maxLength={400}
                             placeholder="https://teams.microsoft.com/…"
-                            value={link}
-                            aria-describedby={id + "-enlace-ayuda"}
+                            value={v_enlace}
+                            aria-describedby={v_id + "-enlace-ayuda"}
                             onChange={(e) => {
-                                const v = e.target.value;
+                                const v_v = e.target.value;
                                 e.target.setCustomValidity(
-                                    v && !isValidMeetingUrl(v)
+                                    v_v && !fn_esUrlReunionValida(v_v)
                                         ? "Pega el enlace completo, empieza con https://"
                                         : "",
                                 );
-                                setLink(v);
-                                emit(mode, v, room);
+                                fn_asignarEnlace(v_v);
+                                fn_emitir(v_modo, v_v, v_sala);
                             }}
                         />
                         <small
-                            id={id + "-enlace-ayuda"}
+                            id={v_id + "-enlace-ayuda"}
                             className={styles.hint}
-                            data-ok={provider ? true : undefined}
+                            data-ok={v_proveedor ? true : undefined}
                         >
-                            {provider
-                                ? `✓ Enlace de ${provider}. Los participantes verán el botón «Unirse a la reunión».`
+                            {v_proveedor
+                                ? `✓ Enlace de ${v_proveedor}. Los participantes verán el botón «Unirse a la reunión».`
                                 : "Copia el enlace desde la invitación de Teams, Meet o Zoom y pégalo aquí."}
                         </small>
                     </div>
                     <div className={styles.row}>
-                        <label htmlFor={id + "-sala"}>Sala (solo si también hay personas presentes)</label>
+                        <label htmlFor={v_id + "-sala"}>Sala (solo si también hay personas presentes)</label>
                         <input
-                            id={id + "-sala"}
+                            id={v_id + "-sala"}
                             className={styles.input}
                             maxLength={90}
                             placeholder="Ej.: Sala de juntas"
-                            value={room}
+                            value={v_sala}
                             onChange={(e) => {
-                                setRoom(e.target.value);
-                                emit(mode, link, e.target.value);
+                                fn_asignarSala(e.target.value);
+                                fn_emitir(v_modo, v_enlace, e.target.value);
                             }}
                         />
                     </div>
                 </>
             ) : (
                 <div className={styles.row}>
-                    <label htmlFor={id + "-lugar"}>Lugar</label>
+                    <label htmlFor={v_id + "-lugar"}>Lugar</label>
                     <input
-                        id={id + "-lugar"}
+                        id={v_id + "-lugar"}
                         className={styles.input}
                         maxLength={200}
                         placeholder="Ej.: Sala de Informática, Sede central nivel 2"
-                        value={room}
+                        value={v_sala}
                         onChange={(e) => {
-                            setRoom(e.target.value);
-                            emit(mode, link, e.target.value);
+                            fn_asignarSala(e.target.value);
+                            fn_emitir(v_modo, v_enlace, e.target.value);
                         }}
                     />
                 </div>

@@ -1,16 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { UserMenu } from "./index";
+import { MenuUsuario } from "./index";
 
-const meta: Meta<typeof UserMenu> = {
+const META: Meta<typeof MenuUsuario> = {
     title: "Molecules/UserMenu",
-    component: UserMenu,
+    component: MenuUsuario,
     tags: ["autodocs"],
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const Admin: Story = {
+export const Administrador: Historia = {
     args: {
         name: "Gildder Caceres",
         role: "Administrador",
@@ -18,7 +18,7 @@ export const Admin: Story = {
     },
 };
 
-export const UserWithImage: Story = {
+export const UsuarioConImagen: Historia = {
     args: {
         name: "Gildder Caceres",
         role: "Administrador",
@@ -27,7 +27,7 @@ export const UserWithImage: Story = {
     },
 };
 
-export const RingedFalse: Story = {
+export const AnilladoFalso: Historia = {
     args: {
         name: "Gildder Caceres",
         role: "Administrador",

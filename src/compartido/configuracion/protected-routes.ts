@@ -1,4 +1,4 @@
-export const protectedRoutes = [
+export const RUTAS_PROTEGIDAS = [
     "/aplicaciones",
     "/ayuda",
     "/espacio",
@@ -15,13 +15,13 @@ export const protectedRoutes = [
     "/ajustes",
 ];
 
-export const publicRoutes = ["/"];
+export const RUTAS_PUBLICAS = ["/"];
 
 /** Rutas solo para usuarios no logueados (redirigen a /home si hay sesión). */
-export const nologRoutes = ["/login", "/forgot-password"];
+export const RUTAS_SIN_REGISTRO = ["/login", "/forgot-password"];
 
 /**
  * Requieren sesión pero no pasan por el gate de roles
  * (evita loops al denegar acceso).
  */
-export const sessionOnlyRoutes = ["/unauthorized"];
+export const RUTAS_SOLO_SESION = ["/unauthorized"];

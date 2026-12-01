@@ -1,21 +1,21 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { Text } from "./index";
+import { Texto } from "./index";
 
-const meta: Meta<typeof Text> = {
+const META: Meta<typeof Texto> = {
     title: "Atoms/Text",
-    component: Text,
+    component: Texto,
     parameters: { layout: "centered" },
     tags: ["autodocs"],
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const Body: Story = { args: { variant: "body", children: "Texto estándar del portal." } };
-export const Muted: Story = {
+export const Cuerpo: Historia = { args: { variant: "body", children: "Texto estándar del portal." } };
+export const Atenuado: Historia = {
     args: { variant: "muted", children: "Bienvenido ingresa tus credenciales para acceder" },
 };
-export const Caption: Story = {
+export const Leyenda: Historia = {
     args: { variant: "caption", children: "Última actualización: hace 5 minutos" },
 };
-export const Overline: Story = { args: { variant: "overline", children: "CONFIG SISTEMA" } };
+export const Sobrelinea: Historia = { args: { variant: "overline", children: "CONFIG SISTEMA" } };

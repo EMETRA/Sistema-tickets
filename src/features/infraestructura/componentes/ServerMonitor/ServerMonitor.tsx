@@ -1,27 +1,27 @@
 "use client";
-import { queryErrorMessage, usePlatformQuery } from "@/compartido/plataforma/query";
+import { fn_obtenerMensajeErrorConsulta, useConsultaPlataforma } from "@/compartido/plataforma/query";
 import { useId, useState } from "react";
-import { Button } from "@/components/atoms/Button";
-import { WorkspaceIcon } from "@/components/atoms/WorkspaceIcon/WorkspaceIcon";
-import { PlatformField } from "@/components/molecules/PlatformField/PlatformField";
+import { Boton } from "@/components/atoms/Button";
+import { IconoEspacio } from "@/components/atoms/WorkspaceIcon/WorkspaceIcon";
+import { CampoPlataforma } from "@/components/molecules/PlatformField/PlatformField";
 import {
-    executionLabel,
-    gib,
-    healthLabel,
-    logMessage,
-    matchesContainer,
-    needsAttention,
-    uptime,
-    usagePercent,
-    type ContainerFilter,
-    type ServerSnapshot,
+    fn_obtenerEtiquetaEjecucion,
+    fn_obtenerGib,
+    fn_obtenerEtiquetaSalud,
+    fn_registrarMensaje,
+    fn_coincideContenedor,
+    fn_necesitaAtencion,
+    fn_obtenerDisponibilidad,
+    fn_obtenerPorcentajeUso,
+    type FiltroContenedor,
+    type InstantaneaServidor,
 } from "@/features/infraestructura/servicios/monitoring";
-import { displayDate } from "@/compartido/utilidades/displayDate";
+import { fn_obtenerFechaVisualizacion } from "@/compartido/utilidades/displayDate";
 import common from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 import styles from "./ServerMonitor.module.scss";
-import { Skeleton } from "@/components/atoms/Skeleton";
+import { Esqueleto } from "@/components/atoms/Skeleton";
 
-function Metric({
+function Metrica({
     label,
     value,
     detail,
@@ -45,7 +45,7 @@ function Metric({
         </article>
     );
 }
-export function ServerMonitor({
+export function MonitorServidor({
     active,
     canReadLogs,
     initialServer = "",
@@ -58,65 +58,68 @@ export function ServerMonitor({
     /** Oculta el selector cuando la elección se hace en otra parte. */
     hidePicker?: boolean;
 }) {
-    const [server, setServer] = useState(initialServer);
-    const [logs, setLogs] = useState(false);
-    const [selected, setSelected] = useState("");
-    const [query, setQuery] = useState("");
-    const [filter, setFilter] = useState<ContainerFilter>("todos");
-    const searchId = useId(),
-        logId = useId();
-    const requestLogs = logs && canReadLogs;
+    const [v_servidor, fn_asignarServidor] = useState(initialServer);
+    const [v_conRegistros, fn_asignarConRegistros] = useState(false);
+    const [v_seleccionado, fn_asignarSeleccionado] = useState("");
+    const [v_consulta, fn_asignarConsulta] = useState("");
+    const [v_filtro, fn_asignarFiltro] = useState<FiltroContenedor>("todos");
+    const v_idBusqueda = useId(),
+        v_idRegistro = useId();
+    const v_conRegistrosSolicitud = v_conRegistros && canReadLogs;
     // Mediciones del servidor; se actualizan cada minuto mientras la pestaña está visible.
-    const monitor = usePlatformQuery<ServerSnapshot>(
-        server && active ? "/monitor/" + server + (requestLogs ? "?logs=1" : "") : null,
+    const v_monitor = useConsultaPlataforma<InstantaneaServidor>(
+        v_servidor && active ? "/monitor/" + v_servidor + (v_conRegistrosSolicitud ? "?logs=1" : "") : null,
         {
             // Al pedir o quitar registros se conserva la medición del mismo servidor; al cambiar de
             // servidor no se muestra la del anterior.
             placeholderData: (previous, previousQuery) =>
-                String(previousQuery?.queryKey[1] ?? "").split("?")[0] === "/monitor/" + server
+                String(previousQuery?.queryKey[1] ?? "").split("?")[0] === "/monitor/" + v_servidor
                     ? previous
                     : undefined,
             refetchInterval: 60_000,
         },
     );
-    const snapshot = monitor.data ?? null;
+    const v_instantanea = v_monitor.data ?? null;
     // Los registros (logs) están cargados solo si la respuesta mostrada es la que los pidió.
-    const logsLoaded = requestLogs && !!monitor.data && !monitor.isPlaceholderData;
-    const error = queryErrorMessage(monitor.error);
-    const loading = monitor.isFetching;
+    const v_estaRegistrosCargados =
+        v_conRegistrosSolicitud && !!v_monitor.data && !v_monitor.isPlaceholderData;
+    const v_error = fn_obtenerMensajeErrorConsulta(v_monitor.error);
+    const v_estaCargando = v_monitor.isFetching;
 
-    const containers = snapshot?.contenedores || [];
-    const visible = containers.filter((c) => matchesContainer(c, query, filter));
-    const running = containers.filter((c) => c.estado === "running").length;
-    const attention = containers.filter(needsAttention).length;
-    const stopped = containers.filter((c) => ["exited", "paused", "created"].includes(c.estado)).length;
-    const metrics = snapshot?.metricas;
-    const memory = usagePercent(metrics?.memoriaUsadaBytes, metrics?.memoriaTotalBytes);
-    const disk = usagePercent(metrics?.discoUsadoBytes, metrics?.discoTotalBytes);
-    const current = containers.find((c) => c.nombre === selected);
-    const stale = snapshot?.estado === "DESACTUALIZADO";
-    const showLogs = (name: string) => {
-        setSelected(name);
-        setLogs(true);
+    const v_contenedores = v_instantanea?.contenedores || [];
+    const v_visible = v_contenedores.filter((c) => fn_coincideContenedor(c, v_consulta, v_filtro));
+    const v_ejecutando = v_contenedores.filter((c) => c.estado === "running").length;
+    const v_atencion = v_contenedores.filter(fn_necesitaAtencion).length;
+    const v_detenido = v_contenedores.filter((c) =>
+        ["exited", "paused", "created"].includes(c.estado),
+    ).length;
+    const v_metricas = v_instantanea?.metricas;
+    const v_memoria = fn_obtenerPorcentajeUso(v_metricas?.memoriaUsadaBytes, v_metricas?.memoriaTotalBytes);
+    const v_disco = fn_obtenerPorcentajeUso(v_metricas?.discoUsadoBytes, v_metricas?.discoTotalBytes);
+    const v_actual = v_contenedores.find((c) => c.nombre === v_seleccionado);
+    const v_estaVencido = v_instantanea?.estado === "DESACTUALIZADO";
+    const fn_mostrarRegistros = (name: string) => {
+        fn_asignarSeleccionado(name);
+        fn_asignarConRegistros(true);
     };
     return (
         <div className={styles.monitor}>
             <section className={styles.overview} aria-label="Servidor y observación">
                 <div className={styles.serverPicker} hidden={hidePicker}>
-                    <PlatformField
+                    <CampoPlataforma
                         field={{
                             key: "servidorId",
                             label: "Servidor",
                             type: "ref",
                             resource: "servidores",
                         }}
-                        value={server}
+                        value={v_servidor}
                         onChange={(value) => {
-                            setServer(String(value));
-                            setSelected("");
-                            setLogs(false);
-                            setQuery("");
-                            setFilter("todos");
+                            fn_asignarServidor(String(value));
+                            fn_asignarSeleccionado("");
+                            fn_asignarConRegistros(false);
+                            fn_asignarConsulta("");
+                            fn_asignarFiltro("todos");
                         }}
                     />
                 </div>
@@ -125,55 +128,58 @@ export function ServerMonitor({
                     <div className={styles.stateLine}>
                         <span
                             className={styles.dot}
-                            data-tone={!snapshot?.disponible ? "neutral" : stale ? "warning" : "success"}
+                            data-tone={
+                                !v_instantanea?.disponible ? "neutral" : v_estaVencido ? "warning" : "success"
+                            }
                         />
                         <strong>
-                            {!server
+                            {!v_servidor
                                 ? "Elige un servidor"
-                                : !snapshot
+                                : !v_instantanea
                                   ? "Consultando servidor"
-                                  : !snapshot.disponible
+                                  : !v_instantanea.disponible
                                     ? "Sin mediciones"
-                                    : stale
+                                    : v_estaVencido
                                       ? "Mediciones desactualizadas"
                                       : "Observador conectado"}
                         </strong>
                     </div>
                     <p>
-                        {snapshot?.observadoEn
-                            ? "Última observación: " + displayDate(snapshot.observadoEn)
+                        {v_instantanea?.observadoEn
+                            ? "Última observación: " + fn_obtenerFechaVisualizacion(v_instantanea.observadoEn)
                             : "Las mediciones aparecerán al recibir una observación del servidor."}
                     </p>
                     <span>Actualización cada minuto · Solo lectura</span>
                 </div>
-                <Button
+                <Boton
                     variant="outlined"
-                    state={!server || loading ? "disabled" : "default"}
-                    onClick={() => void monitor.refetch()}
+                    state={!v_servidor || v_estaCargando ? "disabled" : "default"}
+                    onClick={() => void v_monitor.refetch()}
                 >
-                    {loading ? "Consultando…" : "Actualizar mediciones"}
-                </Button>
+                    {v_estaCargando ? "Consultando…" : "Actualizar mediciones"}
+                </Boton>
             </section>
-            {error && (
+            {v_error && (
                 <div role="alert" className={common.error}>
-                    {error} {snapshot && "Se conserva la última observación; no confirma el estado actual."}
+                    {v_error}{" "}
+                    {v_instantanea && "Se conserva la última observación; no confirma el estado actual."}
                 </div>
             )}
-            {loading && <Skeleton variant="block" label="Consultando observaciones…" />}
-            {stale && (
+            {v_estaCargando && <Esqueleto variant="block" label="Consultando observaciones…" />}
+            {v_estaVencido && (
                 <p role="status" className={styles.notice}>
                     El observador lleva más tiempo del permitido sin reportar. Estas mediciones no confirman
                     el estado actual del servidor.
                 </p>
             )}
-            {!server && (
+            {!v_servidor && (
                 <section className={styles.empty}>
-                    <WorkspaceIcon name="layer-group-solid" size={36} />
+                    <IconoEspacio name="layer-group-solid" size={36} />
                     <h2>Tu infraestructura, en un solo lugar</h2>
                     <p>Selecciona un servidor para revisar sus recursos, contenedores y logs autorizados.</p>
                 </section>
             )}
-            {snapshot && !snapshot.disponible && (
+            {v_instantanea && !v_instantanea.disponible && (
                 <section className={styles.empty}>
                     <h2>Esperando la primera observación</h2>
                     <p>
@@ -182,61 +188,61 @@ export function ServerMonitor({
                     </p>
                 </section>
             )}
-            {metrics && (
+            {v_metricas && (
                 <section className={styles.metrics} aria-label="Recursos del servidor">
-                    <Metric
+                    <Metrica
                         label="CPU"
                         value={
-                            metrics.cpuPorcentaje === undefined
+                            v_metricas.cpuPorcentaje === undefined
                                 ? "No informado"
-                                : metrics.cpuPorcentaje.toFixed(1) + " %"
+                                : v_metricas.cpuPorcentaje.toFixed(1) + " %"
                         }
                         detail="Uso del procesador"
-                        percent={metrics.cpuPorcentaje}
+                        percent={v_metricas.cpuPorcentaje}
                     />
-                    <Metric
+                    <Metrica
                         label="Memoria"
-                        value={memory === null ? "No informado" : memory.toFixed(1) + " %"}
+                        value={v_memoria === null ? "No informado" : v_memoria.toFixed(1) + " %"}
                         detail={
-                            memory === null
+                            v_memoria === null
                                 ? "Sin medición de memoria"
-                                : `${gib(metrics.memoriaUsadaBytes)} de ${gib(metrics.memoriaTotalBytes)} GiB`
+                                : `${fn_obtenerGib(v_metricas.memoriaUsadaBytes)} de ${fn_obtenerGib(v_metricas.memoriaTotalBytes)} GiB`
                         }
-                        percent={memory}
+                        percent={v_memoria}
                     />
-                    <Metric
+                    <Metrica
                         label="Disco"
-                        value={disk === null ? "No informado" : disk.toFixed(1) + " %"}
+                        value={v_disco === null ? "No informado" : v_disco.toFixed(1) + " %"}
                         detail={
-                            disk === null
+                            v_disco === null
                                 ? "Sin medición de disco"
-                                : `${gib(metrics.discoUsadoBytes)} de ${gib(metrics.discoTotalBytes)} GiB`
+                                : `${fn_obtenerGib(v_metricas.discoUsadoBytes)} de ${fn_obtenerGib(v_metricas.discoTotalBytes)} GiB`
                         }
-                        percent={disk}
+                        percent={v_disco}
                     />
-                    <Metric
+                    <Metrica
                         label="Tiempo activo"
-                        value={uptime(metrics.uptimeSegundos)}
+                        value={fn_obtenerDisponibilidad(v_metricas.uptimeSegundos)}
                         detail="Desde el último inicio del servidor"
                     />
                 </section>
             )}
-            {snapshot?.disponible && (
+            {v_instantanea?.disponible && (
                 <section className={styles.panel} aria-label="Contenedores observados">
                     <header className={styles.panelHeader}>
                         <div>
                             <h2>
-                                Contenedores <span className={styles.count}>{containers.length}</span>
+                                Contenedores <span className={styles.count}>{v_contenedores.length}</span>
                             </h2>
                             <p>Ejecución y salud se muestran por separado.</p>
                         </div>
                         <div className={styles.search}>
-                            <label htmlFor={searchId}>Buscar contenedor</label>
+                            <label htmlFor={v_idBusqueda}>Buscar contenedor</label>
                             <input
-                                id={searchId}
+                                id={v_idBusqueda}
                                 type="search"
-                                value={query}
-                                onChange={(event) => setQuery(event.target.value)}
+                                value={v_consulta}
+                                onChange={(event) => fn_asignarConsulta(event.target.value)}
                                 placeholder="Nombre, imagen o versión"
                             />
                         </div>
@@ -244,13 +250,17 @@ export function ServerMonitor({
                     <div className={styles.filters} aria-label="Filtrar contenedores">
                         {(
                             [
-                                ["todos", "Todos", containers.length],
-                                ["running", "En ejecución", running],
-                                ["atencion", "Requieren atención", attention],
-                                ["detenidos", "Detenidos o en pausa", stopped],
+                                ["todos", "Todos", v_contenedores.length],
+                                ["running", "En ejecución", v_ejecutando],
+                                ["atencion", "Requieren atención", v_atencion],
+                                ["detenidos", "Detenidos o en pausa", v_detenido],
                             ] as const
                         ).map(([key, label, total]) => (
-                            <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>
+                            <button
+                                key={key}
+                                aria-pressed={v_filtro === key}
+                                onClick={() => fn_asignarFiltro(key)}
+                            >
                                 {label} <span>{total}</span>
                             </button>
                         ))}
@@ -271,7 +281,7 @@ export function ServerMonitor({
                                 </tr>
                             </thead>
                             <tbody>
-                                {visible.map((c) => (
+                                {v_visible.map((c) => (
                                     <tr key={c.nombre}>
                                         <td>
                                             <strong>{c.nombre}</strong>
@@ -287,7 +297,7 @@ export function ServerMonitor({
                                                           : "neutral"
                                                 }
                                             >
-                                                {executionLabel(c.estado)}
+                                                {fn_obtenerEtiquetaEjecucion(c.estado)}
                                             </span>
                                         </td>
                                         <td>
@@ -302,7 +312,7 @@ export function ServerMonitor({
                                                 }
                                             >
                                                 <span className={styles.dot} />
-                                                {healthLabel(c.salud)}
+                                                {fn_obtenerEtiquetaSalud(c.salud)}
                                             </span>
                                         </td>
                                         <td>
@@ -317,7 +327,7 @@ export function ServerMonitor({
                                             <td>
                                                 <button
                                                     className={styles.textButton}
-                                                    onClick={() => showLogs(c.nombre)}
+                                                    onClick={() => fn_mostrarRegistros(c.nombre)}
                                                     aria-label={"Ver logs de " + c.nombre}
                                                 >
                                                     Ver logs
@@ -329,20 +339,20 @@ export function ServerMonitor({
                             </tbody>
                         </table>
                     </div>
-                    {!visible.length && (
+                    {!v_visible.length && (
                         <p className={styles.emptyTable}>
-                            {containers.length
+                            {v_contenedores.length
                                 ? "No hay contenedores que coincidan con la búsqueda y el filtro."
                                 : "El observador no informó contenedores."}
                         </p>
                     )}
                     <footer className={styles.tableFooter}>
-                        {visible.length} de {containers.length} contenedores · Sin comprobación significa que
-                        no se informó un healthcheck.
+                        {v_visible.length} de {v_contenedores.length} contenedores · Sin comprobación
+                        significa que no se informó un healthcheck.
                     </footer>
                 </section>
             )}
-            {snapshot?.disponible && canReadLogs && (
+            {v_instantanea?.disponible && canReadLogs && (
                 <section className={styles.panel} aria-label="Logs del contenedor">
                     <header className={styles.panelHeader}>
                         <div>
@@ -352,13 +362,13 @@ export function ServerMonitor({
                         <label className={styles.toggle}>
                             <input
                                 type="checkbox"
-                                checked={logs}
-                                onChange={(event) => setLogs(event.target.checked)}
+                                checked={v_conRegistros}
+                                onChange={(event) => fn_asignarConRegistros(event.target.checked)}
                             />
                             Consultar logs autorizados
                         </label>
                     </header>
-                    {!logs ? (
+                    {!v_conRegistros ? (
                         <p className={styles.logHint}>
                             Activa la consulta o utiliza «Ver logs» en un contenedor. La lectura debe estar
                             habilitada en el observador del servidor.
@@ -366,39 +376,44 @@ export function ServerMonitor({
                     ) : (
                         <div className={styles.logBody}>
                             <div className={styles.logToolbar}>
-                                <label htmlFor={logId}>Contenedor</label>
+                                <label htmlFor={v_idRegistro}>Contenedor</label>
                                 <select
-                                    id={logId}
-                                    value={selected}
-                                    onChange={(event) => setSelected(event.target.value)}
+                                    id={v_idRegistro}
+                                    value={v_seleccionado}
+                                    onChange={(event) => fn_asignarSeleccionado(event.target.value)}
                                 >
                                     <option value="">Seleccionar contenedor…</option>
-                                    {containers.map((c) => (
+                                    {v_contenedores.map((c) => (
                                         <option key={c.nombre} value={c.nombre}>
                                             {c.nombre}
                                         </option>
                                     ))}
                                 </select>
                                 <span>
-                                    {snapshot.observadoEn &&
-                                        "Observación: " + displayDate(snapshot.observadoEn)}
+                                    {v_instantanea.observadoEn &&
+                                        "Observación: " +
+                                            fn_obtenerFechaVisualizacion(v_instantanea.observadoEn)}
                                 </span>
                             </div>
-                            {!logsLoaded ? (
+                            {!v_estaRegistrosCargados ? (
                                 <p role="status" className={styles.logHint}>
                                     Solicitando extractos autorizados…
                                 </p>
-                            ) : !selected ? (
+                            ) : !v_seleccionado ? (
                                 <p className={styles.logHint}>
                                     Selecciona el contenedor que deseas consultar.
                                 </p>
-                            ) : logMessage(current) ? (
+                            ) : fn_registrarMensaje(v_actual) ? (
                                 <p role="status" className={styles.logHint}>
-                                    {logMessage(current)}
+                                    {fn_registrarMensaje(v_actual)}
                                 </p>
                             ) : (
-                                <pre className={styles.log} aria-label={"Logs de " + selected} tabIndex={0}>
-                                    {current?.logs}
+                                <pre
+                                    className={styles.log}
+                                    aria-label={"Logs de " + v_seleccionado}
+                                    tabIndex={0}
+                                >
+                                    {v_actual?.logs}
                                 </pre>
                             )}
                         </div>

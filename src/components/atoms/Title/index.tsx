@@ -1,2 +1,2 @@
-export { default as Title } from "./Title";
+export { default as Titulo } from "./Title";
 export * from "./types";

@@ -1,2 +1,2 @@
-export { CommandPalette } from "./CommandPalette";
-export type { PaletteItem } from "./CommandPalette";
+export { PaletaComando } from "./CommandPalette";
+export type { ElementoPaleta } from "./CommandPalette";

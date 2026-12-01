@@ -3,9 +3,9 @@
 import React, { useRef, useState, forwardRef, useImperativeHandle } from "react";
 import classNames from "classnames";
 import styles from "./Input.module.scss";
-import { InputProps } from "./types";
-import { Icon } from "../Icon";
-import { IconButton } from "../IconButton";
+import { PropsEntrada } from "./types";
+import { Icono } from "../Icon";
+import { BotonIcono } from "../IconButton";
 
 /**
  * Componente de entrada reutilizable que admite tipos text, password y file.
@@ -13,36 +13,36 @@ import { IconButton } from "../IconButton";
  * @param {InputProps} props - Las propiedades del componente de entrada.
  * @returns {JSX.Element} El componente de entrada renderizado.
  */
-const Input = forwardRef<HTMLInputElement, InputProps>(
+const Entrada = forwardRef<HTMLInputElement, PropsEntrada>(
     (
         { type = "text", className, state = "default", errorMessage, icon, showIconLeft = false, ...props },
         ref,
     ) => {
         // Estado para controlar la visibilidad de la contraseña
-        const [showPassword, setShowPassword] = useState(false);
+        const [v_mostrarClave, fn_asignarMostrarClave] = useState(false);
 
         // Referencia interna al input
-        const inputRef = useRef<HTMLInputElement>(null);
+        const v_refEntrada = useRef<HTMLInputElement>(null);
 
         // Combina la referencia interna con la referencia pasada
-        useImperativeHandle(ref, () => inputRef.current as HTMLInputElement, []);
+        useImperativeHandle(ref, () => v_refEntrada.current as HTMLInputElement, []);
 
         /**
          * Alternar la visibilidad de la contraseña
          */
-        const togglePasswordVisibility = () => setShowPassword(!showPassword);
+        const fn_alternarVisibilidadClave = () => fn_asignarMostrarClave(!v_mostrarClave);
 
         /**
          * Manejar el clic en el input de tipo file
          */
-        const handleFileClick = () => {
-            if (inputRef.current) {
-                inputRef.current.click();
+        const fn_manejarClicArchivo = () => {
+            if (v_refEntrada.current) {
+                v_refEntrada.current.click();
             }
         };
 
         // Construir las clases CSS dinámicamente usando classnames
-        const inputClasses = classNames(
+        const v_clasesEntrada = classNames(
             styles.Input,
             {
                 [styles.InputText]: type === "text" && icon,
@@ -51,7 +51,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             className,
         );
 
-        const containerClasses = classNames(styles.Container, {
+        const v_clasesContenedor = classNames(styles.Container, {
             [styles.ContainerFile]: type === "file",
             [styles.ContainerText]: type === "text" && icon,
             [styles.IconLeft]: icon && showIconLeft,
@@ -64,18 +64,18 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         if (type === "password") {
             return (
                 <>
-                    <div className={containerClasses}>
+                    <div className={v_clasesContenedor}>
                         <input
-                            ref={inputRef}
-                            type={showPassword ? "text" : "password"}
-                            className={inputClasses}
+                            ref={v_refEntrada}
+                            type={v_mostrarClave ? "text" : "password"}
+                            className={v_clasesEntrada}
                             disabled={state === "disabled"}
                             {...props}
                         />
-                        <IconButton
-                            icon={showPassword ? "eye-off" : "eye"}
+                        <BotonIcono
+                            icon={v_mostrarClave ? "eye-off" : "eye"}
                             size={20}
-                            onClick={togglePasswordVisibility}
+                            onClick={fn_alternarVisibilidadClave}
                             disabled={state === "disabled"}
                             borderless={true}
                             iconColor={props.iconcolor || undefined}
@@ -93,24 +93,24 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             return (
                 <>
                     <div
-                        className={containerClasses}
-                        onClick={handleFileClick}
+                        className={v_clasesContenedor}
+                        onClick={fn_manejarClicArchivo}
                         role="button"
                         tabIndex={state === "disabled" ? -1 : 0}
                         onKeyDown={(e) => {
                             if (e.key === "Enter" || e.key === " ") {
-                                handleFileClick();
+                                fn_manejarClicArchivo();
                             }
                         }}
                     >
                         <input
-                            ref={inputRef}
+                            ref={v_refEntrada}
                             type="file"
                             className={styles.HiddenFileInput}
                             disabled={state === "disabled"}
                             {...props}
                         />
-                        <Icon
+                        <Icono
                             name="file-arrow-up-solid-full"
                             variant="status"
                             size={40}
@@ -133,7 +133,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         if (icon) {
             return (
                 <>
-                    <div className={containerClasses}>
+                    <div className={v_clasesContenedor}>
                         {showIconLeft && (
                             <div
                                 className={classNames(styles.IconButtonLeft, {
@@ -144,9 +144,9 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
                             </div>
                         )}
                         <input
-                            ref={inputRef}
+                            ref={v_refEntrada}
                             type={type}
-                            className={inputClasses}
+                            className={v_clasesEntrada}
                             disabled={state === "disabled"}
                             {...props}
                         />
@@ -170,9 +170,9 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         return (
             <>
                 <input
-                    ref={inputRef}
+                    ref={v_refEntrada}
                     type={type}
-                    className={inputClasses}
+                    className={v_clasesEntrada}
                     disabled={state === "disabled"}
                     {...props}
                 />
@@ -184,6 +184,6 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
     },
 );
 
-Input.displayName = "Input";
+Entrada.displayName = "Input";
 
-export default Input;
+export default Entrada;

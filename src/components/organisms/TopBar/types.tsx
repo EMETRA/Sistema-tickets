@@ -1,8 +1,8 @@
-import type { IconNameInput } from "../../atoms/Icon/types";
+import type { EntradaNombreIcono } from "../../atoms/Icon/types";
 
-export interface TopBarProps {
+export interface PropsBarraSuperior {
     title: string;
-    iconName: IconNameInput;
+    iconName: EntradaNombreIcono;
     userName: string;
     userRole: string;
     userAvatarUrl?: string;

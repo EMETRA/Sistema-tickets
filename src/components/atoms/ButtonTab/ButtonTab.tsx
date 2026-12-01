@@ -2,18 +2,18 @@
 
 import React from "react";
 import classNames from "classnames";
-import { Button } from "../Button";
-import { ButtonTabProps } from "./types";
+import { Boton } from "../Button";
+import { PropsPestanaBoton } from "./types";
 import styles from "./ButtonTab.module.scss";
 
-export const ButtonTab: React.FC<ButtonTabProps> = ({
+export const PestanaBoton: React.FC<PropsPestanaBoton> = ({
     options,
     value,
     onChange,
     disabled = false,
     className,
 }) => {
-    const handleClick = (optionValue: string) => {
+    const fn_manejarClic = (optionValue: string) => {
         if (!disabled) onChange(optionValue);
     };
 
@@ -28,28 +28,28 @@ export const ButtonTab: React.FC<ButtonTabProps> = ({
             )}
         >
             {options.map((option) => {
-                const selected = option.value === value;
+                const v_estaSeleccionado = option.value === value;
 
                 return (
-                    <Button
+                    <Boton
                         key={option.value}
-                        variant={selected ? "contained" : "text"}
+                        variant={v_estaSeleccionado ? "contained" : "text"}
                         color="default"
                         icon={option.icon}
                         left={Boolean(option.icon)}
-                        onClick={() => handleClick(option.value)}
+                        onClick={() => fn_manejarClic(option.value)}
                         state={disabled ? "disabled" : "default"}
                         className={classNames(styles.button, {
-                            [styles.selected]: selected,
-                            [styles.unselected]: !selected,
+                            [styles.selected]: v_estaSeleccionado,
+                            [styles.unselected]: !v_estaSeleccionado,
                         })}
                     >
                         {option.label}
-                    </Button>
+                    </Boton>
                 );
             })}
         </div>
     );
 };
 
-export default ButtonTab;
+export default PestanaBoton;

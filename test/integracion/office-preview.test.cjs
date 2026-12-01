@@ -7,11 +7,11 @@ const {NextRequest} = require('next/server');
 const loader = require('./load-ts.cjs');
 const root = path.resolve(__dirname, '../..');
 function view(document) {
- const {OfficePreview} = loader(root, {
+ const {VistaPreviaOficina} = loader(root, {
   './OfficePreview.module.scss': {},
-  '@/components/atoms/Button': {Button:({children}) => React.createElement('button',null,children)},
+  '@/components/atoms/Button': {Boton:({children}) => React.createElement('button',null,children)},
  })('src/components/organisms/FileViewer/OfficePreview.tsx');
- return renderToStaticMarkup(React.createElement(OfficePreview,{document,name:'ejemplo.docx'}));
+ return renderToStaticMarkup(React.createElement(VistaPreviaOficina,{document,name:'ejemplo.docx'}));
 }
 test('Word se muestra en un origen aislado, con política que prohíbe scripts y conexiones', () => {
  const html = view({kind:'word',html:'<h1>Documento</h1>',notes:['Solo lectura']});
@@ -34,8 +34,8 @@ test('la ruta privada del Panel transporta el JSON Office sin cachear y conserva
  global.fetch=async(url,init)=>{calls++;assert.equal(String(url),'http://127.0.0.1:9090/platform/tickets/21/files/7/preview');assert.equal(init.headers.get('authorization'),'Bearer token-ficticio');assert.equal(init.cache,'no-store');return Response.json(result);};
  try {
   const {GET}=loader(root,{
-   '@/compartido/api/config/env':{getGraphqlEndpoint:()=> 'http://127.0.0.1:9090/graphql'},
-   '@/compartido/observabilidad/server-incidents':{queuePanelIncident:()=>undefined},
+   '@/compartido/api/config/env':{fn_obtenerEndpointGraphql:()=> 'http://127.0.0.1:9090/graphql'},
+   '@/compartido/observabilidad/server-incidents':{fn_encolarIncidentePanel:()=>undefined},
   })('src/app/api/platform/[...path]/route.ts');
   const params=Promise.resolve({path:['tickets','21','files','7','preview']});
   const unauthorized=await GET(new NextRequest('http://localhost/api/platform/tickets/21/files/7/preview'),{params});

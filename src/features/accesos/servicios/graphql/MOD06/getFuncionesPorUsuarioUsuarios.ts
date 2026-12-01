@@ -5,7 +5,7 @@
  * - asignaUsuario
  * - usuario
  */
-export const GET_FUNCIONES_POR_USUARIO_USUARIOS_QUERY = `
+export const CONSULTA_OBTENER_FUNCIONES_POR_USUARIO_USUARIOS = `
   query FuncionesPorUsuarioUsuarios {
     funcionesPorUsuarioUsuarios {
       asignaUsuario

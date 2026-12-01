@@ -1,10 +1,10 @@
-import { falloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/module-response";
 import { NextRequest, NextResponse } from "next/server";
-import { graphqlRequest } from "@/compartido/api/graphql/client";
-import { GET_TICKET_BY_ID_QUERY } from "@/features/tickets/servicios/graphql/ticketById";
-import { type GetTicketByIdResponse } from "@/features/tickets/servicios/graphql/types";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/client";
+import { CONSULTA_OBTENER_TICKET_POR_ID } from "@/features/tickets/servicios/graphql/ticketById";
+import { type RespuestaObtenerTicketPorId } from "@/features/tickets/servicios/graphql/types";
 
-interface RouteParams {
+interface ParametrosRuta {
     params: Promise<{
         id: string;
     }>;
@@ -18,22 +18,25 @@ interface RouteParams {
  * Ejemplo:
  * GET /api/ticket/1
  */
-export async function GET(_request: NextRequest, { params }: RouteParams) {
+export async function GET(_request: NextRequest, { params }: ParametrosRuta) {
     try {
-        const { id } = await params;
+        const { id: v_id } = await params;
 
-        if (!id) {
+        if (!v_id) {
             return NextResponse.json({ error: "ID de ticket requerido" }, { status: 400 });
         }
 
-        const result = await graphqlRequest<Record<string, unknown>>(GET_TICKET_BY_ID_QUERY, {
-            variables: { ticketId: id },
-        });
+        const v_resultado = await fn_solicitarGraphql<Record<string, unknown>>(
+            CONSULTA_OBTENER_TICKET_POR_ID,
+            {
+                variables: { ticketId: v_id },
+            },
+        );
 
-        const typedResult = result as unknown as GetTicketByIdResponse;
+        const v_resultadoTipado = v_resultado as unknown as RespuestaObtenerTicketPorId;
 
-        return NextResponse.json(typedResult);
+        return NextResponse.json(v_resultadoTipado);
     } catch (error) {
-        return falloModulo(error, "ticket/[id]");
+        return fn_responderFalloModulo(error, "ticket/[id]");
     }
 }

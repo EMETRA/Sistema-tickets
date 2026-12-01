@@ -1,12 +1,12 @@
 import React from "react";
-import { ProfileHeaderProps } from "./types";
+import { PropsEncabezadoPerfil } from "./types";
 import { Avatar } from "../../../../components/atoms/Avatar";
-import { Text } from "../../../../components/atoms/Text";
-import { Image } from "../../../../components/atoms/Image";
-import { CardSwitch } from "../../../../components/molecules/CardSwitch";
+import { Texto } from "../../../../components/atoms/Text";
+import { Imagen } from "../../../../components/atoms/Image";
+import { TarjetaInterruptor } from "../../../../components/molecules/CardSwitch";
 import styles from "./ProfileHeader.module.scss";
 
-export const ProfileHeader = ({
+export const EncabezadoPerfil = ({
     bannerSrc,
     avatarSrc,
     initials,
@@ -15,12 +15,12 @@ export const ProfileHeader = ({
     switchOptions,
     switchValue,
     onSwitchChange,
-}: ProfileHeaderProps) => {
+}: PropsEncabezadoPerfil) => {
     return (
         <header className={styles.headerContainer}>
             {/* Imagen de Portada (Banner) */}
             <div className={styles.bannerWrapper}>
-                <Image
+                <Imagen
                     src={bannerSrc}
                     alt="Profile Banner"
                     width={1200}
@@ -41,22 +41,26 @@ export const ProfileHeader = ({
                     />
 
                     <div className={styles.textGroup}>
-                        <Text variant="body" className={styles.userName}>
+                        <Texto variant="body" className={styles.userName}>
                             {name}
-                        </Text>
-                        <Text variant="caption" className={styles.userRole}>
+                        </Texto>
+                        <Texto variant="caption" className={styles.userRole}>
                             {role}
-                        </Text>
+                        </Texto>
                     </div>
                 </div>
 
                 {/* Switch de navegación entre vistas */}
                 <nav aria-label="Perfil del colaborador" className={styles.actions}>
-                    <CardSwitch options={switchOptions} value={switchValue} onChange={onSwitchChange} />
+                    <TarjetaInterruptor
+                        options={switchOptions}
+                        value={switchValue}
+                        onChange={onSwitchChange}
+                    />
                 </nav>
             </div>
         </header>
     );
 };
 
-export default ProfileHeader;
+export default EncabezadoPerfil;

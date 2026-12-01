@@ -1,17 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { Label } from "./Label";
+import { Etiqueta } from "./Label";
 
-const meta: Meta<typeof Label> = {
+const META: Meta<typeof Etiqueta> = {
     title: "Atoms/Label",
-    component: Label,
+    component: Etiqueta,
     parameters: { layout: "centered" },
     tags: ["autodocs"],
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const Default: Story = {
+export const Predeterminado: Historia = {
     args: {
         children: "Usuario",
         htmlFor: "usuario-input",

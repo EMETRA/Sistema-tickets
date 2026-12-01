@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { Input } from ".";
-import { Icon } from "../Icon";
+import { Entrada } from ".";
+import { Icono } from "../Icon";
 
-const meta = {
+const META = {
     title: "Atoms/Input",
-    component: Input,
+    component: Entrada,
     parameters: {
         layout: "centered",
     },
@@ -29,13 +29,13 @@ const meta = {
             description: "Mensaje de error (solo visible cuando state='error')",
         },
     },
-} satisfies Meta<typeof Input>;
+} satisfies Meta<typeof Entrada>;
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
 // Input tipo Text
-export const Text: Story = {
+export const Texto: Historia = {
     args: {
         type: "text",
         placeholder: "Escribe algo...",
@@ -43,7 +43,7 @@ export const Text: Story = {
     },
 };
 
-export const TextWithError: Story = {
+export const TextoConError: Historia = {
     args: {
         type: "text",
         placeholder: "Escribe algo...",
@@ -52,7 +52,7 @@ export const TextWithError: Story = {
     },
 };
 
-export const TextDisabled: Story = {
+export const TextoDeshabilitado: Historia = {
     args: {
         type: "text",
         placeholder: "Input deshabilitado",
@@ -61,7 +61,7 @@ export const TextDisabled: Story = {
 };
 
 // Input tipo Password
-export const Password: Story = {
+export const Clave: Historia = {
     args: {
         type: "password",
         placeholder: "Ingresa tu contraseña",
@@ -69,7 +69,7 @@ export const Password: Story = {
     },
 };
 
-export const PasswordWithError: Story = {
+export const ClaveConError: Historia = {
     args: {
         type: "password",
         placeholder: "Ingresa tu contraseña",
@@ -78,7 +78,7 @@ export const PasswordWithError: Story = {
     },
 };
 
-export const PasswordDisabled: Story = {
+export const ClaveDeshabilitada: Historia = {
     args: {
         type: "password",
         placeholder: "Contraseña deshabilitada",
@@ -87,14 +87,14 @@ export const PasswordDisabled: Story = {
 };
 
 // Input tipo File
-export const File: Story = {
+export const Archivo: Historia = {
     args: {
         type: "file",
         state: "default",
     },
 };
 
-export const FileWithError: Story = {
+export const ArchivoConError: Historia = {
     args: {
         type: "file",
         state: "error",
@@ -102,7 +102,7 @@ export const FileWithError: Story = {
     },
 };
 
-export const FileDisabled: Story = {
+export const ArchivoDeshabilitado: Historia = {
     args: {
         type: "file",
         state: "disabled",
@@ -113,45 +113,45 @@ export const FileDisabled: Story = {
 // INPUT CON ICONOS PERSONALIZADOS
 // ============================================
 
-export const TextWithIconRight: Story = {
+export const TextoConIconoDerecho: Historia = {
     args: {
         type: "text",
         placeholder: "Buscar usuario...",
         state: "default",
-        icon: <Icon name="users" variant="action" size={20} />,
+        icon: <Icono name="users" variant="action" size={20} />,
     },
 };
 
-export const TextWithIconLeft: Story = {
+export const TextoConIconoIzquierdo: Historia = {
     args: {
         type: "text",
         placeholder: "Página de inicio...",
         state: "default",
-        icon: <Icon name="home" variant="action" size={20} />,
+        icon: <Icono name="home" variant="action" size={20} />,
         showIconLeft: true,
     },
 };
 
-export const TextWithIconError: Story = {
+export const TextoConErrorIcono: Historia = {
     args: {
         type: "text",
         placeholder: "Buscar tickets...",
         state: "error",
         errorMessage: "No se encontraron tickets",
-        icon: <Icon name="ticket" variant="action" size={20} />,
+        icon: <Icono name="ticket" variant="action" size={20} />,
     },
 };
 
-export const TextWithIconDisabled: Story = {
+export const TextoConIconoDeshabilitado: Historia = {
     args: {
         type: "text",
         placeholder: "Deshabilitado con icono",
         state: "disabled",
-        icon: <Icon name="settings" variant="action" size={20} />,
+        icon: <Icono name="settings" variant="action" size={20} />,
     },
 };
 
-export const Date: Story = {
+export const Fecha: Historia = {
     args: {
         type: "date",
         placeholder: "Selecciona una fecha...",

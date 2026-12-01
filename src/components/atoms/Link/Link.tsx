@@ -4,17 +4,17 @@ import NextLink from "next/link";
 import styles from "./Link.module.scss";
 import classNames from "classnames";
 
-interface LinkProps {
+interface PropsEnlace {
     children: React.ReactNode;
     href: string;
     className?: string;
 }
 
-export const Link = ({ children, href, className }: LinkProps) => {
+export const Enlace = ({ children, href, className }: PropsEnlace) => {
     return (
         <NextLink href={href} className={classNames(styles.link, className)}>
             {children}
         </NextLink>
     );
 };
-export default Link;
+export default Enlace;

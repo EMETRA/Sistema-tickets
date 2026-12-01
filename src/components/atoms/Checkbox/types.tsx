@@ -1,17 +1,17 @@
 /**
  * Estados del componente Checkbox
  */
-type CheckboxState = "default" | "error" | "disabled";
+type EstadoCasilla = "default" | "error" | "disabled";
 
 /**
  * Propiedades del componente Checkbox que extienden un input checkbox normal de React.
  */
-interface CheckboxProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type"> {
-    state?: CheckboxState;
+interface PropsCasilla extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type"> {
+    state?: EstadoCasilla;
     className?: string;
     errorMessage?: string;
     label?: string;
     size?: number;
 }
 
-export type { CheckboxProps, CheckboxState };
+export type { PropsCasilla, EstadoCasilla };

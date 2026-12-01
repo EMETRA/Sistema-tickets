@@ -2,10 +2,10 @@
 
 import classNames from "classnames";
 import styles from "./FormField.module.scss";
-import { FormFieldProps } from "./types";
-import { Label } from "../../atoms/Label";
+import { PropsCampoFormulario } from "./types";
+import { Etiqueta } from "../../atoms/Label";
 
-const FormField: React.FC<FormFieldProps> = ({
+const CampoFormulario: React.FC<PropsCampoFormulario> = ({
     label,
     htmlFor,
     required = false,
@@ -15,10 +15,10 @@ const FormField: React.FC<FormFieldProps> = ({
 }) => {
     return (
         <div className={classNames(styles.FormField, className)}>
-            <Label htmlFor={htmlFor}>
+            <Etiqueta htmlFor={htmlFor}>
                 {label}
                 {required && <span className={styles.required}>*</span>}
-            </Label>
+            </Etiqueta>
 
             <div className={styles.control}>{children}</div>
             {error && (
@@ -30,4 +30,4 @@ const FormField: React.FC<FormFieldProps> = ({
     );
 };
 
-export default FormField;
+export default CampoFormulario;

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { PopOver } from "./index";
+import { VentanaEmergente } from "./index";
 
-const meta: Meta<typeof PopOver> = {
+const META: Meta<typeof VentanaEmergente> = {
     title: "Atoms/PopOver",
-    component: PopOver,
+    component: VentanaEmergente,
     argTypes: {
         position: {
             control: { type: "select" },
@@ -22,9 +22,9 @@ const meta: Meta<typeof PopOver> = {
     },
 };
 
-export default meta;
+export default META;
 
-export const DynamicPosition: StoryObj<typeof PopOver> = {
+export const PosicionDinamica: StoryObj<typeof VentanaEmergente> = {
     args: {
         isOpen: true,
         position: "center",

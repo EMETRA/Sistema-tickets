@@ -1,16 +1,16 @@
 "use client";
 import { useState } from "react";
-import { usePlatformQueries } from "@/compartido/plataforma/query";
-import { Button } from "@/components/atoms/Button";
-import { usePlatform } from "@/compartido/plataforma/context";
-import type { PageResult, PlatformRecord } from "@/compartido/plataforma/types";
-import { RecordDetail } from "@/features/registros/componentes/ResourceWorkspace/RecordDetail";
-import { RecordEditor } from "@/features/registros/componentes/ResourceWorkspace/RecordEditor";
+import { useConsultasPlataforma } from "@/compartido/plataforma/query";
+import { Boton } from "@/components/atoms/Button";
+import { usePlataforma } from "@/compartido/plataforma/context";
+import type { ResultadoPagina, RegistroPlataforma } from "@/compartido/plataforma/types";
+import { DetalleRegistro } from "@/features/registros/componentes/ResourceWorkspace/RecordDetail";
+import { EditorRegistro } from "@/features/registros/componentes/ResourceWorkspace/RecordEditor";
 import common from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 import styles from "./PeoplePanel.module.scss";
-import { Skeleton } from "@/components/atoms/Skeleton";
+import { Esqueleto } from "@/components/atoms/Skeleton";
 
-const ROLE: Record<string, string> = {
+const ROL: Record<string, string> = {
     JEFATURA: "Jefatura",
     ASIGNADOR: "Asignación",
     TECNICO: "Técnicos",
@@ -18,7 +18,7 @@ const ROLE: Record<string, string> = {
     DEVOPS: "DevOps",
     MIEMBRO: "Miembros",
 };
-const initials = (name: string) =>
+const fn_obtenerIniciales = (name: string) =>
     name
         .split(/\s+/)
         .filter((w) => w.length > 2)
@@ -28,56 +28,56 @@ const initials = (name: string) =>
         .toUpperCase() || "?";
 
 /** Los equipos de trabajo como tarjetas con su gente, sus jefaturas y su umbral de atención. */
-export function TeamsBoard({
+export function TableroEquipos({
     revision: outer = 0,
     onShowTable,
 }: {
     revision?: number;
     onShowTable: () => void;
 }) {
-    const { data } = usePlatform();
-    const [selected, setSelected] = useState<PlatformRecord | null>(null);
-    const [editing, setEditing] = useState<PlatformRecord | null | undefined>(undefined);
-    const canCreate = !!data?.definitions.equipos?.actions.INSERTAR;
-    const lists = usePlatformQueries<PageResult<PlatformRecord>>(
+    const { data: v_datos } = usePlataforma();
+    const [v_seleccionado, fn_asignarSeleccionado] = useState<RegistroPlataforma | null>(null);
+    const [v_editando, fn_asignarEditando] = useState<RegistroPlataforma | null | undefined>(undefined);
+    const v_puedeCrear = !!v_datos?.definitions.equipos?.actions.INSERTAR;
+    const v_listas = useConsultasPlataforma<ResultadoPagina<RegistroPlataforma>>(
         ["/records/equipos?limit=100", "/records/miembros?limit=100"],
         { revision: outer },
     );
-    const teams = lists.pending ? null : (lists.data[0]?.items ?? []);
-    const members = lists.data[1]?.items ?? [];
+    const v_equipos = v_listas.pending ? null : (v_listas.data[0]?.items ?? []);
+    const v_miembros = v_listas.data[1]?.items ?? [];
 
-    if (!teams) return <Skeleton variant="cards" rows={4} label="Consultando equipos…" />;
+    if (!v_equipos) return <Esqueleto variant="cards" rows={4} label="Consultando equipos…" />;
     return (
         <section className={styles.teams} aria-label="Equipos de trabajo">
             <div className={styles.bar}>
                 <span className={styles.count}>
-                    {teams.length} {teams.length === 1 ? "equipo" : "equipos"} · {members.length}{" "}
+                    {v_equipos.length} {v_equipos.length === 1 ? "equipo" : "equipos"} · {v_miembros.length}{" "}
                     responsabilidades asignadas
                 </span>
                 <div className={common.actions}>
-                    <Button variant="outlined" onClick={onShowTable}>
+                    <Boton variant="outlined" onClick={onShowTable}>
                         Ver como tabla
-                    </Button>
-                    {canCreate && <Button onClick={() => setEditing(null)}>Registrar equipo</Button>}
+                    </Boton>
+                    {v_puedeCrear && <Boton onClick={() => fn_asignarEditando(null)}>Registrar equipo</Boton>}
                 </div>
             </div>
             <div className={styles.teamGrid}>
-                {teams.map((t) => {
-                    const people = members.filter((m) => m.equipoId === t.id);
-                    const heads = people.filter((m) => m.datos.funcion === "JEFATURA");
-                    const roles = Object.entries(
-                        people.reduce<Record<string, number>>((acc, m) => {
-                            const key = String(m.datos.funcion || "MIEMBRO");
-                            acc[key] = (acc[key] || 0) + 1;
+                {v_equipos.map((t) => {
+                    const v_personas = v_miembros.filter((m) => m.equipoId === t.id);
+                    const v_cabezas = v_personas.filter((m) => m.datos.funcion === "JEFATURA");
+                    const v_roles = Object.entries(
+                        v_personas.reduce<Record<string, number>>((acc, m) => {
+                            const v_clave = String(m.datos.funcion || "MIEMBRO");
+                            acc[v_clave] = (acc[v_clave] || 0) + 1;
                             return acc;
                         }, {}),
-                    ).sort(([a], [b]) => Object.keys(ROLE).indexOf(a) - Object.keys(ROLE).indexOf(b));
+                    ).sort(([a], [b]) => Object.keys(ROL).indexOf(a) - Object.keys(ROL).indexOf(b));
                     return (
                         <button
                             key={t.id}
                             type="button"
                             className={styles.team}
-                            onClick={() => setSelected(t)}
+                            onClick={() => fn_asignarSeleccionado(t)}
                         >
                             <span className={styles.teamHead}>
                                 <strong>{t.nombre}</strong>
@@ -95,8 +95,8 @@ export function TeamsBoard({
                                     ? ` · Primera atención en ${String(t.datos.minutosAlerta)} min`
                                     : ""}
                             </span>
-                            <span className={styles.stack} aria-label={`${people.length} personas`}>
-                                {people.slice(0, 6).map((m) => (
+                            <span className={styles.stack} aria-label={`${v_personas.length} personas`}>
+                                {v_personas.slice(0, 6).map((m) => (
                                     <span
                                         key={m.id}
                                         className={styles.avatar}
@@ -104,58 +104,58 @@ export function TeamsBoard({
                                         title={m.nombre}
                                         aria-hidden="true"
                                     >
-                                        {initials(m.nombre)}
+                                        {fn_obtenerIniciales(m.nombre)}
                                     </span>
                                 ))}
-                                {people.length > 6 && (
+                                {v_personas.length > 6 && (
                                     <span className={styles.avatar} aria-hidden="true">
-                                        +{people.length - 6}
+                                        +{v_personas.length - 6}
                                     </span>
                                 )}
                                 <em>
-                                    {people.length} {people.length === 1 ? "persona" : "personas"}
+                                    {v_personas.length} {v_personas.length === 1 ? "persona" : "personas"}
                                 </em>
                             </span>
                             <span className={styles.roles}>
-                                {roles.map(([role, n]) => (
+                                {v_roles.map(([role, n]) => (
                                     <span key={role}>
-                                        {ROLE[role] || role} <b>{n}</b>
+                                        {ROL[role] || role} <b>{n}</b>
                                     </span>
                                 ))}
-                                {!roles.length && <span>Sin responsabilidades asignadas</span>}
+                                {!v_roles.length && <span>Sin responsabilidades asignadas</span>}
                             </span>
                             <span className={styles.heads}>
-                                {heads.length
-                                    ? `Jefatura: ${heads.map((h) => h.nombre).join(", ")}`
+                                {v_cabezas.length
+                                    ? `Jefatura: ${v_cabezas.map((h) => h.nombre).join(", ")}`
                                     : "Sin jefatura asignada"}
                             </span>
                         </button>
                     );
                 })}
-                {!teams.length && <p className={styles.empty}>Todavía no hay equipos registrados.</p>}
+                {!v_equipos.length && <p className={styles.empty}>Todavía no hay equipos registrados.</p>}
             </div>
-            {editing !== undefined && (
-                <RecordEditor
+            {v_editando !== undefined && (
+                <EditorRegistro
                     type="equipos"
-                    record={editing || undefined}
-                    onClose={() => setEditing(undefined)}
+                    record={v_editando || undefined}
+                    onClose={() => fn_asignarEditando(undefined)}
                     onSaved={() => {
-                        setEditing(undefined);
-                        setSelected(null);
-                        void lists.refetch();
+                        fn_asignarEditando(undefined);
+                        fn_asignarSeleccionado(null);
+                        void v_listas.refetch();
                     }}
                 />
             )}
-            {selected && editing === undefined && (
-                <RecordDetail
+            {v_seleccionado && v_editando === undefined && (
+                <DetalleRegistro
                     type="equipos"
-                    record={selected}
-                    onClose={() => setSelected(null)}
-                    onEdit={(r) => setEditing(r)}
-                    onChanged={() => void lists.refetch()}
+                    record={v_seleccionado}
+                    onClose={() => fn_asignarSeleccionado(null)}
+                    onEdit={(r) => fn_asignarEditando(r)}
+                    onChanged={() => void v_listas.refetch()}
                 />
             )}
         </section>
     );
 }
-export default TeamsBoard;
+export default TableroEquipos;

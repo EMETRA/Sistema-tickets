@@ -8,7 +8,7 @@
  * - Obtiene todos los tags disponibles
  * - Retorna id, nombre, color
  */
-export const GET_TICKET_TAG_CATALOG_QUERY = `
+export const CONSULTA_OBTENER_CATALOGO_ETIQUETA_TICKET = `
   query GetTicketTagCatalog {
     ticketTagCatalog {
       id
@@ -18,4 +18,4 @@ export const GET_TICKET_TAG_CATALOG_QUERY = `
   }
 `;
 
-export type { GetTicketTagCatalogResponse } from "./types";
+export type { RespuestaObtenerCatalogoEtiquetaTicket } from "./types";

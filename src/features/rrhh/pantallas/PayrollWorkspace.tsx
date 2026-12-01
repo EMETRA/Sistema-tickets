@@ -1,14 +1,22 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
-import { platformKey, queryErrorMessage, usePlatformQuery } from "@/compartido/plataforma/query";
+import {
+    fn_obtenerClavePlataforma,
+    fn_obtenerMensajeErrorConsulta,
+    useConsultaPlataforma,
+} from "@/compartido/plataforma/query";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/atoms/Button";
-import { usePlatform } from "@/compartido/plataforma/context";
-import { useModuleActions } from "@/components/organisms/ModuleAccessGate/ModuleAccessGate";
-import { platformCommand, platformFetch, PlatformError } from "@/compartido/plataforma/client";
+import { Boton } from "@/components/atoms/Button";
+import { usePlataforma } from "@/compartido/plataforma/context";
+import { useAccionesModulo } from "@/components/organisms/ModuleAccessGate/ModuleAccessGate";
+import {
+    fn_obtenerComandoPlataforma,
+    fn_consultarPlataforma,
+    ErrorPlataforma,
+} from "@/compartido/plataforma/client";
 import layout from "./PayrollWorkspace.module.scss";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
-type Options = {
+type Opciones = {
     tipos: string[];
     maestros: { id: number; descripcion: string; fecha: string }[];
     modo: string;
@@ -16,7 +24,7 @@ type Options = {
     destinoPrueba: string | null;
     correoConfigurado: boolean;
 };
-type Preview = {
+type VistaPrevia = {
     hash: string;
     total: number;
     aptos: number;
@@ -28,113 +36,122 @@ type Preview = {
     correoConfigurado: boolean;
     requiereEmpleado: boolean;
 };
-type Job = {
+type Trabajo = {
     id: string;
     tipo: string;
     maestro: number;
     modo: string;
     pendientes: number;
 };
-type Status = {
+type Estado = {
     id: string;
     pendientes: number;
     items: { id: string; empleado: number; estado: string; error?: string }[];
 };
-export function PayrollWorkspace() {
-    const { data } = usePlatform(),
-        actions = useModuleActions();
-    const queryClient = useQueryClient();
-    const [tipo, setTipo] = useState(""),
-        [maestro, setMaestro] = useState(""),
-        [empleado, setEmpleado] = useState(""),
-        [preview, setPreview] = useState<Preview | null>(null),
-        [previewPage, setPreviewPage] = useState(0),
-        [job, setJob] = useState(""),
-        [status, setStatus] = useState<Status | null>(null),
-        [busy, setBusy] = useState(false),
-        [sending, setSending] = useState(false),
-        [deliveryError, setDeliveryError] = useState(""),
-        [deliveryMessage, setDeliveryMessage] = useState(""),
-        [actionError, setError] = useState(""),
-        [message, setMessage] = useState(""),
-        [pdf, setPdf] = useState(""),
-        [reconciliation, setReconciliation] = useState<{
+export function EspacioNomina() {
+    const { data: v_datos } = usePlataforma(),
+        v_acciones = useAccionesModulo();
+    const v_clienteConsulta = useQueryClient();
+    const [v_tipo, fn_asignarTipo] = useState(""),
+        [v_maestro, fn_asignarMaestro] = useState(""),
+        [v_empleado, fn_asignarEmpleado] = useState(""),
+        [v_vistaPrevia, fn_asignarVistaPrevia] = useState<VistaPrevia | null>(null),
+        [v_paginaVistaPrevia, fn_asignarPaginaVistaPrevia] = useState(0),
+        [v_trabajo, fn_asignarTrabajo] = useState(""),
+        [v_estado, fn_asignarEstado] = useState<Estado | null>(null),
+        [v_estaOcupado, fn_asignarEstaOcupado] = useState(false),
+        [v_estaEnviando, fn_asignarEstaEnviando] = useState(false),
+        [v_errorEntrega, fn_asignarErrorEntrega] = useState(""),
+        [v_mensajeEntrega, fn_asignarMensajeEntrega] = useState(""),
+        [v_errorAccion, fn_asignarErrorAccion] = useState(""),
+        [v_mensaje, fn_asignarMensaje] = useState(""),
+        [v_pdf, fn_asignarPdf] = useState(""),
+        [v_conciliacion, fn_asignarConciliacion] = useState<{
             envio: string;
             resultado: string;
             evidencia: string;
         } | null>(null);
-    const pdfDialog = useRef<HTMLDialogElement>(null),
-        stop = useRef(false),
-        mounted = useRef(true),
-        flight = useRef(false),
-        selectedJob = useRef(""),
-        statusRequest = useRef(0);
+    const v_dialogoPdf = useRef<HTMLDialogElement>(null),
+        v_detencion = useRef(false),
+        v_montado = useRef(true),
+        v_enCurso = useRef(false),
+        v_trabajoSeleccionado = useRef(""),
+        v_solicitudEstado = useRef(0);
     useEffect(() => {
-        mounted.current = true;
+        v_montado.current = true;
         return () => {
-            mounted.current = false;
-            stop.current = true;
+            v_montado.current = false;
+            v_detencion.current = true;
         };
     }, []);
     useEffect(() => {
-        if (!pdf) return;
-        pdfDialog.current?.showModal();
-        return () => URL.revokeObjectURL(pdf);
-    }, [pdf]);
-    const optionsQuery = usePlatformQuery<Options>(
-        "/boletas/options" + (tipo ? "?tipo=" + encodeURIComponent(tipo) : ""),
+        if (!v_pdf) return;
+        v_dialogoPdf.current?.showModal();
+        return () => URL.revokeObjectURL(v_pdf);
+    }, [v_pdf]);
+    const v_consultaOpciones = useConsultaPlataforma<Opciones>(
+        "/boletas/options" + (v_tipo ? "?tipo=" + encodeURIComponent(v_tipo) : ""),
     );
-    const options = optionsQuery.data ?? null;
-    async function loadStatus(id: string) {
-        const request = ++statusRequest.current;
-        const result = await platformFetch<Status>("/boletas/jobs/" + id);
-        if (mounted.current && selectedJob.current === id && request === statusRequest.current)
-            setStatus(result);
-        return result;
+    const v_opciones = v_consultaOpciones.data ?? null;
+    async function fn_cargarEstado(id: string) {
+        const v_solicitud = ++v_solicitudEstado.current;
+        const v_resultado = await fn_consultarPlataforma<Estado>("/boletas/jobs/" + id);
+        if (
+            v_montado.current &&
+            v_trabajoSeleccionado.current === id &&
+            v_solicitud === v_solicitudEstado.current
+        )
+            fn_asignarEstado(v_resultado);
+        return v_resultado;
     }
     // Envíos recientes de boletas.
-    const jobsQuery = usePlatformQuery<Job[]>("/boletas/jobs");
-    const jobs = jobsQuery.data ?? [];
-    const setJobs = (update: (previous: Job[]) => Job[]) =>
-        queryClient.setQueryData<Job[]>(platformKey("/boletas/jobs"), (previous) => update(previous ?? []));
-    const error = actionError || queryErrorMessage(optionsQuery.error || jobsQuery.error);
-    async function refreshJobs() {
-        const result = await jobsQuery.refetch();
-        if (result.error) throw result.error;
+    const v_consultaTrabajos = useConsultaPlataforma<Trabajo[]>("/boletas/jobs");
+    const v_trabajos = v_consultaTrabajos.data ?? [];
+    const fn_asignarTrabajos = (update: (previous: Trabajo[]) => Trabajo[]) =>
+        v_clienteConsulta.setQueryData<Trabajo[]>(fn_obtenerClavePlataforma("/boletas/jobs"), (previous) =>
+            update(previous ?? []),
+        );
+    const v_error =
+        v_errorAccion || fn_obtenerMensajeErrorConsulta(v_consultaOpciones.error || v_consultaTrabajos.error);
+    async function fn_actualizarTrabajos() {
+        const v_resultado = await v_consultaTrabajos.refetch();
+        if (v_resultado.error) throw v_resultado.error;
     }
-    const params = () =>
+    const fn_obtenerParametros = () =>
         new URLSearchParams({
-            tipo,
-            maestro,
-            ...(empleado ? { empleado } : {}),
+            tipo: v_tipo,
+            maestro: v_maestro,
+            ...(v_empleado ? { empleado: v_empleado } : {}),
         }).toString();
-    function clear() {
-        setPreview(null);
-        setPreviewPage(0);
-        setError("");
-        setMessage("");
-        setPdf("");
+    function fn_limpiar() {
+        fn_asignarVistaPrevia(null);
+        fn_asignarPaginaVistaPrevia(0);
+        fn_asignarErrorAccion("");
+        fn_asignarMensaje("");
+        fn_asignarPdf("");
     }
-    async function inspect() {
-        setBusy(true);
-        clear();
+    async function fn_inspeccionar() {
+        fn_asignarEstaOcupado(true);
+        fn_limpiar();
         try {
-            setPreview(await platformFetch<Preview>("/boletas/preview?" + params()));
+            fn_asignarVistaPrevia(
+                await fn_consultarPlataforma<VistaPrevia>("/boletas/preview?" + fn_obtenerParametros()),
+            );
         } catch (e) {
-            setError(e instanceof Error ? e.message : "No se pudo consultar");
+            fn_asignarErrorAccion(e instanceof Error ? e.message : "No se pudo consultar");
         } finally {
-            setBusy(false);
+            fn_asignarEstaOcupado(false);
         }
     }
-    async function processJob(id: string) {
-        if (!mounted.current) return;
-        stop.current = false;
-        setSending(true);
-        setDeliveryError("");
-        setDeliveryMessage("Iniciando envío del lote…");
+    async function fn_procesarTrabajo(id: string) {
+        if (!v_montado.current) return;
+        v_detencion.current = false;
+        fn_asignarEstaEnviando(true);
+        fn_asignarErrorEntrega("");
+        fn_asignarMensajeEntrega("Iniciando envío del lote…");
         try {
-            while (!stop.current) {
-                const r = await platformFetch<{
+            while (!v_detencion.current) {
+                const v_r = await fn_consultarPlataforma<{
                     procesado: boolean;
                     estado?: string;
                     codigo?: string;
@@ -143,170 +160,173 @@ export function PayrollWorkspace() {
                     method: "POST",
                     body: "{}",
                 });
-                const progress = await loadStatus(id);
-                if (!r.procesado) {
-                    if (progress.pendientes > 0) {
-                        setDeliveryError(
+                const v_progreso = await fn_cargarEstado(id);
+                if (!v_r.procesado) {
+                    if (v_progreso.pendientes > 0) {
+                        fn_asignarErrorEntrega(
                             "No se pudo iniciar un envío. El lote conserva " +
-                                progress.pendientes +
+                                v_progreso.pendientes +
                                 " boletas pendientes; actualiza su estado antes de continuar.",
                         );
-                        setDeliveryMessage("");
-                    } else if (progress.items.some((i) => i.estado !== "ACEPTADO_SMTP")) {
-                        setDeliveryError(
+                        fn_asignarMensajeEntrega("");
+                    } else if (v_progreso.items.some((i) => i.estado !== "ACEPTADO_SMTP")) {
+                        fn_asignarErrorEntrega(
                             "El lote tiene resultados que requieren revisión. Consulta el diagnóstico de cada boleta antes de reenviar.",
                         );
-                        setDeliveryMessage("");
+                        fn_asignarMensajeEntrega("");
                     } else
-                        setDeliveryMessage(
+                        fn_asignarMensajeEntrega(
                             "El servidor SMTP aceptó " +
-                                progress.items.length +
+                                v_progreso.items.length +
                                 " boleta(s). Revisa el buzón destinatario; la aceptación no confirma la entrega final.",
                         );
                     break;
                 }
-                if (r.codigo === "CORREO_PERSONAL_CAMBIO") {
-                    setDeliveryMessage(
+                if (v_r.codigo === "CORREO_PERSONAL_CAMBIO") {
+                    fn_asignarMensajeEntrega(
                         "Se omitió una boleta con el correo personal desactualizado. El lote continúa.",
                     );
                     continue;
                 }
-                if (r.estado !== "ACEPTADO_SMTP") {
-                    setDeliveryError(
+                if (v_r.estado !== "ACEPTADO_SMTP") {
+                    fn_asignarErrorEntrega(
                         "El envío requiere revisión. Los registros pendientes se conservaron." +
-                            (r.referencia ? " Referencia: " + r.referencia : ""),
+                            (v_r.referencia ? " Referencia: " + v_r.referencia : ""),
                     );
-                    setDeliveryMessage("");
+                    fn_asignarMensajeEntrega("");
                     break;
                 }
-                const accepted = progress.items.filter((i) => i.estado === "ACEPTADO_SMTP").length;
-                setDeliveryMessage(
-                    accepted + " aceptada(s) por SMTP · " + progress.pendientes + " pendientes.",
+                const v_aceptado = v_progreso.items.filter((i) => i.estado === "ACEPTADO_SMTP").length;
+                fn_asignarMensajeEntrega(
+                    v_aceptado + " aceptada(s) por SMTP · " + v_progreso.pendientes + " pendientes.",
                 );
-                if (progress.pendientes === 0) {
-                    setDeliveryMessage(
+                if (v_progreso.pendientes === 0) {
+                    fn_asignarMensajeEntrega(
                         "El servidor SMTP aceptó " +
-                            accepted +
+                            v_aceptado +
                             " boleta(s). Revisa el buzón destinatario; la aceptación no confirma la entrega final.",
                     );
                     break;
                 }
             }
-            if (stop.current && mounted.current)
-                setDeliveryMessage("Lote pausado. Los resultados y las boletas pendientes se conservaron.");
-            if (mounted.current) await refreshJobs();
+            if (v_detencion.current && v_montado.current)
+                fn_asignarMensajeEntrega(
+                    "Lote pausado. Los resultados y las boletas pendientes se conservaron.",
+                );
+            if (v_montado.current) await fn_actualizarTrabajos();
         } catch (e) {
-            if (mounted.current) {
-                setDeliveryMessage("");
-                setDeliveryError(
+            if (v_montado.current) {
+                fn_asignarMensajeEntrega("");
+                fn_asignarErrorEntrega(
                     (e instanceof Error
                         ? e.message
                         : "No se pudo confirmar el envío. Actualiza el lote antes de reintentar.") +
-                        (e instanceof PlatformError
+                        (e instanceof ErrorPlataforma
                             ? " HTTP " + e.status + (e.reference ? " · Referencia: " + e.reference : "")
                             : ""),
                 );
             }
         } finally {
-            if (mounted.current) setSending(false);
+            if (v_montado.current) fn_asignarEstaEnviando(false);
         }
     }
-    async function authorize() {
-        if (!preview || flight.current) return;
-        flight.current = true;
-        setBusy(true);
-        setError("");
-        setDeliveryError("");
+    async function fn_autorizar() {
+        if (!v_vistaPrevia || v_enCurso.current) return;
+        v_enCurso.current = true;
+        fn_asignarEstaOcupado(true);
+        fn_asignarErrorAccion("");
+        fn_asignarErrorEntrega("");
         try {
-            const r = await platformCommand<{ id: string }>(
+            const v_r = await fn_obtenerComandoPlataforma<{ id: string }>(
                 "/boletas/jobs",
                 "POST",
                 {
-                    tipo,
-                    maestro: Number(maestro),
-                    ...(empleado ? { empleado: Number(empleado) } : {}),
-                    hash: preview.hash,
+                    tipo: v_tipo,
+                    maestro: Number(v_maestro),
+                    ...(v_empleado ? { empleado: Number(v_empleado) } : {}),
+                    hash: v_vistaPrevia.hash,
                 },
-                !!data?.actor.admin,
-                `Autorizar y enviar ${preview.aptos} boleta(s) · ${preview.modo} · ${preview.destinoPrueba || "correos personales de nómina"}`,
+                !!v_datos?.actor.admin,
+                `Autorizar y enviar ${v_vistaPrevia.aptos} boleta(s) · ${v_vistaPrevia.modo} · ${v_vistaPrevia.destinoPrueba || "correos personales de nómina"}`,
             );
-            selectedJob.current = r.id;
-            setJobs((previous) => [
+            v_trabajoSeleccionado.current = v_r.id;
+            fn_asignarTrabajos((previous) => [
                 {
-                    id: r.id,
-                    tipo,
-                    maestro: Number(maestro),
-                    modo: preview.modo,
-                    pendientes: preview.aptos,
+                    id: v_r.id,
+                    tipo: v_tipo,
+                    maestro: Number(v_maestro),
+                    modo: v_vistaPrevia.modo,
+                    pendientes: v_vistaPrevia.aptos,
                 },
-                ...previous.filter((item) => item.id !== r.id),
+                ...previous.filter((item) => item.id !== v_r.id),
             ]);
-            setJob(r.id);
-            setPreview(null);
-            setMessage("Lote autorizado. Consulta su avance en Lotes y resultados.");
-            await processJob(r.id);
+            fn_asignarTrabajo(v_r.id);
+            fn_asignarVistaPrevia(null);
+            fn_asignarMensaje("Lote autorizado. Consulta su avance en Lotes y resultados.");
+            await fn_procesarTrabajo(v_r.id);
         } catch (e) {
-            if (mounted.current) setError(e instanceof Error ? e.message : "No se pudo autorizar el lote");
+            if (v_montado.current)
+                fn_asignarErrorAccion(e instanceof Error ? e.message : "No se pudo autorizar el lote");
         } finally {
-            flight.current = false;
-            if (mounted.current) setBusy(false);
+            v_enCurso.current = false;
+            if (v_montado.current) fn_asignarEstaOcupado(false);
         }
     }
-    async function run() {
-        if (!job || flight.current) return;
-        flight.current = true;
+    async function fn_ejecutar() {
+        if (!v_trabajo || v_enCurso.current) return;
+        v_enCurso.current = true;
         try {
-            await processJob(job);
+            await fn_procesarTrabajo(v_trabajo);
         } finally {
-            flight.current = false;
+            v_enCurso.current = false;
         }
     }
-    async function openPdf() {
-        setBusy(true);
-        setError("");
+    async function fn_abrirPdf() {
+        fn_asignarEstaOcupado(true);
+        fn_asignarErrorAccion("");
         try {
-            const blob = await platformFetch<Blob>("/boletas/pdf?" + params());
-            setPdf(URL.createObjectURL(blob));
+            const v_blob = await fn_consultarPlataforma<Blob>("/boletas/pdf?" + fn_obtenerParametros());
+            fn_asignarPdf(URL.createObjectURL(v_blob));
         } catch (e) {
-            setError(e instanceof Error ? e.message : "No se pudo generar el PDF");
+            fn_asignarErrorAccion(e instanceof Error ? e.message : "No se pudo generar el PDF");
         } finally {
-            setBusy(false);
+            fn_asignarEstaOcupado(false);
         }
     }
-    async function refreshDelivery() {
-        setDeliveryError("");
+    async function fn_actualizarEntrega() {
+        fn_asignarErrorEntrega("");
         try {
-            await refreshJobs();
-            if (selectedJob.current) await loadStatus(selectedJob.current);
+            await fn_actualizarTrabajos();
+            if (v_trabajoSeleccionado.current) await fn_cargarEstado(v_trabajoSeleccionado.current);
         } catch (e) {
-            setDeliveryError(e instanceof Error ? e.message : "No se pudo actualizar el lote");
+            fn_asignarErrorEntrega(e instanceof Error ? e.message : "No se pudo actualizar el lote");
         }
     }
-    const actualizarCorreo = status?.items.some(
-        (i) => i.id === reconciliation?.envio && i.error === "CORREO_PERSONAL_CAMBIO",
+    const v_debeActualizarCorreo = v_estado?.items.some(
+        (i) => i.id === v_conciliacion?.envio && i.error === "CORREO_PERSONAL_CAMBIO",
     );
-    async function reconcile() {
-        if (!reconciliation) return;
-        const { envio, resultado, evidencia } = reconciliation;
-        setBusy(true);
-        setError("");
+    async function fn_conciliar() {
+        if (!v_conciliacion) return;
+        const { envio: v_envio, resultado: v_resultadoConciliacion, evidencia: v_evidencia } = v_conciliacion;
+        fn_asignarEstaOcupado(true);
+        fn_asignarErrorAccion("");
         try {
-            await platformCommand(
-                "/boletas/jobs/" + job + "/reconcile",
+            await fn_obtenerComandoPlataforma(
+                "/boletas/jobs/" + v_trabajo + "/reconcile",
                 "POST",
-                { envio, resultado, evidencia },
+                { envio: v_envio, resultado: v_resultadoConciliacion, evidencia: v_evidencia },
                 true,
-                (actualizarCorreo
+                (v_debeActualizarCorreo
                     ? "Actualizar correo personal de boleta "
-                    : "Conciliar resultado de boleta ") + envio,
+                    : "Conciliar resultado de boleta ") + v_envio,
             );
-            setStatus(await platformFetch<Status>("/boletas/jobs/" + job));
-            setReconciliation(null);
-            await refreshJobs();
+            fn_asignarEstado(await fn_consultarPlataforma<Estado>("/boletas/jobs/" + v_trabajo));
+            fn_asignarConciliacion(null);
+            await fn_actualizarTrabajos();
         } catch (e) {
-            setError(e instanceof Error ? e.message : "No se pudo conciliar");
+            fn_asignarErrorAccion(e instanceof Error ? e.message : "No se pudo conciliar");
         } finally {
-            setBusy(false);
+            fn_asignarEstaOcupado(false);
         }
     }
     return (
@@ -317,24 +337,24 @@ export function PayrollWorkspace() {
                     manualmente y conserva su historial.
                 </p>
             </header>
-            {error && (
+            {v_error && (
                 <p role="alert" className={styles.error}>
-                    {error}
+                    {v_error}
                 </p>
             )}
-            {message && <p role="status">{message}</p>}
+            {v_mensaje && <p role="status">{v_mensaje}</p>}
             <section className={`${styles.card} ${layout.stack}`}>
                 <h3>Seleccionar nómina</h3>
-                {options && (
+                {v_opciones && (
                     <p role="status">
                         <strong>
-                            {options.modo === "PRUEBA" ? "Prueba controlada" : "Envío a empleados"}
+                            {v_opciones.modo === "PRUEBA" ? "Prueba controlada" : "Envío a empleados"}
                         </strong>{" "}
-                        · Remitente: {options.remitente}
-                        {options.destinoPrueba && ` · Destinatario exclusivo: ${options.destinoPrueba}`}
+                        · Remitente: {v_opciones.remitente}
+                        {v_opciones.destinoPrueba && ` · Destinatario exclusivo: ${v_opciones.destinoPrueba}`}
                     </p>
                 )}
-                {options && !options.correoConfigurado && (
+                {v_opciones && !v_opciones.correoConfigurado && (
                     <p className={styles.error}>
                         Falta configurar el SMTP exclusivo de boletas. Puedes revisar la información y el PDF;
                         el envío permanece bloqueado.
@@ -344,7 +364,7 @@ export function PayrollWorkspace() {
                     className={layout.form}
                     onSubmit={(e) => {
                         e.preventDefault();
-                        void inspect();
+                        void fn_inspeccionar();
                     }}
                 >
                     <label className={styles.field}>
@@ -352,17 +372,17 @@ export function PayrollWorkspace() {
                         <select
                             aria-label="Tipo de nómina"
                             className={styles.control}
-                            value={tipo}
+                            value={v_tipo}
                             required
-                            disabled={sending || busy}
+                            disabled={v_estaEnviando || v_estaOcupado}
                             onChange={(e) => {
-                                setTipo(e.target.value);
-                                setMaestro("");
-                                clear();
+                                fn_asignarTipo(e.target.value);
+                                fn_asignarMaestro("");
+                                fn_limpiar();
                             }}
                         >
                             <option value="">Seleccionar tipo</option>
-                            {options?.tipos.map((t) => (
+                            {v_opciones?.tipos.map((t) => (
                                 <option key={t}>{t}</option>
                             ))}
                         </select>
@@ -372,16 +392,16 @@ export function PayrollWorkspace() {
                         <select
                             aria-label="Maestro de nómina"
                             className={styles.control}
-                            value={maestro}
+                            value={v_maestro}
                             required
-                            disabled={sending || busy}
+                            disabled={v_estaEnviando || v_estaOcupado}
                             onChange={(e) => {
-                                setMaestro(e.target.value);
-                                clear();
+                                fn_asignarMaestro(e.target.value);
+                                fn_limpiar();
                             }}
                         >
                             <option value="">Seleccionar maestro</option>
-                            {options?.maestros.map((m) => (
+                            {v_opciones?.maestros.map((m) => (
                                 <option key={m.id} value={m.id}>
                                     {m.id} · {m.descripcion || m.fecha}
                                 </option>
@@ -390,40 +410,46 @@ export function PayrollWorkspace() {
                     </label>
                     <label className={styles.field}>
                         Código de empleado{" "}
-                        {options?.modo === "PRUEBA" ? "(obligatorio para enviar una prueba)" : "(opcional)"}
+                        {v_opciones?.modo === "PRUEBA"
+                            ? "(obligatorio para enviar una prueba)"
+                            : "(opcional)"}
                         <input
                             aria-label="Código de empleado"
                             className={styles.control}
                             type="number"
                             min="1"
-                            value={empleado}
-                            disabled={sending || busy}
+                            value={v_empleado}
+                            disabled={v_estaEnviando || v_estaOcupado}
                             onChange={(e) => {
-                                setEmpleado(e.target.value);
-                                clear();
+                                fn_asignarEmpleado(e.target.value);
+                                fn_limpiar();
                             }}
                         />
                     </label>
-                    <Button type="submit" state={busy ? "loading" : sending ? "disabled" : "default"}>
+                    <Boton
+                        type="submit"
+                        state={v_estaOcupado ? "loading" : v_estaEnviando ? "disabled" : "default"}
+                    >
                         Revisar nómina
-                    </Button>
+                    </Boton>
                 </form>
             </section>
-            {preview && (
+            {v_vistaPrevia && (
                 <section className={`${styles.card} ${layout.stack}`}>
                     <h3>Revisión antes del envío</h3>
                     <p>
-                        {preview.total} {preview.total === 1 ? "empleado" : "empleados"} · {preview.aptos}{" "}
-                        {preview.aptos === 1 ? "boleta apta" : "boletas aptas"} · {preview.excluidos.length}{" "}
-                        {preview.excluidos.length === 1 ? "excluido" : "excluidos"}.
+                        {v_vistaPrevia.total} {v_vistaPrevia.total === 1 ? "empleado" : "empleados"} ·{" "}
+                        {v_vistaPrevia.aptos} {v_vistaPrevia.aptos === 1 ? "boleta apta" : "boletas aptas"} ·{" "}
+                        {v_vistaPrevia.excluidos.length}{" "}
+                        {v_vistaPrevia.excluidos.length === 1 ? "excluido" : "excluidos"}.
                     </p>
                     <p>
-                        Modo: <strong>{preview.modo}</strong>.{" "}
-                        {preview.destinoPrueba
-                            ? `El único destinatario será ${preview.destinoPrueba}.`
+                        Modo: <strong>{v_vistaPrevia.modo}</strong>.{" "}
+                        {v_vistaPrevia.destinoPrueba
+                            ? `El único destinatario será ${v_vistaPrevia.destinoPrueba}.`
                             : "Cada boleta se enviará al correo personal de su empleado."}
                     </p>
-                    {preview.requiereEmpleado && (
+                    {v_vistaPrevia.requiereEmpleado && (
                         <p>
                             Selecciona un empleado para la primera prueba. No se enviará la nómina completa al
                             buzón de pruebas.
@@ -439,8 +465,8 @@ export function PayrollWorkspace() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {preview.empleados
-                                    .slice(previewPage * 25, (previewPage + 1) * 25)
+                                {v_vistaPrevia.empleados
+                                    .slice(v_paginaVistaPrevia * 25, (v_paginaVistaPrevia + 1) * 25)
                                     .map((e) => (
                                         <tr key={e.empleado}>
                                             <td>{e.empleado}</td>
@@ -451,41 +477,42 @@ export function PayrollWorkspace() {
                             </tbody>
                         </table>
                     </div>
-                    {preview.empleados.length > 25 && (
+                    {v_vistaPrevia.empleados.length > 25 && (
                         <p>
                             Revisa los empleados por páginas; también puedes filtrar por código de empleado.
                         </p>
                     )}
-                    {preview.empleados.length > 25 && (
+                    {v_vistaPrevia.empleados.length > 25 && (
                         <div className={styles.toolbar}>
-                            <Button
+                            <Boton
                                 variant="outlined"
-                                state={previewPage === 0 ? "disabled" : "default"}
-                                onClick={() => setPreviewPage((p) => p - 1)}
+                                state={v_paginaVistaPrevia === 0 ? "disabled" : "default"}
+                                onClick={() => fn_asignarPaginaVistaPrevia((p) => p - 1)}
                             >
                                 Empleados anteriores
-                            </Button>
+                            </Boton>
                             <span>
-                                Página {previewPage + 1} de {Math.ceil(preview.empleados.length / 25)}
+                                Página {v_paginaVistaPrevia + 1} de{" "}
+                                {Math.ceil(v_vistaPrevia.empleados.length / 25)}
                             </span>
-                            <Button
+                            <Boton
                                 variant="outlined"
                                 state={
-                                    (previewPage + 1) * 25 >= preview.empleados.length
+                                    (v_paginaVistaPrevia + 1) * 25 >= v_vistaPrevia.empleados.length
                                         ? "disabled"
                                         : "default"
                                 }
-                                onClick={() => setPreviewPage((p) => p + 1)}
+                                onClick={() => fn_asignarPaginaVistaPrevia((p) => p + 1)}
                             >
                                 Empleados siguientes
-                            </Button>
+                            </Boton>
                         </div>
                     )}
-                    {!!preview.excluidos.length && (
+                    {!!v_vistaPrevia.excluidos.length && (
                         <details>
                             <summary>Ver exclusiones</summary>
                             <ul>
-                                {preview.excluidos.map((e) => (
+                                {v_vistaPrevia.excluidos.map((e) => (
                                     <li key={e.empleado}>
                                         {e.empleado}: {e.motivo.replaceAll("_", " ")}
                                     </li>
@@ -494,57 +521,58 @@ export function PayrollWorkspace() {
                         </details>
                     )}
                     <div className={styles.toolbar}>
-                        <Button
+                        <Boton
                             variant="outlined"
-                            state={!empleado || busy ? "disabled" : "default"}
-                            onClick={() => void openPdf()}
+                            state={!v_empleado || v_estaOcupado ? "disabled" : "default"}
+                            onClick={() => void fn_abrirPdf()}
                         >
                             Ver PDF de la boleta
-                        </Button>
-                        <Button
+                        </Boton>
+                        <Boton
                             state={
-                                !actions.INSERTAR ||
-                                !preview.correoConfigurado ||
-                                !preview.aptos ||
-                                preview.requiereEmpleado ||
-                                busy
+                                !v_acciones.INSERTAR ||
+                                !v_vistaPrevia.correoConfigurado ||
+                                !v_vistaPrevia.aptos ||
+                                v_vistaPrevia.requiereEmpleado ||
+                                v_estaOcupado
                                     ? "disabled"
                                     : "default"
                             }
-                            onClick={() => void authorize()}
+                            onClick={() => void fn_autorizar()}
                         >
-                            Autorizar y enviar {preview.aptos === 1 ? "boleta" : `${preview.aptos} boletas`}
-                        </Button>
+                            Autorizar y enviar{" "}
+                            {v_vistaPrevia.aptos === 1 ? "boleta" : `${v_vistaPrevia.aptos} boletas`}
+                        </Boton>
                     </div>
                 </section>
             )}
             <section className={`${styles.card} ${layout.stack}`}>
                 <h3>Lotes y resultados</h3>
-                {deliveryError && (
+                {v_errorEntrega && (
                     <p role="alert" className={styles.error}>
-                        {deliveryError}
+                        {v_errorEntrega}
                     </p>
                 )}
-                {deliveryMessage && <p role="status">{deliveryMessage}</p>}
+                {v_mensajeEntrega && <p role="status">{v_mensajeEntrega}</p>}
                 <div className={styles.toolbar}>
                     <label className={styles.field}>
                         Lote
                         <select
                             aria-label="Lote autorizado"
                             className={styles.control}
-                            value={job}
-                            disabled={sending || busy}
+                            value={v_trabajo}
+                            disabled={v_estaEnviando || v_estaOcupado}
                             onChange={(e) => {
-                                const id = e.target.value;
-                                selectedJob.current = id;
-                                setJob(id);
-                                setStatus(null);
-                                setDeliveryError("");
-                                setDeliveryMessage("");
-                                if (id)
-                                    void loadStatus(id).catch((e) => {
-                                        if (selectedJob.current === id)
-                                            setDeliveryError(
+                                const v_id = e.target.value;
+                                v_trabajoSeleccionado.current = v_id;
+                                fn_asignarTrabajo(v_id);
+                                fn_asignarEstado(null);
+                                fn_asignarErrorEntrega("");
+                                fn_asignarMensajeEntrega("");
+                                if (v_id)
+                                    void fn_cargarEstado(v_id).catch((e) => {
+                                        if (v_trabajoSeleccionado.current === v_id)
+                                            fn_asignarErrorEntrega(
                                                 e instanceof Error
                                                     ? e.message
                                                     : "No se pudo consultar el lote",
@@ -553,26 +581,26 @@ export function PayrollWorkspace() {
                             }}
                         >
                             <option value="">Seleccionar lote</option>
-                            {jobs.map((j) => (
+                            {v_trabajos.map((j) => (
                                 <option key={j.id} value={j.id}>
                                     {j.tipo} / {j.maestro} · {j.modo} · {j.pendientes} pendientes
                                 </option>
                             ))}
                         </select>
                     </label>
-                    <Button
+                    <Boton
                         variant="outlined"
-                        state={busy || sending ? "disabled" : "default"}
-                        onClick={() => void refreshDelivery()}
+                        state={v_estaOcupado || v_estaEnviando ? "disabled" : "default"}
+                        onClick={() => void fn_actualizarEntrega()}
                     >
                         Actualizar lotes
-                    </Button>
+                    </Boton>
                 </div>
-                {status && (
+                {v_estado && (
                     <>
                         <p role="status">
-                            {status.pendientes} pendientes ·{" "}
-                            {status.items.filter((i) => i.estado === "ACEPTADO_SMTP").length} aceptados por
+                            {v_estado.pendientes} pendientes ·{" "}
+                            {v_estado.items.filter((i) => i.estado === "ACEPTADO_SMTP").length} aceptados por
                             SMTP
                         </p>
                         <p className={styles.muted}>
@@ -580,25 +608,28 @@ export function PayrollWorkspace() {
                             inciertos requieren revisión antes de cualquier reenvío.
                         </p>
                         <div className={layout.actions}>
-                            <Button
+                            <Boton
                                 state={
-                                    !actions.INSERTAR || !status.pendientes || sending || busy
+                                    !v_acciones.INSERTAR ||
+                                    !v_estado.pendientes ||
+                                    v_estaEnviando ||
+                                    v_estaOcupado
                                         ? "disabled"
                                         : "default"
                                 }
-                                onClick={() => void run()}
+                                onClick={() => void fn_ejecutar()}
                             >
                                 Continuar envío del lote
-                            </Button>
-                            {sending && (
-                                <Button
+                            </Boton>
+                            {v_estaEnviando && (
+                                <Boton
                                     variant="outlined"
                                     onClick={() => {
-                                        stop.current = true;
+                                        v_detencion.current = true;
                                     }}
                                 >
                                     Pausar después del envío actual
-                                </Button>
+                                </Boton>
                             )}
                         </div>
                         <div className={styles.tableRegion}>
@@ -611,7 +642,7 @@ export function PayrollWorkspace() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {status.items.map((i) => (
+                                    {v_estado.items.map((i) => (
                                         <tr key={i.id}>
                                             <td>{i.empleado}</td>
                                             <td>{i.estado.replaceAll("_", " ")}</td>
@@ -619,15 +650,19 @@ export function PayrollWorkspace() {
                                                 {i.error === "CORREO_PERSONAL_CAMBIO"
                                                     ? "Requiere actualizar el correo personal"
                                                     : i.error || "—"}
-                                                {data?.actor.admin &&
+                                                {v_datos?.actor.admin &&
                                                     ["EN_ENVIO", "INCIERTO", "ERROR_PREPARACION"].includes(
                                                         i.estado,
                                                     ) && (
-                                                        <Button
+                                                        <Boton
                                                             variant="outlined"
-                                                            state={busy || sending ? "disabled" : "default"}
+                                                            state={
+                                                                v_estaOcupado || v_estaEnviando
+                                                                    ? "disabled"
+                                                                    : "default"
+                                                            }
                                                             onClick={() =>
-                                                                setReconciliation({
+                                                                fn_asignarConciliacion({
                                                                     envio: i.id,
                                                                     resultado:
                                                                         i.error === "CORREO_PERSONAL_CAMBIO"
@@ -640,7 +675,7 @@ export function PayrollWorkspace() {
                                                             {i.error === "CORREO_PERSONAL_CAMBIO"
                                                                 ? "Actualizar correo personal"
                                                                 : "Conciliar envío"}
-                                                        </Button>
+                                                        </Boton>
                                                     )}
                                             </td>
                                         </tr>
@@ -651,33 +686,35 @@ export function PayrollWorkspace() {
                     </>
                 )}
             </section>
-            {reconciliation && (
+            {v_conciliacion && (
                 <form
                     className={styles.card}
                     onSubmit={(e) => {
                         e.preventDefault();
-                        void reconcile();
+                        void fn_conciliar();
                     }}
                 >
                     <h3>
-                        {actualizarCorreo ? "Actualizar correo personal" : "Conciliar resultado del envío"}
+                        {v_debeActualizarCorreo
+                            ? "Actualizar correo personal"
+                            : "Conciliar resultado del envío"}
                     </h3>
                     <p>
-                        {actualizarCorreo
+                        {v_debeActualizarCorreo
                             ? "La boleta está sin enviar. Confirma el correo personal con RRHH para actualizar el destinatario del lote."
                             : "Revisa primero el buzón o el proveedor. Confirma «No enviado» para habilitar otro intento."}
                     </p>
-                    {!actualizarCorreo && (
+                    {!v_debeActualizarCorreo && (
                         <label className={styles.field}>
                             Resultado verificado
                             <select
                                 aria-label="Resultado verificado"
                                 className={styles.control}
                                 required
-                                value={reconciliation.resultado}
+                                value={v_conciliacion.resultado}
                                 onChange={(e) =>
-                                    setReconciliation({
-                                        ...reconciliation,
+                                    fn_asignarConciliacion({
+                                        ...v_conciliacion,
                                         resultado: e.target.value,
                                     })
                                 }
@@ -695,44 +732,44 @@ export function PayrollWorkspace() {
                             required
                             minLength={20}
                             maxLength={1000}
-                            value={reconciliation.evidencia}
+                            value={v_conciliacion.evidencia}
                             onChange={(e) =>
-                                setReconciliation({
-                                    ...reconciliation,
+                                fn_asignarConciliacion({
+                                    ...v_conciliacion,
                                     evidencia: e.target.value,
                                 })
                             }
                         />
                     </label>
-                    <Button
+                    <Boton
                         type="button"
                         variant="outlined"
-                        state={busy ? "disabled" : "default"}
-                        onClick={() => setReconciliation(null)}
+                        state={v_estaOcupado ? "disabled" : "default"}
+                        onClick={() => fn_asignarConciliacion(null)}
                     >
                         Cancelar revisión
-                    </Button>
-                    <Button type="submit" state={busy ? "loading" : "default"}>
+                    </Boton>
+                    <Boton type="submit" state={v_estaOcupado ? "loading" : "default"}>
                         Revisar conciliación
-                    </Button>
+                    </Boton>
                 </form>
             )}
-            {pdf && (
+            {v_pdf && (
                 <dialog
-                    ref={pdfDialog}
-                    onCancel={() => setPdf("")}
+                    ref={v_dialogoPdf}
+                    onCancel={() => fn_asignarPdf("")}
                     className={styles.dialog}
                     aria-label="Vista previa de boleta"
                 >
                     <div className={styles.dialogHeader}>
                         <h3>Boleta de pago · Documento confidencial</h3>
-                        <Button variant="outlined" onClick={() => setPdf("")}>
+                        <Boton variant="outlined" onClick={() => fn_asignarPdf("")}>
                             Cerrar PDF
-                        </Button>
+                        </Boton>
                     </div>
                     <iframe
                         title="Boleta de pago PDF"
-                        src={pdf}
+                        src={v_pdf}
                         style={{ width: "100%", height: "calc(65vh / var(--vp-zoom, 1))", border: 0 }}
                     />
                 </dialog>

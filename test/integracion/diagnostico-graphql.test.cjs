@@ -5,7 +5,7 @@ const root = path.resolve(__dirname, '../..');
 const loader = require('./load-ts.cjs');
 
 test('el diagnóstico distingue red, plazo, contrato y respuesta incompleta sin registrar mensajes privados', () => {
-  const { diagnosticoErrorGraphql } = loader(root)('src/compartido/api/graphql/server-error.ts');
+  const { fn_obtenerDiagnosticoErrorGraphql } = loader(root)('src/compartido/api/graphql/server-error.ts');
   const secret = 'Bearer JWT-PRIVADO SELECT * FROM TABLA_INTERNA';
   const cases = [
     [Object.assign(new TypeError(secret), {cause: {code: 'ENOTFOUND'}}), 'DNS', null, ['ENOTFOUND']],
@@ -19,7 +19,7 @@ test('el diagnóstico distingue red, plazo, contrato y respuesta incompleta sin 
     [new Error('RESPUESTA_INICIO_INCOMPLETA'), 'RESPUESTA_INCOMPLETA', null, []],
   ];
   for (const [error, tipoFallo, httpOrigen, codigosTransporte] of cases) {
-    const result = diagnosticoErrorGraphql(error);
+    const result = fn_obtenerDiagnosticoErrorGraphql(error);
     assert.equal(result.tipoFallo, tipoFallo);
     assert.equal(result.httpOrigen, httpOrigen);
     assert.deepEqual(result.codigosTransporte, codigosTransporte);
@@ -27,6 +27,6 @@ test('el diagnóstico distingue red, plazo, contrato y respuesta incompleta sin 
   }
   const untrusted = Object.assign(new Error(secret), {code: secret, cause: {code: secret},
     response: {status: secret, errors: [{message: 'ORA-01031 '+secret, extensions: {code: secret}}]}});
-  assert.deepEqual(diagnosticoErrorGraphql(untrusted), {tipoFallo:'ORACLE',httpOrigen:null,
+  assert.deepEqual(fn_obtenerDiagnosticoErrorGraphql(untrusted), {tipoFallo:'ORACLE',httpOrigen:null,
     codigosGraphql:[],codigosTransporte:[],codigosOracle:['ORA-01031']});
 });

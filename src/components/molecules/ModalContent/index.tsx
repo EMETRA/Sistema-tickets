@@ -1,2 +1,2 @@
-export { default as ModalContent } from "./ModalContent";
+export { default as ContenidoModal } from "./ModalContent";
 export * from "./types";

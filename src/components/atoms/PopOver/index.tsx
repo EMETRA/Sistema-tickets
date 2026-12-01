@@ -1,2 +1,2 @@
-export { default as PopOver } from "./PopOver";
+export { default as VentanaEmergente } from "./PopOver";
 export * from "./types";

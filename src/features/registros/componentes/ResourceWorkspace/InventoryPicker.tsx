@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
-import { queryErrorMessage, usePlatformQuery } from "@/compartido/plataforma/query";
-import { Button } from "@/components/atoms/Button";
-import { PlatformError } from "@/compartido/plataforma/client";
+import { fn_obtenerMensajeErrorConsulta, useConsultaPlataforma } from "@/compartido/plataforma/query";
+import { Boton } from "@/components/atoms/Button";
+import { ErrorPlataforma } from "@/compartido/plataforma/client";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
-import { Skeleton } from "@/components/atoms/Skeleton";
-export type InventoryItem = {
+import { Esqueleto } from "@/components/atoms/Skeleton";
+export type ElementoInventario = {
     referencia: string;
     numeroInventario: string;
     tarjeta: string;
@@ -18,34 +18,34 @@ export type InventoryItem = {
     fichaCompleta: boolean;
     fichaId?: string | null;
 };
-export function inventoryClass(description: string, network: boolean) {
-    const s = description
+export function fn_obtenerClaseInventario(description: string, network: boolean) {
+    const v_s = description
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .toUpperCase();
-    if (/SWITCH/.test(s)) return "SWITCH";
-    if (/ROUTER/.test(s)) return "ROUTER";
-    if (/ACCESS.?POINT|PUNTO DE ACCESO/.test(s)) return "ACCESS_POINT";
-    if (network) return /COMPUTADOR|CPU|LAPTOP|PORTATIL/.test(s) ? "EQUIPO" : undefined;
-    if (/LAPTOP|PORTATIL/.test(s)) return "PORTATIL";
-    if (/COMPUTADOR|CPU/.test(s)) return "COMPUTADORA";
-    if (/IMPRESORA/.test(s)) return "IMPRESORA";
-    if (/SERVIDOR/.test(s)) return "SERVIDOR";
+    if (/SWITCH/.test(v_s)) return "SWITCH";
+    if (/ROUTER/.test(v_s)) return "ROUTER";
+    if (/ACCESS.?POINT|PUNTO DE ACCESO/.test(v_s)) return "ACCESS_POINT";
+    if (network) return /COMPUTADOR|CPU|LAPTOP|PORTATIL/.test(v_s) ? "EQUIPO" : undefined;
+    if (/LAPTOP|PORTATIL/.test(v_s)) return "PORTATIL";
+    if (/COMPUTADOR|CPU/.test(v_s)) return "COMPUTADORA";
+    if (/IMPRESORA/.test(v_s)) return "IMPRESORA";
+    if (/SERVIDOR/.test(v_s)) return "SERVIDOR";
     return undefined;
 }
-export function inventoryInitial(item: InventoryItem, type: string) {
-    const clase = inventoryClass(item.descripcion, type === "dispositivos");
+export function fn_obtenerInventarioInicial(item: ElementoInventario, type: string) {
+    const v_clase = fn_obtenerClaseInventario(item.descripcion, type === "dispositivos");
     return {
         inventarioReferencia: item.referencia,
         numeroInventario: item.numeroInventario,
         serie: item.serie,
         modelo: item.modelo,
-        ...(clase ? { clase } : {}),
+        ...(v_clase ? { clase: v_clase } : {}),
         ...(type === "activos" ? { detalle: item.descripcion } : {}),
     };
 }
-type Result = { items: InventoryItem[]; hayMas: boolean; message?: string };
-export function InventoryCatalog({
+type Resultado = { items: ElementoInventario[]; hayMas: boolean; message?: string };
+export function CatalogoInventario({
     type = "activos",
     usuarioId,
     equipoId,
@@ -59,43 +59,43 @@ export function InventoryCatalog({
     usuarioId?: string;
     equipoId?: string;
     empleado?: number;
-    onSelect?: (item: InventoryItem) => void;
+    onSelect?: (item: ElementoInventario) => void;
     onOpen?: (id: string) => void;
     title?: string;
     embedded?: boolean;
 }) {
-    const [empleado, setEmpleado] = useState(""),
-        [tarjeta, setTarjeta] = useState(""),
-        [numero, setNumero] = useState(""),
-        [q, setQ] = useState(""),
-        [filters, setFilters] = useState(""),
-        [offset, setOffset] = useState(0);
-    const inventoryParams = new URLSearchParams(filters);
-    if (usuarioId) inventoryParams.set("usuarioId", usuarioId);
-    if (equipoId) inventoryParams.set("equipoId", equipoId);
-    if (fixedEmployee) inventoryParams.set("empleado", String(fixedEmployee));
-    inventoryParams.set("offset", String(offset));
-    const inventory = usePlatformQuery<Result>(`/inventory/${type}?${inventoryParams}`);
-    const result = inventory.isFetching ? null : (inventory.data ?? null);
-    const busy = inventory.isFetching;
-    const denied = inventory.error instanceof PlatformError && inventory.error.status === 403;
-    const error = inventory.error
-        ? queryErrorMessage(inventory.error, "No se pudo consultar Activos Fijos.")
+    const [v_empleado, fn_asignarEmpleado] = useState(""),
+        [v_tarjeta, fn_asignarTarjeta] = useState(""),
+        [v_numero, fn_asignarNumero] = useState(""),
+        [v_consulta, fn_asignarConsulta] = useState(""),
+        [v_filtros, fn_asignarFiltros] = useState(""),
+        [v_desplazamiento, fn_asignarDesplazamiento] = useState(0);
+    const v_parametrosInventario = new URLSearchParams(v_filtros);
+    if (usuarioId) v_parametrosInventario.set("usuarioId", usuarioId);
+    if (equipoId) v_parametrosInventario.set("equipoId", equipoId);
+    if (fixedEmployee) v_parametrosInventario.set("empleado", String(fixedEmployee));
+    v_parametrosInventario.set("offset", String(v_desplazamiento));
+    const v_inventario = useConsultaPlataforma<Resultado>(`/inventory/${type}?${v_parametrosInventario}`);
+    const v_resultado = v_inventario.isFetching ? null : (v_inventario.data ?? null);
+    const v_estaOcupado = v_inventario.isFetching;
+    const v_esDenegado = v_inventario.error instanceof ErrorPlataforma && v_inventario.error.status === 403;
+    const v_error = v_inventario.error
+        ? fn_obtenerMensajeErrorConsulta(v_inventario.error, "No se pudo consultar Activos Fijos.")
         : "";
-    function search(e?: { preventDefault(): void }) {
+    function fn_buscar(e?: { preventDefault(): void }) {
         e?.preventDefault();
-        setFilters(
+        fn_asignarFiltros(
             new URLSearchParams(
-                Object.entries({ empleado, tarjeta, numero, q })
+                Object.entries({ empleado: v_empleado, tarjeta: v_tarjeta, numero: v_numero, q: v_consulta })
                     .filter(([, value]) => value.trim())
                     .map(([key, value]) => [key, value.trim()]),
             ).toString(),
         );
-        setOffset(0);
+        fn_asignarDesplazamiento(0);
         // Con los mismos filtros, «Consultar» vuelve a pedir los datos.
-        void inventory.refetch();
+        void v_inventario.refetch();
     }
-    const FilterContainer = embedded ? "div" : "form";
+    const ContenedorFiltro = embedded ? "div" : "form";
     return (
         <section className={styles.card} aria-label="Inventario institucional">
             <div className={styles.toolbar}>
@@ -105,22 +105,22 @@ export function InventoryCatalog({
                         Origen: Activos Fijos. La ficha técnica se completa en Tickets.
                     </p>
                 </div>
-                <Button
+                <Boton
                     type="button"
                     variant="outlined"
-                    state={busy ? "disabled" : "default"}
-                    onClick={() => void inventory.refetch()}
+                    state={v_estaOcupado ? "disabled" : "default"}
+                    onClick={() => void v_inventario.refetch()}
                 >
                     Actualizar bienes
-                </Button>
+                </Boton>
             </div>
-            {!denied && (
-                <FilterContainer
-                    onSubmit={embedded ? undefined : search}
+            {!v_esDenegado && (
+                <ContenedorFiltro
+                    onSubmit={embedded ? undefined : fn_buscar}
                     onKeyDown={(e) => {
                         if (embedded && e.key === "Enter") {
                             e.preventDefault();
-                            search();
+                            fn_buscar();
                         }
                     }}
                     className={styles.toolbar}
@@ -132,8 +132,8 @@ export function InventoryCatalog({
                                 className={styles.control}
                                 type="number"
                                 min="1"
-                                value={empleado}
-                                onChange={(e) => setEmpleado(e.target.value)}
+                                value={v_empleado}
+                                onChange={(e) => fn_asignarEmpleado(e.target.value)}
                             />
                         </label>
                     )}
@@ -142,8 +142,8 @@ export function InventoryCatalog({
                         <input
                             className={styles.control}
                             maxLength={40}
-                            value={tarjeta}
-                            onChange={(e) => setTarjeta(e.target.value)}
+                            value={v_tarjeta}
+                            onChange={(e) => fn_asignarTarjeta(e.target.value)}
                         />
                     </label>
                     <label className={styles.field}>
@@ -153,8 +153,8 @@ export function InventoryCatalog({
                             inputMode="numeric"
                             pattern="[0-9]*"
                             maxLength={16}
-                            value={numero}
-                            onChange={(e) => setNumero(e.target.value)}
+                            value={v_numero}
+                            onChange={(e) => fn_asignarNumero(e.target.value)}
                         />
                     </label>
                     <label className={styles.field}>
@@ -162,27 +162,27 @@ export function InventoryCatalog({
                         <input
                             className={styles.control}
                             maxLength={100}
-                            value={q}
-                            onChange={(e) => setQ(e.target.value)}
+                            value={v_consulta}
+                            onChange={(e) => fn_asignarConsulta(e.target.value)}
                         />
                     </label>
-                    <Button
+                    <Boton
                         type={embedded ? "button" : "submit"}
-                        onClick={embedded ? () => search() : undefined}
-                        state={busy ? "disabled" : "default"}
+                        onClick={embedded ? () => fn_buscar() : undefined}
+                        state={v_estaOcupado ? "disabled" : "default"}
                     >
                         Consultar bienes
-                    </Button>
-                </FilterContainer>
+                    </Boton>
+                </ContenedorFiltro>
             )}
-            {busy && <Skeleton variant="table" rows={4} label="Consultando Activos Fijos…" />}
-            {error && (
+            {v_estaOcupado && <Esqueleto variant="table" rows={4} label="Consultando Activos Fijos…" />}
+            {v_error && (
                 <p role="alert" className={styles.error}>
-                    {error}
+                    {v_error}
                 </p>
             )}
-            {result?.message && <p role="status">{result.message}</p>}
-            {result && !result.message && (
+            {v_resultado?.message && <p role="status">{v_resultado.message}</p>}
+            {v_resultado && !v_resultado.message && (
                 <>
                     <div className={styles.tableRegion}>
                         <table className={styles.table}>
@@ -195,7 +195,7 @@ export function InventoryCatalog({
                                 </tr>
                             </thead>
                             <tbody>
-                                {result.items.map((i, index) => (
+                                {v_resultado.items.map((i, index) => (
                                     <tr key={`${i.referencia}:${i.tarjeta}:${i.empleado}:${index}`}>
                                         <td>
                                             <strong>{i.numeroInventario}</strong>
@@ -245,7 +245,7 @@ export function InventoryCatalog({
                             </tbody>
                         </table>
                     </div>
-                    {!result.items.length && (
+                    {!v_resultado.items.length && (
                         <p role="status">
                             No se encontraron bienes vigentes con estos filtros. Revisa el código de empleado
                             y la tarjeta en Activos Fijos.
@@ -253,26 +253,26 @@ export function InventoryCatalog({
                     )}
                     <div className={styles.toolbar}>
                         <p className={styles.muted}>
-                            {result.items.length} asignaciones en esta página · Página{" "}
-                            {Math.floor(offset / 50) + 1}
+                            {v_resultado.items.length} asignaciones en esta página · Página{" "}
+                            {Math.floor(v_desplazamiento / 50) + 1}
                         </p>
                         <div className={styles.actions}>
-                            <Button
+                            <Boton
                                 type="button"
                                 variant="outlined"
-                                state={busy || !offset ? "disabled" : "default"}
-                                onClick={() => setOffset((v) => Math.max(0, v - 50))}
+                                state={v_estaOcupado || !v_desplazamiento ? "disabled" : "default"}
+                                onClick={() => fn_asignarDesplazamiento((v) => Math.max(0, v - 50))}
                             >
                                 Bienes anteriores
-                            </Button>
-                            <Button
+                            </Boton>
+                            <Boton
                                 type="button"
                                 variant="outlined"
-                                state={busy || !result.hayMas ? "disabled" : "default"}
-                                onClick={() => setOffset((v) => v + 50)}
+                                state={v_estaOcupado || !v_resultado.hayMas ? "disabled" : "default"}
+                                onClick={() => fn_asignarDesplazamiento((v) => v + 50)}
                             >
                                 Bienes siguientes
-                            </Button>
+                            </Boton>
                         </div>
                     </div>
                 </>
@@ -280,15 +280,15 @@ export function InventoryCatalog({
         </section>
     );
 }
-export function InventoryPicker({
+export function SelectorInventario({
     type,
     onSelect,
 }: {
     type: string;
-    onSelect: (item: InventoryItem) => void;
+    onSelect: (item: ElementoInventario) => void;
 }) {
     return (
-        <InventoryCatalog
+        <CatalogoInventario
             type={type}
             onSelect={onSelect}
             embedded

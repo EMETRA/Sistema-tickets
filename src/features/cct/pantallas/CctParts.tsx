@@ -1,50 +1,56 @@
 "use client";
 import { useEffect, useRef, useState, useEffectEvent } from "react";
-import { Button } from "@/components/atoms/Button";
-import { platformFetch, PlatformError } from "@/compartido/plataforma/client";
-import { cctLabel, cctQuery, CCT_STATES, type CctPage, type CctRow } from "@/features/cct/servicios/cct";
+import { Boton } from "@/components/atoms/Button";
+import { fn_consultarPlataforma, ErrorPlataforma } from "@/compartido/plataforma/client";
+import {
+    fn_obtenerEtiquetaCct,
+    fn_obtenerConsultaCct,
+    ESTADOS_CCT,
+    type PaginaCct,
+    type FilaCct,
+} from "@/features/cct/servicios/cct";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 import local from "./CctWorkspace.module.scss";
-export const cctError = (e: unknown) =>
+export const fn_obtenerErrorCct = (e: unknown) =>
     (e instanceof Error ? e.message : "No se pudo completar la operación.") +
-    (e instanceof PlatformError && e.reference ? " Referencia: " + e.reference : "");
-function shownValue(key: string, value: string | null, row: CctRow) {
+    (e instanceof ErrorPlataforma && e.reference ? " Referencia: " + e.reference : "");
+function fn_obtenerValorMostrado(key: string, value: string | null, row: FilaCct) {
     if (value == null) return "No registrado";
-    if (key === "ESTATUS" && row.AVISO) return CCT_STATES[value] || value;
+    if (key === "ESTATUS" && row.AVISO) return ESTADOS_CCT[value] || value;
     if (/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value))
         return (
             value.slice(8, 10) + "/" + value.slice(5, 7) + "/" + value.slice(0, 4) + " · " + value.slice(11)
         );
     return value;
 }
-export function CctData({ row }: { row: CctRow }) {
+export function DatosCct({ row }: { row: FilaCct }) {
     return (
         <dl className={local.data}>
             {Object.entries(row)
                 .filter(([, value]) => value !== null && value !== "")
                 .map(([key, value]) => (
                     <div key={key}>
-                        <dt>{cctLabel(key)}</dt>
-                        <dd>{shownValue(key, value, row)}</dd>
+                        <dt>{fn_obtenerEtiquetaCct(key)}</dt>
+                        <dd>{fn_obtenerValorMostrado(key, value, row)}</dd>
                     </div>
                 ))}
         </dl>
     );
 }
-export function CctTable({
+export function TablaCct({
     items,
     onSelect,
     label = "Resultados",
     columns,
     wide = false,
 }: {
-    items: CctRow[];
-    onSelect?: (row: CctRow) => void;
+    items: FilaCct[];
+    onSelect?: (row: FilaCct) => void;
     label?: string;
     columns?: string[];
     wide?: boolean;
 }) {
-    const preferred = [
+    const v_preferido = [
         "AVISO",
         "SERIE",
         "REMISION",
@@ -82,12 +88,12 @@ export function CctTable({
         "OBSERVACION",
         "OBSERVACIONES",
     ];
-    const keys = items.length
-        ? (columns || preferred.filter((k) => items.some((r) => k in r))).filter((k) =>
+    const v_claves = items.length
+        ? (columns || v_preferido.filter((k) => items.some((r) => k in r))).filter((k) =>
               items.some((r) => k in r),
           )
         : [];
-    const shown = keys.length ? keys : Object.keys(items[0] || {}).slice(0, 5);
+    const v_mostrado = v_claves.length ? v_claves : Object.keys(items[0] || {}).slice(0, 5);
     if (!items.length) return <p className={local.empty}>No hay registros para esta consulta.</p>;
     return (
         <div
@@ -106,8 +112,8 @@ export function CctTable({
                 <caption className={local.tableCaption}>{label}</caption>
                 <thead>
                     <tr>
-                        {shown.map((k) => (
-                            <th key={k}>{cctLabel(k)}</th>
+                        {v_mostrado.map((k) => (
+                            <th key={k}>{fn_obtenerEtiquetaCct(k)}</th>
                         ))}
                         {onSelect && <th>Acción</th>}
                     </tr>
@@ -115,16 +121,16 @@ export function CctTable({
                 <tbody>
                     {items.map((row, i) => (
                         <tr key={i}>
-                            {shown.map((k) => (
-                                <td key={k} data-label={cctLabel(k)}>
-                                    {row[k] == null ? "—" : shownValue(k, row[k], row)}
+                            {v_mostrado.map((k) => (
+                                <td key={k} data-label={fn_obtenerEtiquetaCct(k)}>
+                                    {row[k] == null ? "—" : fn_obtenerValorMostrado(k, row[k], row)}
                                 </td>
                             ))}
                             {onSelect && (
                                 <td>
-                                    <Button variant="outlined" onClick={() => onSelect(row)}>
+                                    <Boton variant="outlined" onClick={() => onSelect(row)}>
                                         Ver detalle
-                                    </Button>
+                                    </Boton>
                                 </td>
                             )}
                         </tr>
@@ -134,12 +140,12 @@ export function CctTable({
         </div>
     );
 }
-export function CctPager({
+export function PaginadorCct({
     data,
     onPage,
     disabled,
 }: {
-    data: CctPage;
+    data: PaginaCct;
     onPage: (offset: number) => void;
     disabled: boolean;
 }) {
@@ -149,25 +155,25 @@ export function CctPager({
                 {data.total} registros · Página {Math.floor(data.offset / 50) + 1}
             </span>
             <div className={local.buttons}>
-                <Button
+                <Boton
                     variant="outlined"
                     state={disabled || !data.offset ? "disabled" : "default"}
                     onClick={() => onPage(Math.max(0, data.offset - 50))}
                 >
                     Anterior
-                </Button>
-                <Button
+                </Boton>
+                <Boton
                     variant="outlined"
                     state={disabled || !data.hayMas ? "disabled" : "default"}
                     onClick={() => onPage(data.offset + 50)}
                 >
                     Siguiente
-                </Button>
+                </Boton>
             </div>
         </div>
     );
 }
-export function CctPicker({
+export function SelectorCct({
     kind,
     label,
     value,
@@ -186,51 +192,51 @@ export function CctPicker({
     module?: string;
     id?: string;
 }) {
-    const [q, setQ] = useState(""),
-        [items, setItems] = useState<CctRow[]>([]),
-        [offset, setOffset] = useState(0),
-        [more, setMore] = useState(false),
-        [error, setError] = useState(""),
-        [busy, setBusy] = useState(false);
-    const request = useRef<AbortController | null>(null);
-    async function load(next = 0) {
-        request.current?.abort();
-        const ctl = new AbortController();
-        request.current = ctl;
-        setBusy(true);
-        setError("");
+    const [v_consulta, fn_asignarConsulta] = useState(""),
+        [v_elementos, fn_asignarElementos] = useState<FilaCct[]>([]),
+        [v_desplazamiento, fn_asignarDesplazamiento] = useState(0),
+        [v_hayMas, fn_asignarHayMas] = useState(false),
+        [v_error, fn_asignarError] = useState(""),
+        [v_estaOcupado, fn_asignarEstaOcupado] = useState(false);
+    const v_solicitud = useRef<AbortController | null>(null);
+    async function fn_cargar(next = 0) {
+        v_solicitud.current?.abort();
+        const v_ctl = new AbortController();
+        v_solicitud.current = v_ctl;
+        fn_asignarEstaOcupado(true);
+        fn_asignarError("");
         try {
-            const r = await platformFetch<{ items: CctRow[]; hayMas: boolean }>(
+            const v_r = await fn_consultarPlataforma<{ items: FilaCct[]; hayMas: boolean }>(
                 "/cct/catalogos?" +
-                    cctQuery({
+                    fn_obtenerConsultaCct({
                         tipo: kind,
-                        q,
+                        q: v_consulta,
                         offset: String(next),
                         ...(module ? { modulo: module } : {}),
                     }),
-                { signal: ctl.signal },
+                { signal: v_ctl.signal },
             );
-            if (ctl.signal.aborted) return;
-            setItems((previous) => {
-                if (next) return [...previous, ...r.items];
-                const selected = previous.find((item) => item.ID === value);
-                return selected && !r.items.some((item) => item.ID === value)
-                    ? [selected, ...r.items]
-                    : r.items;
+            if (v_ctl.signal.aborted) return;
+            fn_asignarElementos((previous) => {
+                if (next) return [...previous, ...v_r.items];
+                const v_seleccionado = previous.find((item) => item.ID === value);
+                return v_seleccionado && !v_r.items.some((item) => item.ID === value)
+                    ? [v_seleccionado, ...v_r.items]
+                    : v_r.items;
             });
-            setOffset(next);
-            setMore(r.hayMas);
+            fn_asignarDesplazamiento(next);
+            fn_asignarHayMas(v_r.hayMas);
         } catch (e) {
-            if (!ctl.signal.aborted) setError(cctError(e));
+            if (!v_ctl.signal.aborted) fn_asignarError(fn_obtenerErrorCct(e));
         } finally {
-            if (!ctl.signal.aborted) setBusy(false);
+            if (!v_ctl.signal.aborted) fn_asignarEstaOcupado(false);
         }
     }
-    const loadOnChange = useEffectEvent(() => void load());
+    const fn_cargarEnCambio = useEffectEvent(() => void fn_cargar());
     useEffect(() => {
-        loadOnChange();
-        const current = request;
-        return () => current.current?.abort();
+        fn_cargarEnCambio();
+        const v_actual = v_solicitud;
+        return () => v_actual.current?.abort();
     }, [kind]);
     return (
         <fieldset className={local.picker} disabled={disabled}>
@@ -247,10 +253,10 @@ export function CctPicker({
                 onChange={(e) => onChange(e.target.value)}
             >
                 <option value="">{optional ? "Todos" : "Selecciona una opción"}</option>
-                {value && !items.some((r) => r.ID === value) && (
+                {value && !v_elementos.some((r) => r.ID === value) && (
                     <option value={value}>Código {value} · valor actual</option>
                 )}
-                {items.map((r) => (
+                {v_elementos.map((r) => (
                     <option value={r.ID!} key={r.ID}>
                         {r.NOMBRE} · {r.ID}
                     </option>
@@ -262,33 +268,33 @@ export function CctPicker({
                     <input
                         className={styles.control}
                         aria-label={"Buscar " + label.toLowerCase()}
-                        value={q}
-                        onChange={(e) => setQ(e.target.value)}
+                        value={v_consulta}
+                        onChange={(e) => fn_asignarConsulta(e.target.value)}
                         placeholder="Buscar por descripción"
                     />
-                    <Button
+                    <Boton
                         type="button"
                         variant="outlined"
-                        state={busy ? "disabled" : "default"}
-                        onClick={() => void load()}
+                        state={v_estaOcupado ? "disabled" : "default"}
+                        onClick={() => void fn_cargar()}
                     >
                         Buscar
-                    </Button>
+                    </Boton>
                 </div>
-                {more && (
-                    <Button
+                {v_hayMas && (
+                    <Boton
                         type="button"
                         variant="outlined"
-                        state={busy ? "disabled" : "default"}
-                        onClick={() => void load(offset + 50)}
+                        state={v_estaOcupado ? "disabled" : "default"}
+                        onClick={() => void fn_cargar(v_desplazamiento + 50)}
                     >
                         Cargar más opciones
-                    </Button>
+                    </Boton>
                 )}
             </details>
-            {error && (
+            {v_error && (
                 <p role="alert" className={styles.error}>
-                    {error}
+                    {v_error}
                 </p>
             )}
         </fieldset>

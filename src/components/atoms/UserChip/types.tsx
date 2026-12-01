@@ -1,7 +1,7 @@
-import { AvatarProps } from "@/components/atoms/Avatar";
+import { PropsAvatar } from "@/components/atoms/Avatar";
 
-export interface UserChipProps {
+export interface PropsChipUsuario {
     userName: string;
-    avatarProps?: Pick<AvatarProps, "initials" | "src">;
+    avatarProps?: Pick<PropsAvatar, "initials" | "src">;
     className?: string;
 }

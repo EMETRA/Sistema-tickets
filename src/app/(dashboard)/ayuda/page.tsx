@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
-import { usePlatform } from "@/compartido/plataforma/context";
-import { startTour } from "@/features/recorrido/servicios/tour";
+import { usePlataforma } from "@/compartido/plataforma/context";
+import { fn_iniciarRecorrido } from "@/features/recorrido/servicios/tour";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
-export default function HelpPage() {
-    const { data } = usePlatform();
+export default function PaginaAyuda() {
+    const { data: v_datos } = usePlataforma();
     return (
         <section className={styles.page}>
             <article className={styles.card}>
@@ -14,7 +14,7 @@ export default function HelpPage() {
                     ajustar el tamaño de la letra o el modo oscuro.
                 </p>
                 <div className={styles.actions}>
-                    <button type="button" className={styles.link} onClick={startTour}>
+                    <button type="button" className={styles.link} onClick={fn_iniciarRecorrido}>
                         Ver recorrido guiado
                     </button>
                 </div>
@@ -45,7 +45,7 @@ export default function HelpPage() {
                     <Link className={styles.link} href="/aplicaciones">
                         Ver aplicaciones autorizadas
                     </Link>
-                    {data && (
+                    {v_datos && (
                         <Link className={styles.link} href="/espacio/calendario">
                             Ver calendario de mi equipo
                         </Link>

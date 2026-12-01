@@ -1,4 +1,4 @@
-export const CREATE_TICKET_MUTATION = `
+export const MUTACION_CREAR_TICKET = `
     mutation CreateTicket($input: CreateTicketInput!, $files: [Upload!]) {
         createTicket(input: $input, files: $files) {
             ticket {

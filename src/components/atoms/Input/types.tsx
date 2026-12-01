@@ -1,13 +1,13 @@
 /**
  * Estados del componente Input
  */
-type InputState = "default" | "focus" | "error" | "disabled";
+type EstadoEntrada = "default" | "focus" | "error" | "disabled";
 
 /**
  * Propiedades del componente Input que extienden un input normal de React.
  */
-interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
-    state?: InputState;
+interface PropsEntrada extends React.InputHTMLAttributes<HTMLInputElement> {
+    state?: EstadoEntrada;
     className?: string;
     errorMessage?: string;
     type?: React.HTMLInputTypeAttribute;
@@ -16,4 +16,4 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
     iconcolor?: string;
 }
 
-export type { InputProps, InputState };
+export type { PropsEntrada, EstadoEntrada };

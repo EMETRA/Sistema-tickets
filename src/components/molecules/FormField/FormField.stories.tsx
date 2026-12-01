@@ -1,22 +1,22 @@
 import { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { FormField } from ".";
-import { Input } from "../../atoms/Input";
+import { CampoFormulario } from ".";
+import { Entrada } from "../../atoms/Input";
 
-const meta = {
+const META = {
     title: "Molecules/FormField",
-    component: FormField,
+    component: CampoFormulario,
     tags: ["autodocs"],
-} satisfies Meta<typeof FormField>;
+} satisfies Meta<typeof CampoFormulario>;
 
-export default meta;
+export default META;
 
-type Story = StoryObj<typeof meta>;
+type Historia = StoryObj<typeof META>;
 
-export const Default: Story = {
+export const Predeterminado: Historia = {
     args: {
         label: "Email",
         htmlFor: "email",
         required: true,
-        children: <Input id="email" placeholder="email@ejemplo.com" />,
+        children: <Entrada id="email" placeholder="email@ejemplo.com" />,
     },
 };

@@ -1,12 +1,12 @@
-import { CardSwitchOption } from "../../../../components/molecules/CardSwitch/types";
+import { OpcionTarjetaInterruptor } from "../../../../components/molecules/CardSwitch/types";
 
-export interface ProfileHeaderProps {
+export interface PropsEncabezadoPerfil {
     bannerSrc: string;
     avatarSrc?: string;
     initials: string;
     name: string;
     role: string;
-    switchOptions: CardSwitchOption[];
+    switchOptions: OpcionTarjetaInterruptor[];
     switchValue: string;
     onSwitchChange: (value: string) => void;
 }

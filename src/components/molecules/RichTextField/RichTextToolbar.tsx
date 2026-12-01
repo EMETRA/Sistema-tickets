@@ -2,28 +2,28 @@
 
 import React, { useEffect, useState } from "react";
 import { Editor } from "@tiptap/react";
-import { Icon } from "../../atoms/Icon";
+import { Icono } from "../../atoms/Icon";
 import classNames from "classnames";
 import styles from "./RichTextField.module.scss";
 
-export const RichTextToolbar = ({ editor }: { editor: Editor }) => {
-    const [, setUpdate] = useState(0);
+export const BarraHerramientasTextoEnriquecidas = ({ editor }: { editor: Editor }) => {
+    const [, fn_asignarActualizacion] = useState(0);
 
     useEffect(() => {
         if (!editor) return;
 
-        const handler = () => setUpdate((prev) => prev + 1);
+        const fn_obtenerManejador = () => fn_asignarActualizacion((prev) => prev + 1);
 
         // Escuchamos transacciones para actualizar el estado visual de los botones
-        editor.on("transaction", handler);
+        editor.on("transaction", fn_obtenerManejador);
         return () => {
-            editor.off("transaction", handler);
+            editor.off("transaction", fn_obtenerManejador);
         };
     }, [editor]);
 
     if (!editor) return null;
 
-    const buttons = [
+    const v_botones = [
         { icon: "letra-b", action: () => editor.chain().focus().toggleBold().run(), name: "bold" },
         { icon: "fuente-cursiva", action: () => editor.chain().focus().toggleItalic().run(), name: "italic" },
         { icon: "subrayar", action: () => editor.chain().focus().toggleUnderline().run(), name: "underline" },
@@ -37,7 +37,7 @@ export const RichTextToolbar = ({ editor }: { editor: Editor }) => {
 
     return (
         <div className={styles.toolbar}>
-            {buttons.map((btn, i) => (
+            {v_botones.map((btn, i) => (
                 <button
                     key={i}
                     type="button"
@@ -46,7 +46,7 @@ export const RichTextToolbar = ({ editor }: { editor: Editor }) => {
                         [styles.active]: editor.isActive(btn.name),
                     })}
                 >
-                    <Icon name={btn.icon} size={10} />
+                    <Icono name={btn.icon} size={10} />
                 </button>
             ))}
         </div>

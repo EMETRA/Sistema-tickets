@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { Image } from "./index";
+import { Imagen } from "./index";
 
-const meta: Meta<typeof Image> = { title: "Atoms/Image", component: Image, tags: ["autodocs"] };
-export default meta;
-export const Default: StoryObj<typeof Image> = {
+const META: Meta<typeof Imagen> = { title: "Atoms/Image", component: Imagen, tags: ["autodocs"] };
+export default META;
+export const Predeterminado: StoryObj<typeof Imagen> = {
     args: {
         src: "/images/image.png",
         alt: "Logo Emetra o Imagen de prueba",

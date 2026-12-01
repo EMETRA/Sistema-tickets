@@ -1,15 +1,15 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Icon } from "@/components/atoms/Icon";
-import { WorkspaceIcon } from "@/components/atoms/WorkspaceIcon/WorkspaceIcon";
-import { TicketDetail } from "@/features/tickets/componentes/TicketDetail";
-import { usePlatformQuery } from "@/compartido/plataforma/query";
-import { readRecents } from "@/compartido/plataforma/recents";
-import { useCommandPalette } from "@/compartido/estado/useCommandPalette";
+import { Icono } from "@/components/atoms/Icon";
+import { IconoEspacio } from "@/components/atoms/WorkspaceIcon/WorkspaceIcon";
+import { DetalleTicket } from "@/features/tickets/componentes/TicketDetail";
+import { useConsultaPlataforma } from "@/compartido/plataforma/query";
+import { fn_leerRecientes } from "@/compartido/plataforma/recents";
+import { usePaletaComando } from "@/compartido/estado/useCommandPalette";
 import styles from "./CommandPalette.module.scss";
 
-export type PaletteItem = {
+export type ElementoPaleta = {
     id: string;
     label: string;
     group: "Acciones" | "Ir a" | "Aplicaciones" | "Módulos" | "Informática" | "Tickets" | "Recientes";
@@ -23,15 +23,15 @@ export type PaletteItem = {
     keywords?: string;
 };
 
-type TicketRow = { id: number; codigo: string; titulo: string; estadoNombre?: string; estado?: number };
-const STATE: Record<number, string> = {
+type FilaTicket = { id: number; codigo: string; titulo: string; estadoNombre?: string; estado?: number };
+const ESTADO: Record<number, string> = {
     1: "Sin asignar",
     2: "Asignado",
     3: "En atención",
     4: "Cancelado",
     5: "Resuelto",
 };
-const ORDER: PaletteItem["group"][] = [
+const ORDEN: ElementoPaleta["group"][] = [
     "Recientes",
     "Acciones",
     "Tickets",
@@ -41,141 +41,143 @@ const ORDER: PaletteItem["group"][] = [
     "Informática",
 ];
 
-const normalize = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const fn_normalizar = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-function score(item: PaletteItem, terms: string[]) {
-    const label = normalize(item.label);
-    const haystack = normalize(`${item.label} ${item.hint || ""} ${item.keywords || ""}`);
-    if (!terms.every((t) => haystack.includes(t))) return -1;
-    let value = 0;
+function fn_obtenerPuntaje(item: ElementoPaleta, terms: string[]) {
+    const v_etiqueta = fn_normalizar(item.label);
+    const v_pajar = fn_normalizar(`${item.label} ${item.hint || ""} ${item.keywords || ""}`);
+    if (!terms.every((t) => v_pajar.includes(t))) return -1;
+    let v_valor = 0;
     for (const t of terms) {
-        if (label.startsWith(t)) value += 6;
-        else if (label.split(/\s+/).some((w) => w.startsWith(t))) value += 4;
-        else if (label.includes(t)) value += 2;
-        else value += 1;
+        if (v_etiqueta.startsWith(t)) v_valor += 6;
+        else if (v_etiqueta.split(/\s+/).some((w) => w.startsWith(t))) v_valor += 4;
+        else if (v_etiqueta.includes(t)) v_valor += 2;
+        else v_valor += 1;
     }
-    return value;
+    return v_valor;
 }
 
 /** Buscador global: ⌘K / Ctrl+K o la tecla «/» fuera de un campo de texto. */
-export function CommandPalette({ items, ticketScope }: { items: PaletteItem[]; ticketScope?: string }) {
-    const router = useRouter();
-    const { open, hide, toggle } = useCommandPalette();
-    const [query, setQuery] = useState("");
-    const [active, setActive] = useState(0);
-    const [ticketId, setTicketId] = useState<string | null>(null);
-    const dialog = useRef<HTMLDialogElement>(null);
-    const input = useRef<HTMLInputElement>(null);
-    const list = useRef<HTMLUListElement>(null);
+export function PaletaComando({ items, ticketScope }: { items: ElementoPaleta[]; ticketScope?: string }) {
+    const v_enrutador = useRouter();
+    const { open: v_estaAbierto, hide: fn_ocultar, toggle: fn_alternar } = usePaletaComando();
+    const [v_consulta, fn_asignarConsulta] = useState("");
+    const [v_activo, fn_asignarActivo] = useState(0);
+    const [v_idTicket, fn_asignarIdTicket] = useState<string | null>(null);
+    const v_dialogo = useRef<HTMLDialogElement>(null);
+    const v_entrada = useRef<HTMLInputElement>(null);
+    const v_lista = useRef<HTMLUListElement>(null);
 
     useEffect(() => {
-        const onKey = (event: KeyboardEvent) => {
-            const target = event.target as HTMLElement | null;
-            const typing = !!target?.closest("input, textarea, select, [contenteditable=true]");
+        const fn_manejarTecla = (event: KeyboardEvent) => {
+            const v_destino = event.target as HTMLElement | null;
+            const v_estaEscribiendo = !!v_destino?.closest("input, textarea, select, [contenteditable=true]");
             if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
                 event.preventDefault();
-                toggle();
-            } else if (event.key === "/" && !typing && !document.querySelector("dialog[open]")) {
+                fn_alternar();
+            } else if (event.key === "/" && !v_estaEscribiendo && !document.querySelector("dialog[open]")) {
                 event.preventDefault();
-                toggle();
+                fn_alternar();
             }
         };
-        window.addEventListener("keydown", onKey);
-        return () => window.removeEventListener("keydown", onKey);
-    }, [toggle]);
+        window.addEventListener("keydown", fn_manejarTecla);
+        return () => window.removeEventListener("keydown", fn_manejarTecla);
+    }, [fn_alternar]);
 
     useEffect(() => {
-        const node = dialog.current;
-        if (!node) return;
-        if (open && !node.open) {
-            node.showModal();
-            requestAnimationFrame(() => input.current?.focus());
+        const v_nodo = v_dialogo.current;
+        if (!v_nodo) return;
+        if (v_estaAbierto && !v_nodo.open) {
+            v_nodo.showModal();
+            requestAnimationFrame(() => v_entrada.current?.focus());
         }
-        if (!open && node.open) node.close();
-    }, [open]);
+        if (!v_estaAbierto && v_nodo.open) v_nodo.close();
+    }, [v_estaAbierto]);
 
     // Tickets propios (o de la bandeja) para encontrarlos por código o asunto.
     // Tickets para buscar por código o título (solo mientras el buscador está abierto).
-    const ticketsQuery = usePlatformQuery<{ items: TicketRow[] }>(
-        open && ticketScope ? `/tickets?scope=${ticketScope}&limit=50` : null,
+    const v_consultaTickets = useConsultaPlataforma<{ items: FilaTicket[] }>(
+        v_estaAbierto && ticketScope ? `/tickets?scope=${ticketScope}&limit=50` : null,
     );
-    const tickets = useMemo(() => ticketsQuery.data?.items ?? [], [ticketsQuery.data]);
+    const v_tickets = useMemo(() => v_consultaTickets.data?.items ?? [], [v_consultaTickets.data]);
 
-    const results = useMemo(() => {
-        const terms = normalize(query).split(/\s+/).filter(Boolean);
-        const ticketItems: PaletteItem[] = tickets.map((t) => ({
+    const v_resultados = useMemo(() => {
+        const v_terminos = fn_normalizar(v_consulta).split(/\s+/).filter(Boolean);
+        const v_elementosTicket: ElementoPaleta[] = v_tickets.map((t) => ({
             id: "ticket-" + t.id,
             label: `${t.codigo || "#" + t.id} · ${t.titulo}`,
-            hint: t.estadoNombre || STATE[t.estado || 0],
+            hint: t.estadoNombre || ESTADO[t.estado || 0],
             group: "Tickets",
             icon: "ticket-solid",
-            run: () => setTicketId(String(t.id)),
+            run: () => fn_asignarIdTicket(String(t.id)),
         }));
-        if (!terms.length) {
-            const recents: PaletteItem[] = (open ? readRecents() : []).slice(0, 4).map((r) => ({
-                id: "reciente-" + r.path,
-                label: r.title,
-                hint: r.area,
-                group: "Recientes",
-                icon: "clock-rotate-left-solid",
-                href: r.path,
-            }));
+        if (!v_terminos.length) {
+            const v_recientes: ElementoPaleta[] = (v_estaAbierto ? fn_leerRecientes() : [])
+                .slice(0, 4)
+                .map((r) => ({
+                    id: "reciente-" + r.path,
+                    label: r.title,
+                    hint: r.area,
+                    group: "Recientes",
+                    icon: "clock-rotate-left-solid",
+                    href: r.path,
+                }));
             return [
-                ...recents,
+                ...v_recientes,
                 ...items.filter((i) => i.group === "Acciones"),
-                ...ticketItems.slice(0, 3),
+                ...v_elementosTicket.slice(0, 3),
                 ...items.filter((i) => i.group === "Ir a").slice(0, 6),
                 ...items.filter((i) => i.group === "Aplicaciones"),
             ];
         }
-        return [...items, ...ticketItems]
-            .map((item) => ({ item, value: score(item, terms) }))
+        return [...items, ...v_elementosTicket]
+            .map((item) => ({ item, value: fn_obtenerPuntaje(item, v_terminos) }))
             .filter((r) => r.value >= 0)
-            .sort((a, b) => ORDER.indexOf(a.item.group) - ORDER.indexOf(b.item.group) || b.value - a.value)
-            .reduce<PaletteItem[]>((acc, { item }) => {
+            .sort((a, b) => ORDEN.indexOf(a.item.group) - ORDEN.indexOf(b.item.group) || b.value - a.value)
+            .reduce<ElementoPaleta[]>((acc, { item }) => {
                 // Hasta 6 por grupo: la lista sigue siendo legible.
                 if (acc.filter((i) => i.group === item.group).length < 6) acc.push(item);
                 return acc;
             }, []);
-    }, [items, query, tickets, open]);
+    }, [items, v_consulta, v_tickets, v_estaAbierto]);
 
-    const groups = ORDER.map((group) => ({
+    const v_grupos = ORDEN.map((group) => ({
         group,
-        entries: results.filter((r) => r.group === group),
+        entries: v_resultados.filter((r) => r.group === group),
     })).filter((g) => g.entries.length);
-    const flat = groups.flatMap((g) => g.entries);
-    const current = Math.min(active, Math.max(0, flat.length - 1));
+    const v_plano = v_grupos.flatMap((g) => g.entries);
+    const v_actual = Math.min(v_activo, Math.max(0, v_plano.length - 1));
 
     useEffect(() => {
-        list.current
-            ?.querySelector<HTMLElement>(`[data-index="${current}"]`)
+        v_lista.current
+            ?.querySelector<HTMLElement>(`[data-index="${v_actual}"]`)
             ?.scrollIntoView({ block: "nearest" });
-    }, [current]);
+    }, [v_actual]);
 
-    const close = () => {
-        hide();
-        setQuery("");
-        setActive(0);
+    const fn_cerrar = () => {
+        fn_ocultar();
+        fn_asignarConsulta("");
+        fn_asignarActivo(0);
     };
-    const choose = (item: PaletteItem | undefined) => {
+    const fn_elegir = (item: ElementoPaleta | undefined) => {
         if (!item) return;
-        close();
+        fn_cerrar();
         if (item.run) item.run();
-        else if (item.href) router.push(item.href);
+        else if (item.href) v_enrutador.push(item.href);
     };
 
     return (
         <>
             <dialog
-                ref={dialog}
+                ref={v_dialogo}
                 className={styles.dialog}
                 aria-label="Buscar en el panel"
                 onCancel={(e) => {
                     e.preventDefault();
-                    close();
+                    fn_cerrar();
                 }}
                 onClick={(e) => {
-                    if (e.target === dialog.current) close();
+                    if (e.target === v_dialogo.current) fn_cerrar();
                 }}
             >
                 <div className={styles.searchRow}>
@@ -195,52 +197,54 @@ export function CommandPalette({ items, ticketScope }: { items: PaletteItem[]; t
                         />
                     </svg>
                     <input
-                        ref={input}
+                        ref={v_entrada}
                         role="combobox"
                         aria-expanded="true"
                         aria-controls="palette-results"
-                        aria-activedescendant={flat[current] ? "palette-" + current : undefined}
+                        aria-activedescendant={v_plano[v_actual] ? "palette-" + v_actual : undefined}
                         aria-label="Buscar aplicaciones, módulos, tickets o secciones"
                         placeholder="Buscar aplicaciones, módulos, tickets o secciones…"
-                        value={query}
+                        value={v_consulta}
                         onChange={(e) => {
-                            setQuery(e.target.value);
-                            setActive(0);
+                            fn_asignarConsulta(e.target.value);
+                            fn_asignarActivo(0);
                         }}
                         onKeyDown={(e) => {
                             if (e.key === "ArrowDown") {
                                 e.preventDefault();
-                                setActive((current + 1) % Math.max(1, flat.length));
+                                fn_asignarActivo((v_actual + 1) % Math.max(1, v_plano.length));
                             } else if (e.key === "ArrowUp") {
                                 e.preventDefault();
-                                setActive((current - 1 + flat.length) % Math.max(1, flat.length));
+                                fn_asignarActivo(
+                                    (v_actual - 1 + v_plano.length) % Math.max(1, v_plano.length),
+                                );
                             } else if (e.key === "Enter") {
                                 e.preventDefault();
-                                choose(flat[current]);
+                                fn_elegir(v_plano[v_actual]);
                             }
                         }}
                     />
                     <kbd className={styles.esc}>esc</kbd>
                 </div>
-                <ul ref={list} id="palette-results" role="listbox" className={styles.results}>
-                    {groups.map(({ group, entries }) => (
+                <ul ref={v_lista} id="palette-results" role="listbox" className={styles.results}>
+                    {v_grupos.map(({ group, entries }) => (
                         <li key={group} role="presentation">
                             <span className={styles.groupLabel} role="presentation">
                                 {group}
                             </span>
                             <ul role="group" aria-label={group}>
                                 {entries.map((item) => {
-                                    const i = flat.indexOf(item);
+                                    const v_i = v_plano.indexOf(item);
                                     return (
                                         <li
                                             key={item.id}
-                                            id={"palette-" + i}
-                                            data-index={i}
+                                            id={"palette-" + v_i}
+                                            data-index={v_i}
                                             role="option"
-                                            aria-selected={i === current}
+                                            aria-selected={v_i === v_actual}
                                             className={styles.option}
-                                            onMouseMove={() => setActive(i)}
-                                            onClick={() => choose(item)}
+                                            onMouseMove={() => fn_asignarActivo(v_i)}
+                                            onClick={() => fn_elegir(item)}
                                         >
                                             <span
                                                 className={styles.optionIcon}
@@ -251,9 +255,9 @@ export function CommandPalette({ items, ticketScope }: { items: PaletteItem[]; t
                                                 }
                                             >
                                                 {item.catalogIcon && item.icon ? (
-                                                    <Icon name={item.icon} size={15} color="currentColor" />
+                                                    <Icono name={item.icon} size={15} color="currentColor" />
                                                 ) : (
-                                                    <WorkspaceIcon
+                                                    <IconoEspacio
                                                         name={item.icon || "table-cells-large-solid"}
                                                         size={17}
                                                     />
@@ -272,10 +276,10 @@ export function CommandPalette({ items, ticketScope }: { items: PaletteItem[]; t
                             </ul>
                         </li>
                     ))}
-                    {!flat.length && (
+                    {!v_plano.length && (
                         <li className={styles.empty} role="presentation">
-                            Sin resultados para «{query}». Prueba con el nombre de un área, un módulo o el
-                            código de un ticket.
+                            Sin resultados para «{v_consulta}». Prueba con el nombre de un área, un módulo o
+                            el código de un ticket.
                         </li>
                     )}
                 </ul>
@@ -296,8 +300,12 @@ export function CommandPalette({ items, ticketScope }: { items: PaletteItem[]; t
                     </span>
                 </footer>
             </dialog>
-            <TicketDetail isOpen={!!ticketId} ticketId={ticketId || ""} onClose={() => setTicketId(null)} />
+            <DetalleTicket
+                isOpen={!!v_idTicket}
+                ticketId={v_idTicket || ""}
+                onClose={() => fn_asignarIdTicket(null)}
+            />
         </>
     );
 }
-export default CommandPalette;
+export default PaletaComando;

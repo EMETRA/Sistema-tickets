@@ -1,2 +1,2 @@
-export { TopBar } from "./TopBar";
-export type { TopBarProps } from "./types";
+export { BarraSuperior } from "./TopBar";
+export type { PropsBarraSuperior } from "./types";

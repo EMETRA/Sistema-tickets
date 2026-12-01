@@ -6,7 +6,7 @@ import styles from "./Turnstile.module.scss";
 /**
  * Props para el componente Turnstile
  */
-export interface TurnstileProps {
+export interface PropsTurnstile {
     /** Callback cuando el captcha se valida exitosamente */
     onSuccess: (token: string) => void;
     /** Callback cuando hay error */
@@ -19,40 +19,40 @@ export interface TurnstileProps {
     className?: string;
 }
 
-type RemoteTurnstileMessage = {
+type MensajeTurnstileRemoto = {
     type: "turnstile-token";
     token: string;
 };
 
-const MIN_TOKEN_LENGTH = 20;
-const TURNSTILE_LOAD_ERROR_MESSAGE = "No se pudo cargar el captcha. Por favor, intenta de nuevo.";
+const LONGITUD_MIN_TOKEN = 20;
+const MENSAJE_ERROR_CARGA_TURNSTILE = "No se pudo cargar el captcha. Por favor, intenta de nuevo.";
 
-function parseRemoteMessage(data: unknown): RemoteTurnstileMessage | null {
-    let payload: unknown = data;
+function fn_interpretarMensajeRemoto(data: unknown): MensajeTurnstileRemoto | null {
+    let v_carga: unknown = data;
 
     if (typeof data === "string") {
         try {
-            payload = JSON.parse(data);
+            v_carga = JSON.parse(data);
         } catch {
             return null;
         }
     }
 
-    if (!payload || typeof payload !== "object") return null;
+    if (!v_carga || typeof v_carga !== "object") return null;
 
-    const msg = payload as Record<string, unknown>;
-    if (msg.type !== "turnstile-token") return null;
-    if (typeof msg.token !== "string" || msg.token.length < MIN_TOKEN_LENGTH) {
+    const v_datosMensaje = v_carga as Record<string, unknown>;
+    if (v_datosMensaje.type !== "turnstile-token") return null;
+    if (typeof v_datosMensaje.token !== "string" || v_datosMensaje.token.length < LONGITUD_MIN_TOKEN) {
         return null;
     }
 
-    return { type: "turnstile-token", token: msg.token };
+    return { type: "turnstile-token", token: v_datosMensaje.token };
 }
 
 /** Turnstile de panel-emetra (mismo valor en todos los ambientes). */
-const TURNSTILE_EMBED_URL = "https://panel-emetra.muniguate.com/app/turnstile";
+const URL_INCRUSTADO_TURNSTILE = "https://panel-emetra.muniguate.com/app/turnstile";
 
-function resolveEmbedOrigin(embedUrl: string): string | null {
+function fn_resolverOrigenIncrustado(embedUrl: string): string | null {
     try {
         return new URL(embedUrl).origin;
     } catch {
@@ -60,11 +60,11 @@ function resolveEmbedOrigin(embedUrl: string): string | null {
     }
 }
 
-function buildIframeSrc(embedUrl: string, parentOrigin: string): string {
+function fn_construirOrigenIframe(embedUrl: string, parentOrigin: string): string {
     try {
-        const url = new URL(embedUrl);
-        url.searchParams.set("parentOrigin", parentOrigin);
-        return url.toString();
+        const v_url = new URL(embedUrl);
+        v_url.searchParams.set("parentOrigin", parentOrigin);
+        return v_url.toString();
     } catch {
         return embedUrl;
     }
@@ -74,61 +74,62 @@ function buildIframeSrc(embedUrl: string, parentOrigin: string): string {
  * Turnstile remoto embebido vía iframe (panel-emetra).
  * El token se recibe por postMessage con el contrato `{ type: "turnstile-token", token }`.
  */
-export const Turnstile: React.FC<TurnstileProps> = ({ onSuccess, onError, disabled = false, className }) => {
-    const embedUrl = TURNSTILE_EMBED_URL;
-    const embedOrigin = useMemo(() => resolveEmbedOrigin(embedUrl), [embedUrl]);
+export const Turnstile: React.FC<PropsTurnstile> = ({ onSuccess, onError, disabled = false, className }) => {
+    const v_urlIncrustado = URL_INCRUSTADO_TURNSTILE;
+    const v_origenIncrustado = useMemo(() => fn_resolverOrigenIncrustado(v_urlIncrustado), [v_urlIncrustado]);
 
-    const iframeRef = useRef<HTMLIFrameElement>(null);
-    const disabledRef = useRef(disabled);
-    const onErrorRef = useRef(onError);
+    const v_refIframe = useRef<HTMLIFrameElement>(null);
+    const v_refDeshabilitada = useRef(disabled);
+    const v_refManejadorError = useRef(onError);
 
-    const [loadError, setLoadError] = useState(false);
+    const [v_esErrorCarga, fn_asignarEsErrorCarga] = useState(false);
     // El origen de la página solo existe en el navegador (null al renderizar en el servidor).
-    const parentOrigin = useSyncExternalStore(
+    const v_origenPadre = useSyncExternalStore(
         () => () => {},
         () => window.location.origin,
         () => null,
     );
-    const iframeSrc = embedOrigin && parentOrigin ? buildIframeSrc(embedUrl, parentOrigin) : null;
+    const v_origenIframe =
+        v_origenIncrustado && v_origenPadre ? fn_construirOrigenIframe(v_urlIncrustado, v_origenPadre) : null;
 
     useEffect(() => {
-        disabledRef.current = disabled;
-        onErrorRef.current = onError;
+        v_refDeshabilitada.current = disabled;
+        v_refManejadorError.current = onError;
     }, [disabled, onError]);
 
     useEffect(() => {
-        if (!embedOrigin) onErrorRef.current?.(TURNSTILE_LOAD_ERROR_MESSAGE);
-    }, [embedOrigin]);
+        if (!v_origenIncrustado) v_refManejadorError.current?.(MENSAJE_ERROR_CARGA_TURNSTILE);
+    }, [v_origenIncrustado]);
 
-    const handleMessage = useCallback(
+    const fn_manejarMensaje = useCallback(
         (event: MessageEvent) => {
-            if (!embedOrigin || event.origin !== embedOrigin) return;
-            if (event.source !== iframeRef.current?.contentWindow) return;
-            if (disabledRef.current) return;
+            if (!v_origenIncrustado || event.origin !== v_origenIncrustado) return;
+            if (event.source !== v_refIframe.current?.contentWindow) return;
+            if (v_refDeshabilitada.current) return;
 
-            const message = parseRemoteMessage(event.data);
-            if (!message) return;
+            const v_mensaje = fn_interpretarMensajeRemoto(event.data);
+            if (!v_mensaje) return;
 
-            onSuccess(message.token);
+            onSuccess(v_mensaje.token);
         },
-        [embedOrigin, onSuccess],
+        [v_origenIncrustado, onSuccess],
     );
 
     useEffect(() => {
-        window.addEventListener("message", handleMessage);
-        return () => window.removeEventListener("message", handleMessage);
-    }, [handleMessage]);
+        window.addEventListener("message", fn_manejarMensaje);
+        return () => window.removeEventListener("message", fn_manejarMensaje);
+    }, [fn_manejarMensaje]);
 
-    const handleIframeError = useCallback(() => {
-        setLoadError(true);
-        onErrorRef.current?.(TURNSTILE_LOAD_ERROR_MESSAGE);
+    const fn_manejarErrorIframe = useCallback(() => {
+        fn_asignarEsErrorCarga(true);
+        v_refManejadorError.current?.(MENSAJE_ERROR_CARGA_TURNSTILE);
     }, []);
 
-    if (!embedOrigin || !iframeSrc) {
+    if (!v_origenIncrustado || !v_origenIframe) {
         return (
             <div className={`${styles.turnstile} ${className || ""}`}>
                 <p className={styles.loadError} role="alert">
-                    {TURNSTILE_LOAD_ERROR_MESSAGE}
+                    {MENSAJE_ERROR_CARGA_TURNSTILE}
                 </p>
             </div>
         );
@@ -136,20 +137,20 @@ export const Turnstile: React.FC<TurnstileProps> = ({ onSuccess, onError, disabl
 
     return (
         <div className={`${styles.turnstile} ${disabled ? styles.disabled : ""} ${className || ""}`}>
-            {loadError && (
+            {v_esErrorCarga && (
                 <p className={styles.loadError} role="alert">
-                    {TURNSTILE_LOAD_ERROR_MESSAGE}
+                    {MENSAJE_ERROR_CARGA_TURNSTILE}
                 </p>
             )}
             <iframe
-                ref={iframeRef}
+                ref={v_refIframe}
                 className={styles.iframe}
-                src={iframeSrc}
+                src={v_origenIframe}
                 title="Verificación de seguridad Turnstile"
                 loading="lazy"
                 referrerPolicy="strict-origin-when-cross-origin"
-                onLoad={() => setLoadError(false)}
-                onError={handleIframeError}
+                onLoad={() => fn_asignarEsErrorCarga(false)}
+                onError={fn_manejarErrorIframe}
             />
             {disabled && <div className={styles.overlay} aria-hidden />}
         </div>

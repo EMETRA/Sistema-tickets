@@ -1,13 +1,13 @@
 import { create } from "zustand";
 
-interface CommandPaletteState {
+interface EstadoPaletaComando {
     open: boolean;
     show: () => void;
     hide: () => void;
     toggle: () => void;
 }
 
-export const useCommandPalette = create<CommandPaletteState>((set) => ({
+export const usePaletaComando = create<EstadoPaletaComando>((set) => ({
     open: false,
     show: () => set({ open: true }),
     hide: () => set({ open: false }),

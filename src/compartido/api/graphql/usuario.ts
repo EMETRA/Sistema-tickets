@@ -4,7 +4,7 @@
 
 import type { UsuarioPerfil } from "./aplicaciones/types";
 
-export const GET_USER_QUERY = `
+export const CONSULTA_OBTENER_USUARIO = `
   query GetUser {
     usuario {
       id_usuario
@@ -25,7 +25,7 @@ export const GET_USER_QUERY = `
  * Perfil de otra persona. El API expone `user(id)` (no `usuarioById`); los alias conservan la
  * forma `UsuarioPerfil` que usan las pantallas.
  */
-export const GET_USER_BY_ID_QUERY = `
+export const CONSULTA_OBTENER_USUARIO_POR_ID = `
   query UsuarioById($idUsuario: Int!) {
     usuarioById: user(id: $idUsuario) {
       avatar
@@ -38,10 +38,10 @@ export const GET_USER_BY_ID_QUERY = `
   }
 `;
 
-export interface GetUserResponse {
+export interface RespuestaObtenerUsuario {
     usuario: UsuarioPerfil;
 }
 
-export interface GetUserByIdResponse {
+export interface RespuestaObtenerUsuarioPorId {
     usuario: UsuarioPerfil;
 }

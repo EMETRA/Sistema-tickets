@@ -1,23 +1,25 @@
 import { NextResponse } from "next/server";
-import { graphqlRequest } from "@/compartido/api/graphql/client";
-import { estadoErrorGraphql } from "@/compartido/api/graphql/server-error";
-import { GET_PERMISOS_NOTICIAS_QUERY } from "@/features/comunicacion/servicios/graphql/COM03/getPermisos";
-import { type GetPermisosNoticiasResponse } from "@/features/comunicacion/servicios/graphql/COM03/types";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/client";
+import { fn_obtenerEstadoErrorGraphql } from "@/compartido/api/graphql/server-error";
+import { CONSULTA_OBTENER_PERMISOS_NOTICIAS } from "@/features/comunicacion/servicios/graphql/COM03/getPermisos";
+import { type RespuestaObtenerPermisosNoticias } from "@/features/comunicacion/servicios/graphql/COM03/types";
 export async function GET() {
-    const headers = { "Cache-Control": "private, no-store" };
+    const v_encabezados = { "Cache-Control": "private, no-store" };
     try {
-        const response = await graphqlRequest<GetPermisosNoticiasResponse>(GET_PERMISOS_NOTICIAS_QUERY);
-        return NextResponse.json({ data: response.usuario?.permisos ?? [] }, { headers });
+        const v_respuesta = await fn_solicitarGraphql<RespuestaObtenerPermisosNoticias>(
+            CONSULTA_OBTENER_PERMISOS_NOTICIAS,
+        );
+        return NextResponse.json({ data: v_respuesta.usuario?.permisos ?? [] }, { headers: v_encabezados });
     } catch (error) {
-        const status = estadoErrorGraphql(error);
+        const v_estado = fn_obtenerEstadoErrorGraphql(error);
         return NextResponse.json(
             {
                 message:
-                    status === 401
+                    v_estado === 401
                         ? "Sesión expirada o credenciales inválidas"
                         : "No se pudieron consultar los permisos de noticias",
             },
-            { status, headers },
+            { status: v_estado, headers: v_encabezados },
         );
     }
 }

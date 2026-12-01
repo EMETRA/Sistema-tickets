@@ -1,9 +1,9 @@
 import { AccionNoticia, EstadoNoticia } from "@/features/comunicacion/servicios/graphql/COM03/types";
-import { type NoticiaCmsError } from "@/features/comunicacion/servicios/graphql/COM03/noticiaCmsError";
-import { ddMmYyyyToIsoDate } from "@/compartido/utilidades/dateInput";
-import { formatLongDate } from "@/compartido/utilidades/formatLongDate";
+import { type ErrorNoticiaCms } from "@/features/comunicacion/servicios/graphql/COM03/noticiaCmsError";
+import { fn_convertirDdmmyyyyAFechaIso } from "@/compartido/utilidades/dateInput";
+import { fn_formatearFechaLarga } from "@/compartido/utilidades/formatLongDate";
 
-interface FlowTexts {
+interface TextosFlujo {
     confirm: { title: string; description: string; align: "center" | "left" };
     loading: { title: string; description: string };
     success: { title: string; description: string; badge?: string; note?: string };
@@ -11,18 +11,18 @@ interface FlowTexts {
 }
 
 /** Texto común de las pantallas de error (Error al programar / Error al guardar borrador). */
-export const ERROR_DESCRIPTION = "Tu contenido no se perdió. Puedes intentarlo de nuevo.";
+export const DESCRIPCION_ERROR = "Tu contenido no se perdió. Puedes intentarlo de nuevo.";
 
 /** Referencia cuando el error no trae código ni estado (red, timeout). Texto provisional. */
-export const ERROR_REFERENCE = "Código de referencia: sin respuesta del servidor";
+export const REFERENCIA_ERROR = "Código de referencia: sin respuesta del servidor";
 
 /**
  * Referencia para soporte: el código del README (p. ej. "SLUG_IDIOMA_CONFLICT") o, si no trae
  * uno, el estado HTTP (p. ej. "403").
  */
-export const errorReference = (error: NoticiaCmsError | null) => {
-    const referencia = error?.codigo ?? error?.statusCode;
-    return referencia ? `Código de referencia: ${referencia}` : ERROR_REFERENCE;
+export const fn_obtenerReferenciaError = (error: ErrorNoticiaCms | null) => {
+    const v_referencia = error?.codigo ?? error?.statusCode;
+    return v_referencia ? `Código de referencia: ${v_referencia}` : REFERENCIA_ERROR;
 };
 
 /** Qué permite cada permiso, para explicarlo en el 403 (README, sección 2). */
@@ -35,10 +35,10 @@ const ACCION_POR_PERMISO: Record<string, string> = {
  * Error del campo "URL (slug)" cuando backend responde SLUG_IDIOMA_CONFLICT.
  * TODO [COM03-FLUJO]: texto provisional (no está en el Figma).
  */
-export const SLUG_CONFLICT_MESSAGE =
+export const MENSAJE_CONFLICTO_SLUG =
     "Ya existe una noticia con esta URL en el mismo idioma. Cámbiala para continuar.";
 
-export interface ErrorTexts {
+export interface TextosError {
     description: string;
     /**
      * false = reintentar con los mismos datos volvería a fallar (backend rechazó el contenido):
@@ -52,11 +52,11 @@ export interface ErrorTexts {
  * uno, por estado HTTP. Sin código ni estado (red, timeout), el texto genérico.
  * TODO [COM03-FLUJO]: estos textos no están en el Figma; los valida el usuario (diseño).
  */
-export function getErrorTexts(error: NoticiaCmsError | null): ErrorTexts {
+export function fn_obtenerTextosError(error: ErrorNoticiaCms | null): TextosError {
     switch (error?.codigo) {
         // SLUG_IDIOMA_CONFLICT no usa la pantalla de error: se marca en el campo (SLUG_CONFLICT_MESSAGE).
         case "SLUG_IDIOMA_CONFLICT":
-            return { description: SLUG_CONFLICT_MESSAGE, retryable: false };
+            return { description: MENSAJE_CONFLICTO_SLUG, retryable: false };
         case "IDEMPOTENCY_CONFLICT":
             // El siguiente intento ya va con otra clave (NewsFormView): reintentar sí funciona.
             return {
@@ -88,10 +88,10 @@ export function getErrorTexts(error: NoticiaCmsError | null): ErrorTexts {
                 retryable: false,
             };
         case 403: {
-            const accion = error.permisoFaltante ? ACCION_POR_PERMISO[error.permisoFaltante] : undefined;
+            const v_accion = error.permisoFaltante ? ACCION_POR_PERMISO[error.permisoFaltante] : undefined;
             return {
-                description: accion
-                    ? `No tienes permiso para ${accion}. Pide a un administrador el permiso ${error.permisoFaltante}.`
+                description: v_accion
+                    ? `No tienes permiso para ${v_accion}. Pide a un administrador el permiso ${error.permisoFaltante}.`
                     : "No tienes permiso para realizar esta acción. Pide a un administrador el permiso necesario.",
                 retryable: false,
             };
@@ -104,7 +104,7 @@ export function getErrorTexts(error: NoticiaCmsError | null): ErrorTexts {
                 retryable: true,
             };
         default:
-            return { description: ERROR_DESCRIPTION, retryable: true };
+            return { description: DESCRIPCION_ERROR, retryable: true };
     }
 }
 
@@ -113,7 +113,7 @@ export function getErrorTexts(error: NoticiaCmsError | null): ErrorTexts {
  * publicada pero no es visible (es privada) y no se envía push (README).
  * TODO [COM03-FLUJO]: pantalla que no está en el Figma; texto provisional, validar con diseño.
  */
-export const PUBLICADA_NO_VISIBLE_SUCCESS: FlowTexts["success"] = {
+export const EXITO_PUBLICADA_NO_VISIBLE: TextosFlujo["success"] = {
     title: "Noticia guardada",
     description:
         "Quedó como publicada, pero no es visible en el Portal porque es privada. No se envió push a VIVI.",
@@ -142,19 +142,19 @@ const BORRADOR_DESDE: Partial<Record<EstadoNoticia, { confirm: string; success: 
  * Textos de confirmación, carga, éxito y error por acción (Figma, página Comunicación).
  * `estadoActual`: estado guardado de la noticia que se edita (null al crear).
  */
-export function getFlowTexts(
+export function fn_obtenerTextosFlujo(
     accion: AccionNoticia,
     fechaPublicacion: string,
     estadoActual: EstadoNoticia | null = null,
-): FlowTexts {
+): TextosFlujo {
     switch (accion) {
         case AccionNoticia.PROGRAMAR: {
-            const fechaIso = ddMmYyyyToIsoDate(fechaPublicacion);
-            const fecha = (fechaIso && formatLongDate(fechaIso)) ?? "la fecha seleccionada";
+            const v_fechaIso = fn_convertirDdmmyyyyAFechaIso(fechaPublicacion);
+            const v_fecha = (v_fechaIso && fn_formatearFechaLarga(v_fechaIso)) ?? "la fecha seleccionada";
             return {
                 confirm: {
                     title: "¿Programar esta noticia?",
-                    description: `La noticia se programará para publicarse el ${fecha}. Ese día se hará visible en el Portal y se iniciará el envío del push a VIVI por separado. Puedes editarla o cancelarla antes de esa fecha.`,
+                    description: `La noticia se programará para publicarse el ${v_fecha}. Ese día se hará visible en el Portal y se iniciará el envío del push a VIVI por separado. Puedes editarla o cancelarla antes de esa fecha.`,
                     align: "left",
                 },
                 loading: { title: "Programando tu noticia", description: "Esto tomará unos segundos" },
@@ -166,12 +166,12 @@ export function getFlowTexts(
             };
         }
         case AccionNoticia.BORRADOR: {
-            const aviso = estadoActual ? BORRADOR_DESDE[estadoActual] : undefined;
+            const v_aviso = estadoActual ? BORRADOR_DESDE[estadoActual] : undefined;
             return {
                 confirm: {
                     title: "¿Guardar como borrador?",
                     description:
-                        aviso?.confirm ??
+                        v_aviso?.confirm ??
                         "No se publicará ni se enviará push a VIVI. Podrás seguir editándolo después.",
                     align: "center",
                 },
@@ -182,7 +182,7 @@ export function getFlowTexts(
                 success: {
                     title: "Borrador guardado",
                     description:
-                        aviso?.success ??
+                        v_aviso?.success ??
                         "Puedes seguir editándolo cuando quieras. No se publicó ni se envió push a VIVI.",
                 },
                 errorTitle: "No pudimos guardar tu borrador",

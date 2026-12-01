@@ -1,39 +1,39 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { TicketStateChip } from "./TicketStateChip";
+import { ChipEstadoTicket } from "./TicketStateChip";
 
-const meta: Meta<typeof TicketStateChip> = {
+const META: Meta<typeof ChipEstadoTicket> = {
     title: "Atoms/TicketStateChip",
-    component: TicketStateChip,
+    component: ChipEstadoTicket,
     tags: ["autodocs"],
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const Ingressed: Story = {
+export const Ingresado: Historia = {
     args: { label: "Ingresado", state: "ingresado" },
 };
 
-export const Assigned: Story = {
+export const Asignado: Historia = {
     args: { label: "Asignado", state: "asignado" },
 };
 
-export const Inwork: Story = {
+export const EnTrabajo: Historia = {
     args: { label: "En trabajo", state: "en_trabajo" },
 };
 
-export const Resolved: Story = {
+export const Resuelto: Historia = {
     args: { label: "Resuelto", state: "completado" },
 };
 
-export const Canceled: Story = {
+export const Cancelado: Historia = {
     args: { label: "Cancelado", state: "cancelado" },
 };
 
-export const FilterOption: Story = {
+export const OpcionFiltro: Historia = {
     args: { label: "Cancelado", variant: "outlined", state: "cancelado" },
 };
 
-export const FilterSelected: Story = {
+export const FiltroSeleccionado: Historia = {
     args: { label: "En trabajo", variant: "outlined", state: "en_trabajo" },
 };

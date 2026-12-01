@@ -11,7 +11,7 @@
  * - funciones (funcion, nombre, permitido, uso)
  * - totalPermitidas
  */
-export const GET_FUNCIONES_POR_USUARIO_PERMISOS_QUERY = `
+export const CONSULTA_OBTENER_FUNCIONES_POR_USUARIO_PERMISOS = `
   query FuncionesPorUsuarioPermisos($input: FuncionesPorUsuarioConsultaInput!) {
     funcionesPorUsuarioPermisos(input: $input) {
       aplicacion

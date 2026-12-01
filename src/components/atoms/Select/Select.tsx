@@ -3,7 +3,7 @@
 import React, { forwardRef, useImperativeHandle, useRef } from "react";
 import classNames from "classnames";
 import styles from "./Select.module.scss";
-import { SelectProps, SelectOption, SelectOptionGroup } from "./types";
+import { PropsSelector, OpcionSelector, GrupoOpcionesSelector } from "./types";
 
 /**
  * Componente de select reutilizable con diferentes estados.
@@ -11,16 +11,16 @@ import { SelectProps, SelectOption, SelectOptionGroup } from "./types";
  * @param {SelectProps} props - Las propiedades del componente de select.
  * @returns {JSX.Element} El componente de select renderizado.
  */
-const Select = forwardRef<HTMLSelectElement, SelectProps>(
+const Selector = forwardRef<HTMLSelectElement, PropsSelector>(
     ({ className, state = "default", errorMessage, placeholder, options, ...props }, ref) => {
         // Referencia interna al select
-        const selectRef = useRef<HTMLSelectElement>(null);
+        const v_refSeleccion = useRef<HTMLSelectElement>(null);
 
         // Combina la referencia interna con la referencia pasada
-        useImperativeHandle(ref, () => selectRef.current as HTMLSelectElement, []);
+        useImperativeHandle(ref, () => v_refSeleccion.current as HTMLSelectElement, []);
 
         // Construir las clases CSS dinámicamente usando classnames
-        const selectClasses = classNames(
+        const v_clasesSeleccion = classNames(
             styles.Select,
             {
                 [styles.SelectError]: state === "error",
@@ -30,13 +30,13 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
         );
 
         // Verificar si options tiene grupos
-        const isGrouped = options.length > 0 && "options" in options[0];
+        const v_esAgrupado = options.length > 0 && "options" in options[0];
 
         // Renderizar las opciones
-        const renderOptions = () => {
-            if (isGrouped) {
+        const fn_dibujarOpciones = () => {
+            if (v_esAgrupado) {
                 // Opciones agrupadas
-                return (options as SelectOptionGroup[]).map((group, groupIndex) => (
+                return (options as GrupoOpcionesSelector[]).map((group, groupIndex) => (
                     <optgroup key={groupIndex} label={group.label}>
                         {group.options.map((option) => (
                             <option
@@ -52,7 +52,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
                 ));
             } else {
                 // Opciones simples
-                return (options as SelectOption[]).map((option) => (
+                return (options as OpcionSelector[]).map((option) => (
                     <option
                         className={styles.option}
                         key={option.value}
@@ -69,8 +69,8 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
             <div className={styles.Wrapper}>
                 <div className={styles.SelectContainer}>
                     <select
-                        ref={selectRef}
-                        className={selectClasses}
+                        ref={v_refSeleccion}
+                        className={v_clasesSeleccion}
                         disabled={state === "disabled"}
                         {...props}
                     >
@@ -79,7 +79,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
                                 {placeholder}
                             </option>
                         )}
-                        {renderOptions()}
+                        {fn_dibujarOpciones()}
                     </select>
                 </div>
                 {state === "error" && errorMessage && (
@@ -90,6 +90,6 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
     },
 );
 
-Select.displayName = "Select";
+Selector.displayName = "Select";
 
-export default Select;
+export default Selector;

@@ -1,16 +1,16 @@
 import React from "react";
 import classNames from "classnames";
-import { Button } from "@/components/atoms/Button";
-import { Icon } from "@/components/atoms/Icon";
-import { Text } from "@/components/atoms/Text";
-import type { NewsResultCardProps } from "./types";
+import { Boton } from "@/components/atoms/Button";
+import { Icono } from "@/components/atoms/Icon";
+import { Texto } from "@/components/atoms/Text";
+import type { PropsTarjetaResultadoNoticias } from "./types";
 import styles from "./NewsResultCard.module.scss";
-import { StateNotice } from "@/components/molecules/StateNotice";
+import { AvisoEstado } from "@/components/molecules/StateNotice";
 
 /**
  * Componente NewsResultCard - Resultado de publicar, programar o guardar una noticia (éxito o error).
  */
-const NewsResultCard: React.FC<NewsResultCardProps> = ({
+const TarjetaResultadoNoticias: React.FC<PropsTarjetaResultadoNoticias> = ({
     status,
     title,
     description,
@@ -21,21 +21,21 @@ const NewsResultCard: React.FC<NewsResultCardProps> = ({
     secondaryAction,
     className,
 }) => {
-    const isSuccess = status === "success";
+    const v_esExito = status === "success";
     return (
-        <StateNotice
-            tone={isSuccess ? "success" : "error"}
+        <AvisoEstado
+            tone={v_esExito ? "success" : "error"}
             title={title}
             description={description}
             reference={typeof reference === "string" ? reference : undefined}
-            helpTopic={isSuccess ? undefined : "comunicacion"}
+            helpTopic={v_esExito ? undefined : "comunicacion"}
             actions={
                 <>
-                    <Button onClick={primaryAction.onClick}>{primaryAction.label}</Button>
+                    <Boton onClick={primaryAction.onClick}>{primaryAction.label}</Boton>
                     {secondaryAction && (
-                        <Button variant="outlined" onClick={secondaryAction.onClick}>
+                        <Boton variant="outlined" onClick={secondaryAction.onClick}>
                             {secondaryAction.label}
-                        </Button>
+                        </Boton>
                     )}
                 </>
             }
@@ -43,21 +43,21 @@ const NewsResultCard: React.FC<NewsResultCardProps> = ({
             <div className={classNames(styles.extra, className)}>
                 {badge && (
                     <span className={styles.badge}>
-                        <Icon name="clock-rotate-left-solid" size={11} color="currentColor" />
+                        <Icono name="clock-rotate-left-solid" size={11} color="currentColor" />
                         {badge}
                     </span>
                 )}
                 {note && (
-                    <Text variant="caption" className={styles.note}>
+                    <Texto variant="caption" className={styles.note}>
                         {note}
-                    </Text>
+                    </Texto>
                 )}
                 {reference && typeof reference !== "string" && (
                     <div className={styles.reference}>{reference}</div>
                 )}
             </div>
-        </StateNotice>
+        </AvisoEstado>
     );
 };
 
-export default NewsResultCard;
+export default TarjetaResultadoNoticias;

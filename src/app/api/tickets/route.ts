@@ -1,8 +1,11 @@
-import { falloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/module-response";
 import { NextRequest, NextResponse } from "next/server";
-import { graphqlRequest } from "@/compartido/api/graphql/client";
-import { GET_TICKETS_QUERY } from "@/features/tickets/servicios/graphql/getTickets";
-import { type GetTicketsResponse, type TicketFilterInput } from "@/features/tickets/servicios/graphql/types";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/client";
+import { CONSULTA_OBTENER_TICKETS } from "@/features/tickets/servicios/graphql/getTickets";
+import {
+    type RespuestaObtenerTickets,
+    type EntradaFiltroTicket,
+} from "@/features/tickets/servicios/graphql/types";
 
 /**
  * GET /api/tickets
@@ -19,13 +22,13 @@ import { type GetTicketsResponse, type TicketFilterInput } from "@/features/tick
 export async function GET(request: NextRequest) {
     try {
         // Extraer query params
-        const searchParams = request.nextUrl.searchParams;
+        const v_parametrosBusqueda = request.nextUrl.searchParams;
 
         // Construir objeto de filtros a partir de query params
-        const filters: TicketFilterInput = {};
+        const v_filtros: EntradaFiltroTicket = {};
 
         // Campos que deben ser convertidos a números
-        const numericFields = new Set([
+        const v_camposNumericos = new Set([
             "estadoId",
             "usuarioAsignadoId",
             "usuarioCreadorId",
@@ -33,7 +36,7 @@ export async function GET(request: NextRequest) {
             "prioridadId",
         ]);
 
-        const filterKeys: (keyof TicketFilterInput)[] = [
+        const v_clavesFiltro: (keyof EntradaFiltroTicket)[] = [
             "categoriaId",
             "estadoId",
             "prioridadId",
@@ -41,30 +44,30 @@ export async function GET(request: NextRequest) {
             "usuarioCreadorId",
         ];
 
-        for (const key of filterKeys) {
-            const value = searchParams.get(key);
-            if (value) {
-                if (numericFields.has(key)) {
-                    const numValue = parseInt(value, 10);
-                    if (!isNaN(numValue)) {
-                        filters[key] = numValue as never;
+        for (const key of v_clavesFiltro) {
+            const v_valor = v_parametrosBusqueda.get(key);
+            if (v_valor) {
+                if (v_camposNumericos.has(key)) {
+                    const v_valorNum = parseInt(v_valor, 10);
+                    if (!isNaN(v_valorNum)) {
+                        v_filtros[key] = v_valorNum as never;
                     }
                 } else {
-                    filters[key] = value as never;
+                    v_filtros[key] = v_valor as never;
                 }
             }
         }
 
-        const result = await graphqlRequest<Record<string, unknown>>(GET_TICKETS_QUERY, {
+        const v_resultado = await fn_solicitarGraphql<Record<string, unknown>>(CONSULTA_OBTENER_TICKETS, {
             variables: {
-                filters: Object.keys(filters).length > 0 ? filters : undefined,
+                filters: Object.keys(v_filtros).length > 0 ? v_filtros : undefined,
             },
         });
 
-        const typedResult = result as unknown as GetTicketsResponse;
+        const v_resultadoTipado = v_resultado as unknown as RespuestaObtenerTickets;
 
-        return NextResponse.json(typedResult);
+        return NextResponse.json(v_resultadoTipado);
     } catch (error) {
-        return falloModulo(error, "tickets");
+        return fn_responderFalloModulo(error, "tickets");
     }
 }

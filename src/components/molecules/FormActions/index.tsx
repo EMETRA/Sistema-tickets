@@ -1,2 +1,2 @@
-export { default as FormActions } from "./FormActions";
-export type { FormActionsProps } from "./types";
+export { default as AccionesFormulario } from "./FormActions";
+export type { PropsAccionesFormulario } from "./types";

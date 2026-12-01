@@ -1,21 +1,21 @@
 "use client";
 
 import React from "react";
-import { AlertBarProps } from "./types";
+import { PropsBarraAlerta } from "./types";
 import styles from "./AlertBar.module.scss";
 import classNames from "classnames";
 
-const AlertBar = ({ duration, color, className }: AlertBarProps) => {
-    const dynamicStyles: React.CSSProperties = {
+const BarraAlerta = ({ duration, color, className }: PropsBarraAlerta) => {
+    const v_estilosDinamicos: React.CSSProperties = {
         animationDuration: `${duration}s`,
         ...(color && { backgroundColor: color }),
     };
 
     return (
         <div className={classNames(styles.container, className)} role="progressbar">
-            <div className={styles.bar} style={dynamicStyles} />
+            <div className={styles.bar} style={v_estilosDinamicos} />
         </div>
     );
 };
 
-export default AlertBar;
+export default BarraAlerta;

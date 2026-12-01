@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { Checkbox } from ".";
+import { Casilla } from ".";
 
-const meta = {
+const META = {
     title: "Atoms/Checkbox",
-    component: Checkbox,
+    component: Casilla,
     parameters: {
         layout: "centered",
     },
@@ -31,13 +31,13 @@ const meta = {
             description: "Tamaño del checkbox en píxeles",
         },
     },
-} satisfies Meta<typeof Checkbox>;
+} satisfies Meta<typeof Casilla>;
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
 // Checkbox default sin marcar
-export const Default: Story = {
+export const Predeterminado: Historia = {
     args: {
         label: "Acepto los términos y condiciones",
         state: "default",
@@ -45,7 +45,7 @@ export const Default: Story = {
 };
 
 // Checkbox marcado
-export const Checked: Story = {
+export const Marcado: Historia = {
     args: {
         label: "Acepto los términos y condiciones",
         state: "default",
@@ -54,14 +54,14 @@ export const Checked: Story = {
 };
 
 // Checkbox sin label
-export const WithoutLabel: Story = {
+export const SinEtiqueta: Historia = {
     args: {
         state: "default",
     },
 };
 
 // Checkbox sin label marcado
-export const WithoutLabelChecked: Story = {
+export const SinEtiquetaMarcada: Historia = {
     args: {
         state: "default",
         defaultChecked: true,
@@ -69,7 +69,7 @@ export const WithoutLabelChecked: Story = {
 };
 
 // Checkbox con error
-export const WithError: Story = {
+export const ConError: Historia = {
     args: {
         label: "Debes aceptar los términos",
         state: "error",
@@ -78,7 +78,7 @@ export const WithError: Story = {
 };
 
 // Checkbox con error marcado
-export const WithErrorChecked: Story = {
+export const ConErrorMarcado: Historia = {
     args: {
         label: "Debes aceptar los términos",
         state: "error",
@@ -88,7 +88,7 @@ export const WithErrorChecked: Story = {
 };
 
 // Checkbox deshabilitado
-export const Disabled: Story = {
+export const Deshabilitado: Historia = {
     args: {
         label: "Opción deshabilitada",
         state: "disabled",
@@ -96,7 +96,7 @@ export const Disabled: Story = {
 };
 
 // Checkbox deshabilitado y marcado
-export const DisabledChecked: Story = {
+export const DeshabilitadoMarcado: Historia = {
     args: {
         label: "Opción deshabilitada",
         state: "disabled",
@@ -105,7 +105,7 @@ export const DisabledChecked: Story = {
 };
 
 // Checkbox con label largo
-export const LongLabel: Story = {
+export const EtiquetaLarga: Historia = {
     args: {
         label: "Acepto los términos y condiciones de uso, la política de privacidad y el tratamiento de datos personales",
         state: "default",
@@ -113,7 +113,7 @@ export const LongLabel: Story = {
 };
 
 // Checkbox pequeño
-export const Small: Story = {
+export const Pequeno: Historia = {
     args: {
         label: "Checkbox pequeño (default)",
         state: "default",
@@ -121,7 +121,7 @@ export const Small: Story = {
 };
 
 // Checkbox mediano (default)
-export const Medium: Story = {
+export const Mediano: Historia = {
     args: {
         label: "Checkbox mediano",
         state: "default",
@@ -130,7 +130,7 @@ export const Medium: Story = {
 };
 
 // Checkbox grande
-export const Large: Story = {
+export const Grande: Historia = {
     args: {
         label: "Checkbox grande",
         state: "default",

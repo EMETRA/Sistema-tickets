@@ -1,30 +1,30 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
-import { apiFetch } from "@/compartido/api/graphql/client";
-import type { TicketTag } from "@/features/tickets/servicios/graphql/types";
+import { fn_consultarApi } from "@/compartido/api/graphql/client";
+import type { EtiquetaTicket } from "@/features/tickets/servicios/graphql/types";
 
-export function useGetTicketTagCatalog() {
-    const [data, setData] = useState<TicketTag[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<Error | null>(null);
+export function useObtenerCatalogoEtiquetaTicket() {
+    const [v_datos, fn_asignarDatos] = useState<EtiquetaTicket[]>([]);
+    const [v_estaCargando, fn_asignarEstaCargando] = useState(true);
+    const [v_error, fn_asignarError] = useState<Error | null>(null);
 
-    const refetch = useCallback(async () => {
-        setLoading(true);
-        setError(null);
+    const fn_recargar = useCallback(async () => {
+        fn_asignarEstaCargando(true);
+        fn_asignarError(null);
         try {
-            const response = await apiFetch<Record<string, unknown>>('/api/ticket-tag-catalog');
-            setData((response.ticketTagCatalog as TicketTag[]) || []);        } catch (err) {
-            const error = err instanceof Error ? err : new Error(String(err));
-            setError(error);
+            const v_respuesta = await fn_consultarApi<Record<string, unknown>>('/api/ticket-tag-catalog');
+            fn_asignarDatos((v_respuesta.ticketTagCatalog as EtiquetaTicket[]) || []);        } catch (err) {
+            const v_error = err instanceof Error ? err : new Error(String(err));
+            fn_asignarError(v_error);
         } finally {
-            setLoading(false);
+            fn_asignarEstaCargando(false);
         }
     }, []);
 
     useEffect(() => {
-        refetch();
-    }, [refetch]);
+        fn_recargar();
+    }, [fn_recargar]);
 
-    return { data, loading, error, refetch };
+    return { data: v_datos, loading: v_estaCargando, error: v_error, refetch: fn_recargar };
 }

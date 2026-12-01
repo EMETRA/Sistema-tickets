@@ -1,7 +1,7 @@
 /**
  * Propiedades para el átomo Divider.
  */
-export interface DividerProps {
+export interface PropsDivisor {
     /**
      * Define si la línea es horizontal (por defecto) o vertical.
      * Útil para separar secciones en el Login o filas en el Dashboard.

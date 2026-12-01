@@ -1,9 +1,15 @@
-import { AppsGridProps } from "./types";
-import { AppCard } from "../AppCard";
+import { PropsCuadriculaApps } from "./types";
+import { TarjetaApp } from "../AppCard";
 import styles from "./AppsGrid.module.scss";
 import classNames from "classnames";
 
-export const AppsGrid = ({ title, apps, description, showHeading = true, className }: AppsGridProps) => (
+export const CuadriculaApps = ({
+    title,
+    apps,
+    description,
+    showHeading = true,
+    className,
+}: PropsCuadriculaApps) => (
     <section className={classNames(styles.container, className)} aria-label={title}>
         {(showHeading || description) && (
             <header className={styles.header}>
@@ -19,10 +25,10 @@ export const AppsGrid = ({ title, apps, description, showHeading = true, classNa
         ) : (
             <div className={styles.grid}>
                 {apps.map((app) => (
-                    <AppCard
+                    <TarjetaApp
                         key={app.title + app.iconLabel}
                         {...app}
-                        title={areaName(app.title)}
+                        title={fn_obtenerNombreArea(app.title)}
                         className={styles.card}
                     />
                 ))}
@@ -31,7 +37,7 @@ export const AppsGrid = ({ title, apps, description, showHeading = true, classNa
     </section>
 );
 /** "Aplicaciones de Informática" → "Informática": el área se lee desde su primera palabra. */
-function areaName(title: string) {
+function fn_obtenerNombreArea(title: string) {
     return title.replace(/^aplicaciones\s+(de\s+(la\s+|los\s+|las\s+)?)?/i, "") || title;
 }
-export default AppsGrid;
+export default CuadriculaApps;

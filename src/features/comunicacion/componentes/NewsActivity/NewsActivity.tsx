@@ -1,20 +1,20 @@
 import type { ActividadEditorialNoticia } from "@/features/comunicacion/servicios/graphql/COM03/types";
 import styles from "./NewsActivity.module.scss";
 
-const dateFormatter = new Intl.DateTimeFormat("es-GT", {
+const FORMATEADOR_FECHA = new Intl.DateTimeFormat("es-GT", {
     timeZone: "America/Guatemala",
     dateStyle: "short",
     timeStyle: "short",
 });
 
-export default function NewsActivity({
+export default function ActividadNoticias({
     activity,
     compact = false,
 }: {
     activity?: ActividadEditorialNoticia;
     compact?: boolean;
 }) {
-    const rows = [
+    const v_filas = [
         {
             label: "Creada por",
             actor: activity?.creadoPor,
@@ -26,9 +26,9 @@ export default function NewsActivity({
             date: activity?.actualizadoEn,
         },
     ];
-    const content = (
+    const v_contenido = (
         <dl className={compact ? styles.compact : styles.details}>
-            {rows.map(({ label, actor, date }) => (
+            {v_filas.map(({ label, actor, date }) => (
                 <div key={label}>
                     <dt>{label}</dt>
                     <dd>
@@ -36,7 +36,7 @@ export default function NewsActivity({
                             {actor?.nombre?.trim() || (actor ? `Usuario #${actor.id}` : "Sin registro")}
                         </span>
                         {date && Number.isFinite(Date.parse(date)) && (
-                            <time dateTime={date}>{dateFormatter.format(new Date(date))}</time>
+                            <time dateTime={date}>{FORMATEADOR_FECHA.format(new Date(date))}</time>
                         )}
                     </dd>
                 </div>
@@ -44,11 +44,11 @@ export default function NewsActivity({
         </dl>
     );
     return compact ? (
-        content
+        v_contenido
     ) : (
         <section className={styles.card} aria-label="Responsables del registro">
             <h2>Responsables del registro</h2>
-            {content}
+            {v_contenido}
         </section>
     );
 }

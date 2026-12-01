@@ -26,55 +26,55 @@
 
 'use client';
 
-import { apiFetch } from '@/compartido/api/graphql/client';
+import { fn_consultarApi } from '@/compartido/api/graphql/client';
 import { useCallback, useState } from 'react';
-import { downloadBase64File } from '@/compartido/utilidades/downloadBase64File';
-import type { ReporteAnuladosInput, ReporteAnuladosExcelExport } from "@/features/financiero/servicios/graphql/MOD08/types";
+import { fn_descargarArchivoBase64 } from '@/compartido/utilidades/downloadBase64File';
+import type { EntradaReporteAnulados, ExportacionReporteAnuladosExcel } from "@/features/financiero/servicios/graphql/MOD08/types";
 
-interface UseGetReporteAnuladosExcelReturn {
-  exportar: (input: ReporteAnuladosInput) => Promise<boolean>;
+interface RetornoObtenerReporteAnuladosExcel {
+  exportar: (input: EntradaReporteAnulados) => Promise<boolean>;
   loading: boolean;
   error: Error | null;
 }
 
-export function useGetReporteAnuladosExcel(): UseGetReporteAnuladosExcelReturn {
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<Error | null>(null);
+export function useObtenerReporteAnuladosExcel(): RetornoObtenerReporteAnuladosExcel {
+    const [v_estaCargando, fn_asignarEstaCargando] = useState(false);
+    const [v_error, fn_asignarError] = useState<Error | null>(null);
 
-    const exportar = useCallback(
-        async (input: ReporteAnuladosInput) => {
-            setLoading(true);
-            setError(null);
+    const fn_exportar = useCallback(
+        async (input: EntradaReporteAnulados) => {
+            fn_asignarEstaCargando(true);
+            fn_asignarError(null);
 
             try {
-                const params = new URLSearchParams();
-                params.set('fechaInicio', input.fechaInicio);
-                params.set('fechaFin', input.fechaFin);
-                params.set('tipoReporte', input.tipoReporte);
+                const v_parametros = new URLSearchParams();
+                v_parametros.set('fechaInicio', input.fechaInicio);
+                v_parametros.set('fechaFin', input.fechaFin);
+                v_parametros.set('tipoReporte', input.tipoReporte);
 
-                const result = await apiFetch<{ data: ReporteAnuladosExcelExport }>(`/api/MOD08/reporteAnuladosExcel?${params.toString()}`);
-                const exportData = result.data;
+                const v_resultado = await fn_consultarApi<{ data: ExportacionReporteAnuladosExcel }>(`/api/MOD08/reporteAnuladosExcel?${v_parametros.toString()}`);
+                const v_datosExportacion = v_resultado.data;
 
-                if (!exportData?.contentBase64 || !exportData?.filename || !exportData?.mimeType) {
+                if (!v_datosExportacion?.contentBase64 || !v_datosExportacion?.filename || !v_datosExportacion?.mimeType) {
                     throw new Error('La respuesta del servidor no contiene datos válidos para la exportación.');
                 }
 
-                downloadBase64File(exportData.contentBase64, exportData.filename, exportData.mimeType);
+                fn_descargarArchivoBase64(v_datosExportacion.contentBase64, v_datosExportacion.filename, v_datosExportacion.mimeType);
                 return true;
             } catch (err) {
-                const error = err instanceof Error ? err : new Error('Error desconocido');
-                setError(error);
+                const v_error = err instanceof Error ? err : new Error('Error desconocido');
+                fn_asignarError(v_error);
                 return false;
             } finally {
-                setLoading(false);
+                fn_asignarEstaCargando(false);
             }
         },
         [],
     );
 
     return {
-        exportar,
-        loading,
-        error,
+        exportar: fn_exportar,
+        loading: v_estaCargando,
+        error: v_error,
     };
 }

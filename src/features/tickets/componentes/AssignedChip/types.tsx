@@ -1,7 +1,7 @@
 /**
  * Props del componente AssignedChip
  */
-export interface AssignedChipProps {
+export interface PropsChipAsignado {
     /**
      * Indica si está asignado a un usuario
      */

@@ -1,5 +1,5 @@
 import { ImageProps as NextImageProps } from "next/image";
-export interface ImageProps extends NextImageProps {
+export interface PropsImagen extends NextImageProps {
     className?: string;
     rounded?: boolean;
 }

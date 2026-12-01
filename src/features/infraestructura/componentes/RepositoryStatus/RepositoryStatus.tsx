@@ -1,13 +1,13 @@
 "use client";
 import { useState } from "react";
-import { queryErrorMessage, usePlatformQuery } from "@/compartido/plataforma/query";
-import { Button } from "@/components/atoms/Button";
-import { PlatformField } from "@/components/molecules/PlatformField/PlatformField";
-import { displayDate } from "@/compartido/utilidades/displayDate";
+import { fn_obtenerMensajeErrorConsulta, useConsultaPlataforma } from "@/compartido/plataforma/query";
+import { Boton } from "@/components/atoms/Button";
+import { CampoPlataforma } from "@/components/molecules/PlatformField/PlatformField";
+import { fn_obtenerFechaVisualizacion } from "@/compartido/utilidades/displayDate";
 import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
-import { Skeleton } from "@/components/atoms/Skeleton";
+import { Esqueleto } from "@/components/atoms/Skeleton";
 
-type Snapshot = {
+type Instantanea = {
     disponible: boolean;
     estado: string;
     repositorio: string;
@@ -37,7 +37,7 @@ type Snapshot = {
         }[];
     };
 };
-const states: Record<string, string> = {
+const ESTADOS: Record<string, string> = {
     SIN_CREDENCIAL:
         "La consulta de GitHub todavía no está conectada. Informática debe completar su configuración.",
     SIN_ACCESO: "GitHub no autorizó la consulta. Revisa el acceso de la integración al repositorio.",
@@ -46,7 +46,7 @@ const states: Record<string, string> = {
     LIMITE_GITHUB: "GitHub alcanzó su límite de consultas. Intenta más tarde.",
     NO_DISPONIBLE: "No se pudo consultar GitHub. Conserva el vínculo y vuelve a intentar.",
 };
-function checkName(item: { estado: string; resultado: string | null }) {
+function fn_verificarNombre(item: { estado: string; resultado: string | null }) {
     if (item.estado !== "completed") return item.estado === "in_progress" ? "En ejecución" : "Pendiente";
     return (
         (
@@ -62,73 +62,75 @@ function checkName(item: { estado: string; resultado: string | null }) {
         )[item.resultado || ""] || "Finalizada sin resultado informado"
     );
 }
-export function RepositoryStatus({ initialId = "" }: { initialId?: string }) {
-    const [id, setId] = useState<unknown>(initialId);
-    const repo = usePlatformQuery<Snapshot>(id ? "/repositories/" + id : null);
-    const snapshot = repo.data ?? null;
-    const loading = repo.isFetching;
-    const error = queryErrorMessage(repo.error);
+export function EstadoRepositorio({ initialId = "" }: { initialId?: string }) {
+    const [v_id, fn_asignarId] = useState<unknown>(initialId);
+    const v_repositorio = useConsultaPlataforma<Instantanea>(v_id ? "/repositories/" + v_id : null);
+    const v_instantanea = v_repositorio.data ?? null;
+    const v_estaCargando = v_repositorio.isFetching;
+    const v_error = fn_obtenerMensajeErrorConsulta(v_repositorio.error);
     return (
         <section className={styles.page} aria-label="Estado de repositorios vinculados">
             <div className={styles.toolbar}>
                 <div className={styles.search}>
-                    <PlatformField
+                    <CampoPlataforma
                         field={{
                             key: "repositorioId",
                             label: "Repositorio vinculado",
                             type: "ref",
                             resource: "repositorios",
                         }}
-                        value={id}
-                        onChange={setId}
+                        value={v_id}
+                        onChange={fn_asignarId}
                     />
                 </div>
-                <Button
+                <Boton
                     variant="outlined"
-                    state={!id ? "disabled" : loading ? "loading" : "default"}
-                    onClick={() => void repo.refetch()}
+                    state={!v_id ? "disabled" : v_estaCargando ? "loading" : "default"}
+                    onClick={() => void v_repositorio.refetch()}
                 >
                     Consultar GitHub
-                </Button>
+                </Boton>
             </div>
-            {!id && (
+            {!v_id && (
                 <p className={styles.card}>
                     Selecciona un repositorio registrado para consultar la rama, el último commit, las
                     comprobaciones y sus pull requests.
                 </p>
             )}
-            {loading && <Skeleton variant="lines" rows={3} label="Consultando el repositorio…" />}
-            {error && (
+            {v_estaCargando && <Esqueleto variant="lines" rows={3} label="Consultando el repositorio…" />}
+            {v_error && (
                 <p className={styles.error} role="alert">
-                    {error}
+                    {v_error}
                 </p>
             )}
-            {snapshot && (
+            {v_instantanea && (
                 <>
                     <section className={styles.card}>
-                        <h2>{snapshot.repositorio}</h2>
+                        <h2>{v_instantanea.repositorio}</h2>
                         <p>
-                            Rama: <strong>{snapshot.rama}</strong>
-                            {snapshot.archivado ? " · Repositorio archivado" : ""}
+                            Rama: <strong>{v_instantanea.rama}</strong>
+                            {v_instantanea.archivado ? " · Repositorio archivado" : ""}
                         </p>
-                        <p className={styles.muted}>Consultado: {displayDate(snapshot.consultadoEn)}</p>
-                        {!snapshot.disponible ? (
-                            <p role="status">{states[snapshot.estado] || states.NO_DISPONIBLE}</p>
+                        <p className={styles.muted}>
+                            Consultado: {fn_obtenerFechaVisualizacion(v_instantanea.consultadoEn)}
+                        </p>
+                        {!v_instantanea.disponible ? (
+                            <p role="status">{ESTADOS[v_instantanea.estado] || ESTADOS.NO_DISPONIBLE}</p>
                         ) : (
-                            snapshot.ultimoCommit && (
+                            v_instantanea.ultimoCommit && (
                                 <>
                                     <h3>Último commit de la rama</h3>
-                                    <p>{snapshot.ultimoCommit.mensaje}</p>
+                                    <p>{v_instantanea.ultimoCommit.mensaje}</p>
                                     <p>
                                         <a
                                             className={styles.link}
-                                            href={snapshot.ultimoCommit.url}
+                                            href={v_instantanea.ultimoCommit.url}
                                             target="_blank"
                                             rel="noopener noreferrer"
                                         >
-                                            {snapshot.ultimoCommit.sha.slice(0, 12)}
+                                            {v_instantanea.ultimoCommit.sha.slice(0, 12)}
                                         </a>{" "}
-                                        · {displayDate(snapshot.ultimoCommit.fecha)}
+                                        · {fn_obtenerFechaVisualizacion(v_instantanea.ultimoCommit.fecha)}
                                     </p>
                                     <p className={styles.muted}>
                                         La versión que ejecuta cada servidor se consulta en Infraestructura y
@@ -138,42 +140,43 @@ export function RepositoryStatus({ initialId = "" }: { initialId?: string }) {
                             )
                         )}
                     </section>
-                    {snapshot.disponible && (
+                    {v_instantanea.disponible && (
                         <div className={styles.grid}>
                             <section className={styles.card}>
                                 <h2>Comprobaciones del commit</h2>
-                                {!snapshot.comprobaciones?.disponible ? (
+                                {!v_instantanea.comprobaciones?.disponible ? (
                                     <p>
                                         No se pudieron consultar las comprobaciones. Su resultado no está
                                         confirmado.
                                     </p>
-                                ) : !snapshot.comprobaciones.items.length ? (
+                                ) : !v_instantanea.comprobaciones.items.length ? (
                                     <p>Este commit no tiene comprobaciones registradas.</p>
                                 ) : (
                                     <ul className={styles.timeline}>
-                                        {snapshot.comprobaciones.items.map((item, index) => (
+                                        {v_instantanea.comprobaciones.items.map((item, index) => (
                                             <li key={index}>
                                                 <strong>{item.nombre}</strong>
-                                                <p>{checkName(item)}</p>
+                                                <p>{fn_verificarNombre(item)}</p>
                                             </li>
                                         ))}
                                     </ul>
                                 )}
-                                {(snapshot.comprobaciones?.total || 0) > 30 && (
+                                {(v_instantanea.comprobaciones?.total || 0) > 30 && (
                                     <p className={styles.muted}>
-                                        Se muestran 30 de {snapshot.comprobaciones?.total} comprobaciones.
+                                        Se muestran 30 de {v_instantanea.comprobaciones?.total}{" "}
+                                        comprobaciones.
                                     </p>
                                 )}
                             </section>
                             <section className={styles.card}>
-                                <h2>Pull requests hacia {snapshot.rama}</h2>
-                                {!snapshot.pullRequests?.disponible ? (
+                                <h2>Pull requests hacia {v_instantanea.rama}</h2>
+                                {!v_instantanea.pullRequests?.disponible ? (
                                     <p>No se pudieron consultar los pull requests.</p>
-                                ) : !snapshot.pullRequests.items.length ? (
+                                ) : !v_instantanea.pullRequests.items.length ? (
                                     <p>No hay pull requests abiertos hacia esta rama.</p>
                                 ) : (
                                     <ul className={styles.timeline}>
-                                        {snapshot.pullRequests.items.map((item) => (
+                                        {v_instantanea.pullRequests.items.map((item) => (
                                             <li key={item.numero}>
                                                 <a
                                                     className={styles.link}
@@ -188,7 +191,7 @@ export function RepositoryStatus({ initialId = "" }: { initialId?: string }) {
                                         ))}
                                     </ul>
                                 )}
-                                {snapshot.pullRequests?.limitado && (
+                                {v_instantanea.pullRequests?.limitado && (
                                     <p className={styles.muted}>Se muestran los primeros 30 resultados.</p>
                                 )}
                             </section>

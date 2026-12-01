@@ -1,2 +1,2 @@
-export { default as IconButton } from "./IconButton";
+export { default as BotonIcono } from "./IconButton";
 export * from "./types";

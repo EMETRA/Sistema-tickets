@@ -1,19 +1,19 @@
 import type { Meta } from "@storybook/nextjs-vite";
-import { TicketDetail } from "./index";
+import { DetalleTicket } from "./index";
 
 import { useState } from "react";
-import { Button } from "@/components/atoms/Button";
+import { Boton } from "@/components/atoms/Button";
 
-const meta: Meta<typeof TicketDetail> = {
+const META: Meta<typeof DetalleTicket> = {
     title: "Organisms/TicketDetail",
-    component: TicketDetail,
+    component: DetalleTicket,
     tags: ["autodocs"],
 };
 
-export default meta;
+export default META;
 
-export const InteractiveExample = () => {
-    const [open, setOpen] = useState(false);
+export const EjemploInteractivo = () => {
+    const [v_estaAbierto, fn_asignarEstaAbierto] = useState(false);
 
     return (
         <div
@@ -25,9 +25,13 @@ export const InteractiveExample = () => {
                 padding: "20px",
             }}
         >
-            <Button onClick={() => setOpen(true)}>Abrir ticket details</Button>
+            <Boton onClick={() => fn_asignarEstaAbierto(true)}>Abrir ticket details</Boton>
 
-            <TicketDetail ticketId="123" isOpen={open} onClose={() => setOpen(false)} />
+            <DetalleTicket
+                ticketId="123"
+                isOpen={v_estaAbierto}
+                onClose={() => fn_asignarEstaAbierto(false)}
+            />
         </div>
     );
 };

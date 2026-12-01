@@ -5,144 +5,147 @@ import classNames from "classnames";
 import { AnalisisEvidencias } from "./AnalisisEvidencias";
 import { ConsultaMultaPmt } from "./ConsultaMultaPmt";
 import { EvidenciasCaso } from "./EvidenciasCaso";
-import { Title } from "@/components/atoms/Title";
-import { Text } from "@/components/atoms/Text";
-import { Button } from "@/components/atoms/Button";
-import { File } from "@/components/atoms/File";
-import { ButtonTab } from "@/components/atoms/ButtonTab";
-import { FormField } from "@/components/molecules/FormField";
-import { ModalContent } from "@/components/molecules/ModalContent";
+import { Titulo } from "@/components/atoms/Title";
+import { Texto } from "@/components/atoms/Text";
+import { Boton } from "@/components/atoms/Button";
+import { Archivo } from "@/components/atoms/File";
+import { PestanaBoton } from "@/components/atoms/ButtonTab";
+import { CampoFormulario } from "@/components/molecules/FormField";
+import { ContenidoModal } from "@/components/molecules/ModalContent";
 
 import styles from "./JUZ01Detail.module.scss";
-import { JUZ01DetailProps } from "./types";
+import { PropsDetalleJUZ01 } from "./types";
 import { useRouter } from "next/navigation";
-import { TextArea } from "@/components/atoms/TextArea";
-import { Select } from "@/components/atoms/Select";
-import { Input } from "@/components/atoms/Input";
-import { useAuthStore } from "@/compartido/estado/useAuthStore";
+import { AreaTexto } from "@/components/atoms/TextArea";
+import { Selector } from "@/components/atoms/Select";
+import { Entrada } from "@/components/atoms/Input";
+import { useAlmacenAutenticacion } from "@/compartido/estado/useAuthStore";
 import {
-    consultarCasoJuzgado,
-    consultarSedesJuzgado,
-    recibirCasoJuzgado,
-    resolverCasoJuzgado,
-    registrarGestionJuzgado,
-    generarDocumentoJuzgado,
-    descargarArchivoJuzgado,
-    idSolicitudJuzgado,
-    mensajeJuzgado,
+    fn_consultarCasoJuzgado,
+    fn_consultarSedesJuzgado,
+    fn_recibirCasoJuzgado,
+    fn_resolverCasoJuzgado,
+    fn_registrarGestionJuzgado,
+    fn_generarDocumentoJuzgado,
+    fn_descargarArchivoJuzgado,
+    fn_obtenerIdSolicitudJuzgado,
+    fn_obtenerMensajeJuzgado,
     type DetalleJuzgado,
     type SedeJuzgado,
-    type RecepcionInput,
-    type ResolucionInput,
-    type GestionInput,
+    type EntradaRecepcion,
+    type EntradaResolucion,
+    type EntradaGestion,
 } from "@/features/juzgado/servicios/graphql/juzgado";
-import { estadoCasoJuzgado, mapearCasoJuzgado } from "@/features/juzgado/servicios/graphql/juzgado-vista";
-import { Skeleton } from "@/components/atoms/Skeleton";
+import {
+    fn_obtenerEstadoCasoJuzgado,
+    fn_mapearCasoJuzgado,
+} from "@/features/juzgado/servicios/graphql/juzgado-vista";
+import { Esqueleto } from "@/components/atoms/Skeleton";
 
-type Case = ReturnType<typeof mapearCasoJuzgado>;
-const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
-    const [currentCase, setCurrentCase] = useState<Case | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState<{ message: string } | null>(null); // Error al cargar el caso
-    const [errorSendResolution, setErrorSendResolution] = useState<{
+type Caso = ReturnType<typeof fn_mapearCasoJuzgado>;
+const DetalleJUZ01: React.FC<PropsDetalleJUZ01> = ({ caseNumber }) => {
+    const [v_casoActual, fn_asignarCasoActual] = useState<Caso | null>(null);
+    const [v_estaCargando, fn_asignarEstaCargando] = useState(true);
+    const [v_error, fn_asignarError] = useState<{ message: string } | null>(null); // Error al cargar el caso
+    const [v_errorEnvioResolucion, fn_asignarErrorEnvioResolucion] = useState<{
         message: string;
     } | null>(null); // Error al enviar la resolución
-    const router = useRouter();
+    const v_enrutador = useRouter();
 
-    const [showConfirmReceiptModal, setShowConfirmReceiptModal] = useState(false);
-    const [showSendResolutionModal, setShowSendResolutionModal] = useState(false);
-    const [showResolveDefense, setShowResolveDefense] = useState(false);
-    const [resolveCaseValue, setResolveCaseValue] = useState("acogido");
-    const [fundament, setFundament] = useState("");
-    const [isSendingResolution, setIsSendingResolution] = useState(false);
+    const [v_mostrarModalConfirmarRecibo, fn_asignarMostrarModalConfirmarRecibo] = useState(false);
+    const [v_mostrarModalEnviarResolucion, fn_asignarMostrarModalEnviarResolucion] = useState(false);
+    const [v_mostrarResolverDefensa, fn_asignarMostrarResolverDefensa] = useState(false);
+    const [v_valorCasoResolucion, fn_asignarValorCasoResolucion] = useState("acogido");
+    const [v_fundamento, fn_asignarFundamento] = useState("");
+    const [v_estaEnviandoResolucion, fn_asignarEstaEnviandoResolucion] = useState(false);
 
-    const permisos = useAuthStore((state) => state.user)?.permisos || [];
-    const [detalle, setDetalle] = useState<DetalleJuzgado | null>(null);
-    const [sedes, setSedes] = useState<SedeJuzgado[]>([]);
-    const [sede, setSede] = useState("");
-    const [errorSedes, setErrorSedes] = useState<string | null>(null);
-    const [cargandoSedes, setCargandoSedes] = useState(false);
-    const [catalogoVersion, setCatalogoVersion] = useState(0);
-    const [numeroInterno, setNumeroInterno] = useState("");
-    const [observacion, setObservacion] = useState("");
-    const [gestionTipo, setGestionTipo] = useState("REVISION");
-    const [gestionNota, setGestionNota] = useState("");
-    const [busy, setBusy] = useState(false);
-    const [aviso, setAviso] = useState<string | null>(null);
-    const [consultaVersion, setConsultaVersion] = useState(0);
-    const enCurso = useRef(false);
-    const recepcionPendiente = useRef<RecepcionInput | null>(null);
-    const resolucionPendiente = useRef<{
+    const v_permisos = useAlmacenAutenticacion((state) => state.user)?.permisos || [];
+    const [v_detalle, fn_asignarDetalle] = useState<DetalleJuzgado | null>(null);
+    const [v_sedes, fn_asignarSedes] = useState<SedeJuzgado[]>([]);
+    const [v_sede, fn_asignarSede] = useState("");
+    const [v_errorSedes, fn_asignarErrorSedes] = useState<string | null>(null);
+    const [v_estaCargandoSedes, fn_asignarEstaCargandoSedes] = useState(false);
+    const [v_catalogoVersion, fn_asignarCatalogoVersion] = useState(0);
+    const [v_numeroInterno, fn_asignarNumeroInterno] = useState("");
+    const [v_observacion, fn_asignarObservacion] = useState("");
+    const [v_gestionTipo, fn_asignarGestionTipo] = useState("REVISION");
+    const [v_gestionNota, fn_asignarGestionNota] = useState("");
+    const [v_estaOcupado, fn_asignarEstaOcupado] = useState(false);
+    const [v_aviso, fn_asignarAviso] = useState<string | null>(null);
+    const [v_consultaVersion, fn_asignarConsultaVersion] = useState(0);
+    const v_enCurso = useRef(false);
+    const v_recepcionPendiente = useRef<EntradaRecepcion | null>(null);
+    const v_resolucionPendiente = useRef<{
         decision: "ACOGIDA" | "NO_ACOGIDA";
-        input: ResolucionInput;
+        input: EntradaResolucion;
     } | null>(null);
-    const gestionPendiente = useRef<GestionInput | null>(null);
-    const puedeConsultar = permisos.includes("VIVI_JUZGADO_CONSULTAR");
-    const puedeRecibir =
-        !!detalle &&
-        !detalle.expediente &&
-        ["REGISTRADA", "PENDIENTE_CORREO", "NOTIFICADA", "DEFENSA_WEB"].includes(detalle.estadoCaso) &&
-        permisos.includes("VIVI_JUZGADO_RECIBIR");
-    const puedeResolver =
-        detalle?.estadoCaso === "EN_JUZGADO" &&
-        !!detalle.expediente &&
-        ["RECIBIDO", "EN_REVISION"].includes(detalle.expediente.estado) &&
-        permisos.includes("VIVI_JUZGADO_RESOLVER");
+    const v_gestionPendiente = useRef<EntradaGestion | null>(null);
+    const v_puedeConsultar = v_permisos.includes("VIVI_JUZGADO_CONSULTAR");
+    const v_puedeRecibir =
+        !!v_detalle &&
+        !v_detalle.expediente &&
+        ["REGISTRADA", "PENDIENTE_CORREO", "NOTIFICADA", "DEFENSA_WEB"].includes(v_detalle.estadoCaso) &&
+        v_permisos.includes("VIVI_JUZGADO_RECIBIR");
+    const v_puedeResolver =
+        v_detalle?.estadoCaso === "EN_JUZGADO" &&
+        !!v_detalle.expediente &&
+        ["RECIBIDO", "EN_REVISION"].includes(v_detalle.expediente.estado) &&
+        v_permisos.includes("VIVI_JUZGADO_RESOLVER");
 
-    async function recargar() {
-        const data = await consultarCasoJuzgado(caseNumber);
-        setDetalle(data);
-        setCurrentCase(mapearCasoJuzgado(data));
-        return data;
+    async function fn_recargar() {
+        const v_datos = await fn_consultarCasoJuzgado(caseNumber);
+        fn_asignarDetalle(v_datos);
+        fn_asignarCasoActual(fn_mapearCasoJuzgado(v_datos));
+        return v_datos;
     }
     useEffect(() => {
-        let activo = true;
-        setIsLoading(true);
-        setError(null);
-        setCurrentCase(null);
-        setDetalle(null);
-        setSede("");
-        recepcionPendiente.current = null;
-        resolucionPendiente.current = null;
-        gestionPendiente.current = null;
+        let v_esActivo = true;
+        fn_asignarEstaCargando(true);
+        fn_asignarError(null);
+        fn_asignarCasoActual(null);
+        fn_asignarDetalle(null);
+        fn_asignarSede("");
+        v_recepcionPendiente.current = null;
+        v_resolucionPendiente.current = null;
+        v_gestionPendiente.current = null;
         void (async () => {
-            if (!puedeConsultar) throw new Error("Sin permiso");
-            const data = await consultarCasoJuzgado(caseNumber);
-            if (activo) {
-                setDetalle(data);
-                setCurrentCase(mapearCasoJuzgado(data));
+            if (!v_puedeConsultar) throw new Error("Sin permiso");
+            const v_datos = await fn_consultarCasoJuzgado(caseNumber);
+            if (v_esActivo) {
+                fn_asignarDetalle(v_datos);
+                fn_asignarCasoActual(fn_mapearCasoJuzgado(v_datos));
             }
         })()
             .catch((e) => {
-                if (activo)
-                    setError({
-                        message: puedeConsultar
-                            ? mensajeJuzgado(e)
+                if (v_esActivo)
+                    fn_asignarError({
+                        message: v_puedeConsultar
+                            ? fn_obtenerMensajeJuzgado(e)
                             : "Tu cuenta no tiene permiso para consultar casos del juzgado.",
                     });
             })
             .finally(() => {
-                if (activo) setIsLoading(false);
+                if (v_esActivo) fn_asignarEstaCargando(false);
             });
         return () => {
-            activo = false;
+            v_esActivo = false;
         };
-    }, [caseNumber, puedeConsultar, consultaVersion]);
+    }, [caseNumber, v_puedeConsultar, v_consultaVersion]);
 
     useEffect(() => {
-        let activo = true;
-        setSedes([]);
-        setErrorSedes(null);
-        if (!puedeRecibir) {
-            setCargandoSedes(false);
+        let v_esActivo = true;
+        fn_asignarSedes([]);
+        fn_asignarErrorSedes(null);
+        if (!v_puedeRecibir) {
+            fn_asignarEstaCargandoSedes(false);
             return;
         }
-        setCargandoSedes(true);
-        void consultarSedesJuzgado()
+        fn_asignarEstaCargandoSedes(true);
+        void fn_consultarSedesJuzgado()
             .then((disponibles) => {
-                if (activo) {
-                    setSedes(disponibles);
-                    setSede((actual) =>
+                if (v_esActivo) {
+                    fn_asignarSedes(disponibles);
+                    fn_asignarSede((actual) =>
                         disponibles.some((item) => item.codigo === actual)
                             ? actual
                             : disponibles.length === 1
@@ -152,169 +155,169 @@ const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
                 }
             })
             .catch((e) => {
-                if (activo) setErrorSedes(mensajeJuzgado(e));
+                if (v_esActivo) fn_asignarErrorSedes(fn_obtenerMensajeJuzgado(e));
             })
             .finally(() => {
-                if (activo) setCargandoSedes(false);
+                if (v_esActivo) fn_asignarEstaCargandoSedes(false);
             });
         return () => {
-            activo = false;
+            v_esActivo = false;
         };
-    }, [puedeRecibir, caseNumber, catalogoVersion]);
-    const sedeElegida = sedes.find((item) => item.codigo === sede);
+    }, [v_puedeRecibir, caseNumber, v_catalogoVersion]);
+    const v_sedeElegida = v_sedes.find((item) => item.codigo === v_sede);
 
-    const falloArchivo = (e: unknown) => setAviso(mensajeJuzgado(e));
-    async function ejecutar(
+    const fn_obtenerFalloArchivo = (e: unknown) => fn_asignarAviso(fn_obtenerMensajeJuzgado(e));
+    async function fn_ejecutar(
         accion: () => Promise<unknown>,
         confirmar?: () => void,
         contexto: "actuacion" | "documento" = "actuacion",
     ) {
-        if (enCurso.current) return;
-        enCurso.current = true;
-        setBusy(true);
-        setAviso(null);
-        setErrorSendResolution(null);
+        if (v_enCurso.current) return;
+        v_enCurso.current = true;
+        fn_asignarEstaOcupado(true);
+        fn_asignarAviso(null);
+        fn_asignarErrorEnvioResolucion(null);
         try {
             await accion();
             confirmar?.();
             try {
-                await recargar();
+                await fn_recargar();
             } catch {
-                setAviso(
+                fn_asignarAviso(
                     "La operación fue confirmada, pero no se pudo actualizar la vista. Consulta el estado actual del caso.",
                 );
             }
         } catch (e) {
-            setAviso(mensajeJuzgado(e, contexto));
+            fn_asignarAviso(fn_obtenerMensajeJuzgado(e, contexto));
         } finally {
-            enCurso.current = false;
-            setBusy(false);
-            setIsSendingResolution(false);
+            v_enCurso.current = false;
+            fn_asignarEstaOcupado(false);
+            fn_asignarEstaEnviandoResolucion(false);
         }
     }
-    async function actualizarEstado() {
-        if (enCurso.current) return;
-        enCurso.current = true;
-        setBusy(true);
-        setAviso(null);
+    async function fn_actualizarEstado() {
+        if (v_enCurso.current) return;
+        v_enCurso.current = true;
+        fn_asignarEstaOcupado(true);
+        fn_asignarAviso(null);
         try {
-            const data = await recargar();
-            if (data.expediente) recepcionPendiente.current = null;
-            if (data.expediente?.resolucion) resolucionPendiente.current = null;
+            const v_datos = await fn_recargar();
+            if (v_datos.expediente) v_recepcionPendiente.current = null;
+            if (v_datos.expediente?.resolucion) v_resolucionPendiente.current = null;
         } catch (error) {
-            setAviso(mensajeJuzgado(error));
+            fn_asignarAviso(fn_obtenerMensajeJuzgado(error));
         } finally {
-            enCurso.current = false;
-            setBusy(false);
+            v_enCurso.current = false;
+            fn_asignarEstaOcupado(false);
         }
     }
-    const handleConfirmReceipt = () => {
-        if (!puedeRecibir || !sede || cargandoSedes || errorSedes || !sedeElegida) {
-            setAviso("Selecciona un juzgado activo para confirmar la recepción.");
+    const fn_manejarConfirmacionRecibo = () => {
+        if (!v_puedeRecibir || !v_sede || v_estaCargandoSedes || v_errorSedes || !v_sedeElegida) {
+            fn_asignarAviso("Selecciona un juzgado activo para confirmar la recepción.");
             return;
         }
-        setShowConfirmReceiptModal(false);
-        recepcionPendiente.current ||= {
+        fn_asignarMostrarModalConfirmarRecibo(false);
+        v_recepcionPendiente.current ||= {
             codigoCaso: caseNumber,
-            codigoJuzgado: sede,
-            requestId: idSolicitudJuzgado(),
-            numeroInterno: numeroInterno.trim() || undefined,
-            observacion: observacion.trim() || undefined,
+            codigoJuzgado: v_sede,
+            requestId: fn_obtenerIdSolicitudJuzgado(),
+            numeroInterno: v_numeroInterno.trim() || undefined,
+            observacion: v_observacion.trim() || undefined,
         };
-        void ejecutar(() => recibirCasoJuzgado(recepcionPendiente.current!));
+        void fn_ejecutar(() => fn_recibirCasoJuzgado(v_recepcionPendiente.current!));
     };
-    const handleSendResolution = () => {
-        if (!puedeResolver || !detalle?.expediente || !fundament.trim()) {
-            setAviso("El fundamento es requerido para emitir la resolución.");
-            setShowSendResolutionModal(false);
+    const fn_manejarEnvioResolucion = () => {
+        if (!v_puedeResolver || !v_detalle?.expediente || !v_fundamento.trim()) {
+            fn_asignarAviso("El fundamento es requerido para emitir la resolución.");
+            fn_asignarMostrarModalEnviarResolucion(false);
             return;
         }
-        setShowSendResolutionModal(false);
-        setIsSendingResolution(true);
-        resolucionPendiente.current ||= {
-            decision: resolveCaseValue === "acogido" ? "ACOGIDA" : "NO_ACOGIDA",
+        fn_asignarMostrarModalEnviarResolucion(false);
+        fn_asignarEstaEnviandoResolucion(true);
+        v_resolucionPendiente.current ||= {
+            decision: v_valorCasoResolucion === "acogido" ? "ACOGIDA" : "NO_ACOGIDA",
             input: {
-                idExpediente: detalle.expediente.id,
-                fundamento: fundament.trim(),
-                requestId: idSolicitudJuzgado(),
-                claveIdempotencia: idSolicitudJuzgado(),
-                versionExpediente: detalle.expediente.version || undefined,
+                idExpediente: v_detalle.expediente.id,
+                fundamento: v_fundamento.trim(),
+                requestId: fn_obtenerIdSolicitudJuzgado(),
+                claveIdempotencia: fn_obtenerIdSolicitudJuzgado(),
+                versionExpediente: v_detalle.expediente.version || undefined,
             },
         };
-        const pendiente = resolucionPendiente.current;
-        void ejecutar(
+        const v_pendiente = v_resolucionPendiente.current;
+        void fn_ejecutar(
             async () => {
-                const resultado = await resolverCasoJuzgado(pendiente.decision, pendiente.input);
-                if (resultado.estadoDocumento === "ERROR_REINTENTABLE")
-                    setAviso(
+                const v_resultado = await fn_resolverCasoJuzgado(v_pendiente.decision, v_pendiente.input);
+                if (v_resultado.estadoDocumento === "ERROR_REINTENTABLE")
+                    fn_asignarAviso(
                         "La resolución fue confirmada. El PDF está pendiente por un error recuperable; reintenta solo el documento.",
                     );
             },
-            () => setShowResolveDefense(false),
+            () => fn_asignarMostrarResolverDefensa(false),
         );
     };
-    const handleGestion = () => {
-        if (!puedeResolver || !detalle?.expediente || !gestionNota.trim()) {
-            setAviso("Escribe una observación para registrar la actuación.");
+    const fn_manejarGestion = () => {
+        if (!v_puedeResolver || !v_detalle?.expediente || !v_gestionNota.trim()) {
+            fn_asignarAviso("Escribe una observación para registrar la actuación.");
             return;
         }
-        gestionPendiente.current ||= {
-            idExpediente: detalle.expediente.id,
-            tipoGestion: gestionTipo,
-            observacion: gestionNota.trim(),
-            requestId: idSolicitudJuzgado(),
+        v_gestionPendiente.current ||= {
+            idExpediente: v_detalle.expediente.id,
+            tipoGestion: v_gestionTipo,
+            observacion: v_gestionNota.trim(),
+            requestId: fn_obtenerIdSolicitudJuzgado(),
         };
-        void ejecutar(
-            () => registrarGestionJuzgado(gestionPendiente.current!),
+        void fn_ejecutar(
+            () => fn_registrarGestionJuzgado(v_gestionPendiente.current!),
             () => {
-                gestionPendiente.current = null;
-                setGestionNota("");
+                v_gestionPendiente.current = null;
+                fn_asignarGestionNota("");
             },
         );
     };
 
-    if (isLoading) {
+    if (v_estaCargando) {
         return (
             <div className={classNames(styles.mainContainer, styles.loading)}>
-                <Skeleton variant="detail" label="Cargando caso…" />
+                <Esqueleto variant="detail" label="Cargando caso…" />
             </div>
         );
     }
 
-    if (error) {
+    if (v_error) {
         return (
             <div className={classNames(styles.mainContainer, styles.error)}>
-                <Text variant="body">{error.message}</Text>
-                {puedeConsultar && (
-                    <Button onClick={() => setConsultaVersion((v) => v + 1)}>Reintentar consulta</Button>
+                <Texto variant="body">{v_error.message}</Texto>
+                {v_puedeConsultar && (
+                    <Boton onClick={() => fn_asignarConsultaVersion((v) => v + 1)}>Reintentar consulta</Boton>
                 )}
-                <Button variant="contained" onClick={() => router.back()}>
+                <Boton variant="contained" onClick={() => v_enrutador.back()}>
                     Volver
-                </Button>
+                </Boton>
             </div>
         );
     }
 
-    if (!currentCase) {
+    if (!v_casoActual) {
         return (
             <div className={classNames(styles.mainContainer, styles.notFound)}>
-                <Text variant="body">No se encontró el caso</Text>
-                <Button variant="contained" onClick={() => router.back()}>
+                <Texto variant="body">No se encontró el caso</Texto>
+                <Boton variant="contained" onClick={() => v_enrutador.back()}>
                     Volver
-                </Button>
+                </Boton>
             </div>
         );
     }
 
-    if (detalle?.caso.multa) {
-        return <ConsultaMultaPmt caso={detalle.caso} onBack={() => router.back()} />;
+    if (v_detalle?.caso.multa) {
+        return <ConsultaMultaPmt caso={v_detalle.caso} onBack={() => v_enrutador.back()} />;
     }
 
     return (
         <div className={styles.mainContainer}>
             <header className={styles.caseHero}>
                 <div className={styles.heroTop}>
-                    <button type="button" onClick={() => router.back()} className={styles.backLink}>
+                    <button type="button" onClick={() => v_enrutador.back()} className={styles.backLink}>
                         ← Volver a casos
                     </button>
                     <span>Juzgado de tránsito · Avísame</span>
@@ -322,23 +325,25 @@ const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
                 <div className={styles.heroTitle}>
                     <div>
                         <p className={styles.eyebrow}>Consulta del caso</p>
-                        <h1>{currentCase.placa}</h1>
-                        <p>{currentCase.title}</p>
+                        <h1>{v_casoActual.placa}</h1>
+                        <p>{v_casoActual.title}</p>
                     </div>
-                    <div className={styles.statusPill}>{estadoCasoJuzgado(currentCase.status)}</div>
+                    <div className={styles.statusPill}>
+                        {fn_obtenerEstadoCasoJuzgado(v_casoActual.status)}
+                    </div>
                 </div>
                 <dl className={styles.caseMeta}>
                     <div>
                         <dt>Código de caso</dt>
-                        <dd>{currentCase.caseNumber}</dd>
+                        <dd>{v_casoActual.caseNumber}</dd>
                     </div>
                     <div>
                         <dt>Registrado</dt>
-                        <dd>{currentCase.caseDate}</dd>
+                        <dd>{v_casoActual.caseDate}</dd>
                     </div>
                     <div>
                         <dt>Juzgado receptor</dt>
-                        <dd>{currentCase.place}</dd>
+                        <dd>{v_casoActual.place}</dd>
                     </div>
                 </dl>
             </header>
@@ -359,11 +364,11 @@ const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
                                 <h2 id="titulo-denuncia">Denuncia y evidencias originales</h2>
                             </div>
                             <span className={styles.countBadge}>
-                                {currentCase.denuncia.evidencias.length} archivos
+                                {v_casoActual.denuncia.evidencias.length} archivos
                             </span>
                         </div>
-                        <p className={styles.description}>{currentCase.denuncia.descripción}</p>
-                        <EvidenciasCaso archivos={currentCase.denuncia.evidencias} />
+                        <p className={styles.description}>{v_casoActual.denuncia.descripción}</p>
+                        <EvidenciasCaso archivos={v_casoActual.denuncia.evidencias} />
                     </section>
                     <section id="defensa" className={styles.sectionCard} aria-labelledby="titulo-defensa">
                         <div className={styles.sectionHeading}>
@@ -372,11 +377,11 @@ const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
                                 <h2 id="titulo-defensa">Defensa presentada</h2>
                             </div>
                         </div>
-                        {currentCase.defensa ? (
+                        {v_casoActual.defensa ? (
                             <>
-                                <p className={styles.defenseAuthor}>{currentCase.defensa.nombreDeclarado}</p>
-                                <p className={styles.description}>{currentCase.defensa.argumentos}</p>
-                                <EvidenciasCaso archivos={currentCase.defensa.evidencias} />
+                                <p className={styles.defenseAuthor}>{v_casoActual.defensa.nombreDeclarado}</p>
+                                <p className={styles.description}>{v_casoActual.defensa.argumentos}</p>
+                                <EvidenciasCaso archivos={v_casoActual.defensa.evidencias} />
                             </>
                         ) : (
                             <p className={styles.emptyState}>
@@ -387,7 +392,7 @@ const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
                     </section>
                 </div>
                 <div className={styles.analysisColumn}>
-                    <AnalisisEvidencias analisis={detalle?.caso.analisisEvidencias} />
+                    <AnalisisEvidencias analisis={v_detalle?.caso.analisisEvidencias} />
                 </div>
             </div>
             <section
@@ -400,49 +405,49 @@ const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
                         <span className={styles.eyebrow}>Gestión del expediente</span>
                         <h2 id="titulo-gestion">Recepción y resolución</h2>
                     </div>
-                    <Button
+                    <Boton
                         type="button"
                         variant="outlined"
-                        state={busy ? "disabled" : "default"}
-                        onClick={() => void actualizarEstado()}
+                        state={v_estaOcupado ? "disabled" : "default"}
+                        onClick={() => void fn_actualizarEstado()}
                     >
-                        {busy ? "Actualizando…" : "Actualizar estado"}
-                    </Button>
+                        {v_estaOcupado ? "Actualizando…" : "Actualizar estado"}
+                    </Boton>
                 </header>
-                {aviso && (
+                {v_aviso && (
                     <div className={styles.workflowNotice} role="alert">
-                        {aviso}
+                        {v_aviso}
                     </div>
                 )}
                 <div className={styles.workflowGrid}>
-                    {detalle?.expediente && (
+                    {v_detalle?.expediente && (
                         <section className={styles.juzgadoInfo} aria-label="Datos del juzgado">
-                            <Title variant="mid">Juzgado receptor</Title>
-                            <Text variant="body">
-                                {detalle.expediente.nombreJuzgado} · {detalle.expediente.codigoJuzgado}
-                            </Text>
-                            <Text variant="body">
+                            <Titulo variant="mid">Juzgado receptor</Titulo>
+                            <Texto variant="body">
+                                {v_detalle.expediente.nombreJuzgado} · {v_detalle.expediente.codigoJuzgado}
+                            </Texto>
+                            <Texto variant="body">
                                 <strong>Dirección:</strong>{" "}
-                                {detalle.expediente.direccionJuzgado || "No registrada"}
-                            </Text>
-                            <Text variant="body">
+                                {v_detalle.expediente.direccionJuzgado || "No registrada"}
+                            </Texto>
+                            <Texto variant="body">
                                 <strong>Horario:</strong>{" "}
-                                {detalle.expediente.horarioJuzgado || "No registrado"}
-                            </Text>
-                            <Text variant="body">
+                                {v_detalle.expediente.horarioJuzgado || "No registrado"}
+                            </Texto>
+                            <Texto variant="body">
                                 <strong>Referencia interna del expediente:</strong>{" "}
-                                {detalle.expediente.numeroInterno || "Sin asignar"}
-                            </Text>
-                            <Text variant="caption">
+                                {v_detalle.expediente.numeroInterno || "Sin asignar"}
+                            </Texto>
+                            <Texto variant="caption">
                                 Recepción:{" "}
-                                {new Date(detalle.expediente.recibidaEn).toLocaleString("es-GT", {
+                                {new Date(v_detalle.expediente.recibidaEn).toLocaleString("es-GT", {
                                     timeZone: "America/Guatemala",
                                 })}{" "}
-                                · Estado: {detalle.expediente.estado}
-                            </Text>
+                                · Estado: {v_detalle.expediente.estado}
+                            </Texto>
                         </section>
                     )}
-                    {(puedeRecibir || puedeResolver) && !showResolveDefense ? (
+                    {(v_puedeRecibir || v_puedeResolver) && !v_mostrarResolverDefensa ? (
                         <section
                             className={classNames(styles.sectionCard, styles.actions)}
                             aria-label="Acciones del expediente"
@@ -451,36 +456,36 @@ const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
                                 <div>
                                     <span className={styles.eyebrow}>Acción pendiente</span>
                                     <h2>
-                                        {puedeRecibir
+                                        {v_puedeRecibir
                                             ? "Recepción de papelería"
                                             : "Resolución del expediente"}
                                     </h2>
                                 </div>
                             </div>
-                            {puedeRecibir ? (
+                            {v_puedeRecibir ? (
                                 <>
                                     <p className={styles.sectionDescription}>
                                         Registra la entrega física de la papelería para abrir el expediente y
                                         continuar su revisión.
                                     </p>
-                                    {cargandoSedes ? (
+                                    {v_estaCargandoSedes ? (
                                         <div role="status" className={styles.catalogNotice}>
                                             <h3>Cargando juzgados</h3>
                                             <p>Estamos comprobando dónde puedes registrar la recepción.</p>
                                         </div>
-                                    ) : errorSedes ? (
+                                    ) : v_errorSedes ? (
                                         <div role="alert" className={styles.catalogNotice} data-state="error">
                                             <h3>No se pudo cargar el catálogo de juzgados</h3>
-                                            <p>{errorSedes}</p>
-                                            <Button
+                                            <p>{v_errorSedes}</p>
+                                            <Boton
                                                 type="button"
                                                 variant="outlined"
-                                                onClick={() => setCatalogoVersion((v) => v + 1)}
+                                                onClick={() => fn_asignarCatalogoVersion((v) => v + 1)}
                                             >
                                                 Reintentar juzgados
-                                            </Button>
+                                            </Boton>
                                         </div>
-                                    ) : !sedes.length ? (
+                                    ) : !v_sedes.length ? (
                                         <div
                                             role="status"
                                             className={styles.catalogNotice}
@@ -495,55 +500,62 @@ const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
                                                 Puedes continuar revisando las evidencias y el estado del
                                                 caso.
                                             </p>
-                                            <Button
+                                            <Boton
                                                 type="button"
                                                 variant="outlined"
-                                                onClick={() => setCatalogoVersion((v) => v + 1)}
+                                                onClick={() => fn_asignarCatalogoVersion((v) => v + 1)}
                                             >
                                                 Actualizar juzgados
-                                            </Button>
+                                            </Boton>
                                         </div>
                                     ) : (
                                         <form
                                             className={classNames(styles.resolveCaseForm, styles.receiptForm)}
                                             onSubmit={(event) => {
                                                 event.preventDefault();
-                                                if (!busy && sedeElegida) setShowConfirmReceiptModal(true);
+                                                if (!v_estaOcupado && v_sedeElegida)
+                                                    fn_asignarMostrarModalConfirmarRecibo(true);
                                             }}
                                         >
-                                            <FormField label="Juzgado receptor" htmlFor="juzgado" required>
-                                                <Select
+                                            <CampoFormulario
+                                                label="Juzgado receptor"
+                                                htmlFor="juzgado"
+                                                required
+                                            >
+                                                <Selector
                                                     id="juzgado"
-                                                    options={sedes.map((s) => ({
+                                                    options={v_sedes.map((s) => ({
                                                         value: s.codigo,
                                                         label: s.nombre,
                                                     }))}
                                                     placeholder="Selecciona un juzgado"
-                                                    value={sede}
-                                                    onChange={(event) => setSede(event.target.value)}
-                                                    disabled={busy || !!recepcionPendiente.current}
+                                                    value={v_sede}
+                                                    onChange={(event) => fn_asignarSede(event.target.value)}
+                                                    disabled={v_estaOcupado || !!v_recepcionPendiente.current}
                                                     required
                                                 />
-                                            </FormField>
-                                            <FormField
+                                            </CampoFormulario>
+                                            <CampoFormulario
                                                 label="Referencia interna del expediente (opcional)"
                                                 htmlFor="numeroInterno"
                                             >
-                                                <Input
+                                                <Entrada
                                                     id="numeroInterno"
                                                     aria-describedby="numeroInternoAyuda"
                                                     placeholder="Referencia asignada por el juzgado"
-                                                    value={numeroInterno}
-                                                    onChange={(event) => setNumeroInterno(event.target.value)}
+                                                    value={v_numeroInterno}
+                                                    onChange={(event) =>
+                                                        fn_asignarNumeroInterno(event.target.value)
+                                                    }
                                                     maxLength={80}
-                                                    disabled={busy || !!recepcionPendiente.current}
+                                                    disabled={v_estaOcupado || !!v_recepcionPendiente.current}
                                                 />
                                                 <p id="numeroInternoAyuda" className={styles.ayuda}>
                                                     Referencia del expediente físico. Puedes dejarla vacía si
                                                     aún no se ha asignado.
                                                 </p>
-                                            </FormField>
-                                            {sedeElegida && (
+                                            </CampoFormulario>
+                                            {v_sedeElegida && (
                                                 <dl
                                                     className={classNames(
                                                         styles.courtPreview,
@@ -552,95 +564,103 @@ const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
                                                 >
                                                     <div>
                                                         <dt>Dirección</dt>
-                                                        <dd>{sedeElegida.direccion || "No registrada"}</dd>
+                                                        <dd>{v_sedeElegida.direccion || "No registrada"}</dd>
                                                     </div>
                                                     <div>
                                                         <dt>Horario de atención</dt>
-                                                        <dd>{sedeElegida.horario || "No registrado"}</dd>
+                                                        <dd>{v_sedeElegida.horario || "No registrado"}</dd>
                                                     </div>
                                                 </dl>
                                             )}
-                                            <FormField
+                                            <CampoFormulario
                                                 className={styles.formWide}
                                                 label="Observación (opcional)"
                                                 htmlFor="observacion"
                                             >
-                                                <TextArea
+                                                <AreaTexto
                                                     id="observacion"
-                                                    value={observacion}
-                                                    onChange={(event) => setObservacion(event.target.value)}
+                                                    value={v_observacion}
+                                                    onChange={(event) =>
+                                                        fn_asignarObservacion(event.target.value)
+                                                    }
                                                     maxLength={2000}
-                                                    disabled={busy || !!recepcionPendiente.current}
+                                                    disabled={v_estaOcupado || !!v_recepcionPendiente.current}
                                                 />
-                                            </FormField>
+                                            </CampoFormulario>
                                             <div className={classNames(styles.formFooter, styles.formWide)}>
                                                 <p className={styles.ayuda}>
                                                     Revisa los datos. Se solicitará confirmación antes de
                                                     guardar.
                                                 </p>
-                                                <Button
+                                                <Boton
                                                     type="submit"
                                                     variant="contained"
-                                                    state={busy || !sedeElegida ? "disabled" : "default"}
+                                                    state={
+                                                        v_estaOcupado || !v_sedeElegida
+                                                            ? "disabled"
+                                                            : "default"
+                                                    }
                                                 >
                                                     Confirmar recepción de papelería
-                                                </Button>
+                                                </Boton>
                                             </div>
                                         </form>
                                     )}
                                 </>
-                            ) : puedeResolver ? (
-                                <Button
+                            ) : v_puedeResolver ? (
+                                <Boton
                                     variant="contained"
-                                    state={busy ? "disabled" : "default"}
-                                    onClick={() => setShowResolveDefense(true)}
+                                    state={v_estaOcupado ? "disabled" : "default"}
+                                    onClick={() => fn_asignarMostrarResolverDefensa(true)}
                                 >
                                     Resolver defensa
-                                </Button>
+                                </Boton>
                             ) : (
-                                <Text variant="body">No hay acciones disponibles</Text>
+                                <Texto variant="body">No hay acciones disponibles</Texto>
                             )}
                         </section>
                     ) : (
-                        !showResolveDefense && (
+                        !v_mostrarResolverDefensa && (
                             <section
                                 className={classNames(styles.sectionCard, styles.resolution)}
                                 aria-label="Resolución del caso"
                             >
-                                {currentCase.resolucion ? (
+                                {v_casoActual.resolucion ? (
                                     <>
-                                        <Title variant="mid">Resolución - {currentCase.resolucion?.id}</Title>
-                                        <Text variant="caption">{currentCase.resolucion?.fecha}</Text>
-                                        <Text variant="body">{currentCase.resolucion?.comentario}</Text>
-                                        <Text variant="caption">
-                                            Plantilla: {currentCase.resolucion.plantilla} (borrador técnico)
-                                        </Text>
-                                        {currentCase.resolucion.file ? (
-                                            <File
-                                                id={currentCase.resolucion.file.id}
-                                                name={currentCase.resolucion.file.name}
+                                        <Titulo variant="mid">
+                                            Resolución - {v_casoActual.resolucion?.id}
+                                        </Titulo>
+                                        <Texto variant="caption">{v_casoActual.resolucion?.fecha}</Texto>
+                                        <Texto variant="body">{v_casoActual.resolucion?.comentario}</Texto>
+                                        <Texto variant="caption">
+                                            Plantilla: {v_casoActual.resolucion.plantilla} (borrador técnico)
+                                        </Texto>
+                                        {v_casoActual.resolucion.file ? (
+                                            <Archivo
+                                                id={v_casoActual.resolucion.file.id}
+                                                name={v_casoActual.resolucion.file.name}
                                                 onClick={() => {
-                                                    void descargarArchivoJuzgado(
+                                                    void fn_descargarArchivoJuzgado(
                                                         "documentos",
-                                                        currentCase.resolucion!.file!.id,
-                                                        currentCase.resolucion!.file!.name,
-                                                    ).catch(falloArchivo);
+                                                        v_casoActual.resolucion!.file!.id,
+                                                        v_casoActual.resolucion!.file!.name,
+                                                    ).catch(fn_obtenerFalloArchivo);
                                                 }}
                                                 download
                                             />
                                         ) : (
                                             <>
-                                                <Text variant="body">
+                                                <Texto variant="body">
                                                     El documento de resolución no está disponible.
-                                                </Text>
-                                                {permisos.includes("VIVI_JUZGADO_RESOLVER") && (
-                                                    <Button
-                                                        state={busy ? "disabled" : "default"}
+                                                </Texto>
+                                                {v_permisos.includes("VIVI_JUZGADO_RESOLVER") && (
+                                                    <Boton
+                                                        state={v_estaOcupado ? "disabled" : "default"}
                                                         onClick={() => {
-                                                            void ejecutar(
+                                                            void fn_ejecutar(
                                                                 () =>
-                                                                    generarDocumentoJuzgado(
-                                                                        currentCase.resolucion!.id,
+                                                                    fn_generarDocumentoJuzgado(
+                                                                        v_casoActual.resolucion!.id,
                                                                     ),
                                                                 undefined,
                                                                 "documento",
@@ -648,7 +668,7 @@ const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
                                                         }}
                                                     >
                                                         Reintentar PDF de resolución
-                                                    </Button>
+                                                    </Boton>
                                                 )}
                                             </>
                                         )}
@@ -656,129 +676,132 @@ const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
                                 ) : (
                                     <>
                                         <h2>
-                                            {detalle?.expediente
+                                            {v_detalle?.expediente
                                                 ? "Pendiente de resolución"
                                                 : "Pendiente de recepción"}
                                         </h2>
                                         <p className={styles.sectionDescription}>
-                                            {detalle?.expediente
+                                            {v_detalle?.expediente
                                                 ? "El expediente está disponible para su revisión por la autoridad autorizada."
                                                 : "La papelería aún no tiene una recepción registrada en un juzgado."}
                                         </p>
                                     </>
                                 )}
-                                {currentCase.multa && (
+                                {v_casoActual.multa && (
                                     <div className={styles.remissionContainer}>
-                                        <Title variant="mid" className={styles.title}>
+                                        <Titulo variant="mid" className={styles.title}>
                                             Remisión
-                                        </Title>
+                                        </Titulo>
                                         <div className={styles.remissionData}>
                                             <div className={styles.remissionDataItem}>
-                                                <Text variant="body">
+                                                <Texto variant="body">
                                                     <strong>Ciudad</strong>
-                                                </Text>
-                                                <Text variant="body">{currentCase.multa.ciudad}</Text>
+                                                </Texto>
+                                                <Texto variant="body">{v_casoActual.multa.ciudad}</Texto>
                                             </div>
                                             <div className={styles.remissionDataItem}>
-                                                <Text variant="body">
+                                                <Texto variant="body">
                                                     <strong>Serie</strong>
-                                                </Text>
-                                                <Text variant="body">{currentCase.multa.serie}</Text>
+                                                </Texto>
+                                                <Texto variant="body">{v_casoActual.multa.serie}</Texto>
                                             </div>
                                             <div className={styles.remissionDataItem}>
-                                                <Text variant="body">
+                                                <Texto variant="body">
                                                     <strong>Número</strong>
-                                                </Text>
-                                                <Text variant="body">{currentCase.multa.numero}</Text>
+                                                </Texto>
+                                                <Texto variant="body">{v_casoActual.multa.numero}</Texto>
                                             </div>
                                             <div className={styles.remissionDataItem}>
-                                                <Text variant="body">
+                                                <Texto variant="body">
                                                     <strong>Placa</strong>
-                                                </Text>
-                                                <Text variant="body">{currentCase.multa.placa}</Text>
+                                                </Texto>
+                                                <Texto variant="body">{v_casoActual.multa.placa}</Texto>
                                             </div>
                                         </div>
-                                        <Text variant="body">
+                                        <Texto variant="body">
                                             El importe y la disponibilidad de pago se consultan en el sistema
                                             institucional.
-                                        </Text>
+                                        </Texto>
                                     </div>
                                 )}
                             </section>
                         )
                     )}
-                    {puedeResolver && (
+                    {v_puedeResolver && (
                         <div className={classNames(styles.sectionCard, styles.resolveCaseForm)}>
-                            <Title variant="mid">Registrar actuación</Title>
-                            <Select
+                            <Titulo variant="mid">Registrar actuación</Titulo>
+                            <Selector
                                 options={[
                                     { value: "REVISION", label: "Revisión" },
                                     { value: "ENTREGA_DOCUMENTOS", label: "Entrega de documentos" },
                                     { value: "INCIDENCIA", label: "Incidencia" },
                                 ]}
-                                value={gestionTipo}
-                                onChange={(e) => setGestionTipo(e.target.value)}
-                                disabled={busy || !!gestionPendiente.current}
+                                value={v_gestionTipo}
+                                onChange={(e) => fn_asignarGestionTipo(e.target.value)}
+                                disabled={v_estaOcupado || !!v_gestionPendiente.current}
                                 aria-label="Tipo de actuación"
                             />
-                            <TextArea
-                                value={gestionNota}
-                                onChange={(e) => setGestionNota(e.target.value)}
+                            <AreaTexto
+                                value={v_gestionNota}
+                                onChange={(e) => fn_asignarGestionNota(e.target.value)}
                                 maxLength={2000}
-                                disabled={busy || !!gestionPendiente.current}
+                                disabled={v_estaOcupado || !!v_gestionPendiente.current}
                                 aria-label="Observación de la actuación"
                             />
-                            <Button onClick={handleGestion} state={busy ? "disabled" : "default"}>
+                            <Boton onClick={fn_manejarGestion} state={v_estaOcupado ? "disabled" : "default"}>
                                 Registrar actuación
-                            </Button>
+                            </Boton>
                         </div>
                     )}
-                    {showResolveDefense && puedeResolver && (
+                    {v_mostrarResolverDefensa && v_puedeResolver && (
                         <section
                             className={classNames(styles.sectionCard, styles.resolutionEditor)}
                             aria-label="Resolver defensa"
                         >
-                            <Title variant="large">Resolver</Title>
+                            <Titulo variant="large">Resolver</Titulo>
                             <div className={styles.resolveCaseForm}>
-                                <ButtonTab
+                                <PestanaBoton
                                     options={[
                                         { label: "Acogido", value: "acogido" },
                                         { label: "No acogido", value: "no_acogido" },
                                     ]}
-                                    value={resolveCaseValue}
+                                    value={v_valorCasoResolucion}
                                     onChange={(value) => {
-                                        if (!resolucionPendiente.current && !busy) setResolveCaseValue(value);
+                                        if (!v_resolucionPendiente.current && !v_estaOcupado)
+                                            fn_asignarValorCasoResolucion(value);
                                     }}
                                 />
-                                <FormField
+                                <CampoFormulario
                                     label="Fundamento"
                                     htmlFor="fundament"
                                     required
                                     className={styles.fundamentFormField}
                                 >
-                                    <TextArea
+                                    <AreaTexto
                                         id="fundament"
-                                        value={fundament}
+                                        value={v_fundamento}
                                         maxLength={12000}
-                                        disabled={busy || !!resolucionPendiente.current}
+                                        disabled={v_estaOcupado || !!v_resolucionPendiente.current}
                                         onInput={(e) => {
-                                            const el = e.currentTarget;
-                                            el.style.height = "auto";
-                                            el.style.height = `${el.scrollHeight}px`;
+                                            const v_el = e.currentTarget;
+                                            v_el.style.height = "auto";
+                                            v_el.style.height = `${v_el.scrollHeight}px`;
                                         }}
                                         className={styles.fundamentTextArea}
-                                        onChange={(e) => setFundament(e.target.value)}
+                                        onChange={(e) => fn_asignarFundamento(e.target.value)}
                                     />
-                                </FormField>
-                                <Button
+                                </CampoFormulario>
+                                <Boton
                                     variant="contained"
                                     color="default"
-                                    onClick={() => setShowSendResolutionModal(true)}
+                                    onClick={() => fn_asignarMostrarModalEnviarResolucion(true)}
                                     className={styles.executeButton}
-                                    state={busy || isSendingResolution ? "disabled" : "default"}
+                                    state={v_estaOcupado || v_estaEnviandoResolucion ? "disabled" : "default"}
                                 >
-                                    {isSendingResolution ? "Enviando resolución..." : "Enviar resolución"}
-                                </Button>
+                                    {v_estaEnviandoResolucion
+                                        ? "Enviando resolución..."
+                                        : "Enviar resolución"}
+                                </Boton>
                             </div>
                         </section>
                     )}
@@ -791,12 +814,12 @@ const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
                         <h2 id="titulo-actuaciones">Bitácora de actuaciones</h2>
                     </div>
                     <span className={styles.countBadge}>
-                        {currentCase.logs.length === 1
+                        {v_casoActual.logs.length === 1
                             ? "1 actuación"
-                            : `${currentCase.logs.length} actuaciones`}
+                            : `${v_casoActual.logs.length} actuaciones`}
                     </span>
                 </div>
-                {!currentCase.logs.length ? (
+                {!v_casoActual.logs.length ? (
                     <div className={styles.historyEmpty}>
                         <span aria-hidden="true" className={styles.historyEmptyIcon}>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -824,7 +847,7 @@ const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
                             </tr>
                         </thead>
                         <tbody>
-                            {currentCase.logs.map((log, index) => (
+                            {v_casoActual.logs.map((log, index) => (
                                 <tr key={index}>
                                     <td data-label="Actuación">
                                         <strong>{log.action.replaceAll("_", " ")}</strong>
@@ -838,44 +861,44 @@ const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
                     </table>
                 )}
             </section>
-            <ModalContent
-                isOpen={showConfirmReceiptModal}
-                onClose={() => setShowConfirmReceiptModal(false)}
+            <ContenidoModal
+                isOpen={v_mostrarModalConfirmarRecibo}
+                onClose={() => fn_asignarMostrarModalConfirmarRecibo(false)}
                 title="Confirmar recepción de denuncia"
-                description={`Confirma la recepción física de la papelería del caso ${currentCase.caseNumber}, placa ${currentCase.placa}, en ${sedeElegida?.nombre || "el juzgado seleccionado"}.${numeroInterno.trim() ? ` Referencia interna: ${numeroInterno.trim()}.` : ""} Se abrirá el expediente para su revisión por la autoridad autorizada.`}
+                description={`Confirma la recepción física de la papelería del caso ${v_casoActual.caseNumber}, placa ${v_casoActual.placa}, en ${v_sedeElegida?.nombre || "el juzgado seleccionado"}.${v_numeroInterno.trim() ? ` Referencia interna: ${v_numeroInterno.trim()}.` : ""} Se abrirá el expediente para su revisión por la autoridad autorizada.`}
                 variant="compact"
-                onConfirm={() => handleConfirmReceipt()}
+                onConfirm={() => fn_manejarConfirmacionRecibo()}
                 confirmLabel="Confirmar"
             />
 
-            <ModalContent
-                isOpen={showSendResolutionModal}
-                onClose={() => setShowSendResolutionModal(false)}
+            <ContenidoModal
+                isOpen={v_mostrarModalEnviarResolucion}
+                onClose={() => fn_asignarMostrarModalEnviarResolucion(false)}
                 title={
-                    resolveCaseValue === "acogido"
+                    v_valorCasoResolucion === "acogido"
                         ? "Seguro que desea Acoger la defensa"
                         : "Seguro que desea No Acoger la defensa"
                 }
                 description={
-                    resolveCaseValue === "acogido"
+                    v_valorCasoResolucion === "acogido"
                         ? `Esta acción hará que el denunciado sea exonerado de la denuncia.\n\nNota: El caso pasará a Archivado`
                         : `Esta acción hará que al denunciado se le coloque la Multa correspondiente.`
                 }
                 variant="compact"
-                onConfirm={() => handleSendResolution()}
+                onConfirm={() => fn_manejarEnvioResolucion()}
                 confirmLabel="Confirmar"
             />
 
-            <ModalContent
-                isOpen={!!errorSendResolution}
-                onClose={() => setErrorSendResolution(null)}
+            <ContenidoModal
+                isOpen={!!v_errorEnvioResolucion}
+                onClose={() => fn_asignarErrorEnvioResolucion(null)}
                 title="Error al enviar la resolución"
                 description={
-                    errorSendResolution?.message ??
+                    v_errorEnvioResolucion?.message ??
                     "Ocurrió un error al enviar la resolución. Por favor, inténtelo nuevamente."
                 }
                 variant="compact"
-                onConfirm={() => handleSendResolution()}
+                onConfirm={() => fn_manejarEnvioResolucion()}
                 confirmLabel="Reintentar"
                 cancelLabel="Cerrar"
             />
@@ -883,4 +906,4 @@ const JUZ01Detail: React.FC<JUZ01DetailProps> = ({ caseNumber }) => {
     );
 };
 
-export default JUZ01Detail;
+export default DetalleJUZ01;

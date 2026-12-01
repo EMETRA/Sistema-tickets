@@ -1,4 +1,4 @@
-export interface UserMenuProps {
+export interface PropsMenuUsuario {
     name: string;
     role: string;
     avatarUrl?: string;

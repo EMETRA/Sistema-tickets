@@ -6,14 +6,14 @@ const path = require("node:path");
 const { once } = require("node:events");
 const { randomUUID, createHash } = require("node:crypto");
 const {
-  createLab,
+  createLab: fn_crearLab,
   validate,
 } = require("../../scripts/laboratorio/servidor.cjs");
-const { State, seed } = require("../../scripts/laboratorio/estado.cjs");
+const { State: Estado, seed } = require("../../scripts/laboratorio/estado.cjs");
 async function fixture(t) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "tickets-lab-")),
     file = path.join(dir, "estado.json"),
-    lab = await createLab(file);
+    lab = await fn_crearLab(file);
   lab.server.listen(0, "127.0.0.1");
   await once(lab.server, "listening");
   const base = "http://127.0.0.1:" + lab.server.address().port;
@@ -90,10 +90,10 @@ test("persiste cambios, no reemplaza silenciosamente archivos inválidos y no ne
     s.resources.instalaciones[0].nombre = "Cambio local";
     return { guardado: true };
   });
-  const other = await new State(file).open();
+  const other = await new Estado(file).open();
   assert.equal(other.data.resources.instalaciones[0].nombre, "Cambio local");
   await fs.writeFile(file, "{invalido");
-  await assert.rejects(new State(file).open());
+  await assert.rejects(new Estado(file).open());
 });
 test("sesiones locales, visibilidad privada y operaciones por perfil", async (t) => {
   const { call, lab } = await fixture(t);

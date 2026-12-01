@@ -9,7 +9,7 @@ const {chromium}=require('playwright');
 
 async function run(){
  const root=path.resolve(__dirname,'../..');
- const coverage=JSON.parse(execFileSync(process.execPath,['scripts/verificar-cobertura-redisenio.cjs','--json'],{cwd:root,encoding:'utf8'}));
+ const coverage=JSON.parse(execFileSync(process.execPath,['scripts/verificar-rutas-catalogo.cjs','--json'],{cwd:root,encoding:'utf8'}));
  const base='http://127.0.0.1:3861';const calls=[];let role='USUARIO';let loginFails=false;
  const user=()=>({id_usuario:'12',nombre:'Usuario QA Controlado',email:'qa@example.invalid',rol:role,departamento:'Informática QA',permisos:['VIVI_NOTICIAS_LEER','VIVI_NOTICIAS_EDITAR','VIVI_NOTICIAS_PUBLICAR','VIVI_JUZGADO_CONSULTAR']});
  const ticket={id:'31',codigo:'QA-031',titulo:'Solicitud controlada',descripcion:'Descripción de prueba',usuarioCreadorId:12,usuarioCreadorNombre:'Usuario QA',usuarioAsignadoId:null,usuarioAsignadoNombre:null,asignado:null,creador:{id:'12',nombre:'Usuario QA',avatar:null,departamento:'Informática QA'},categoriaId:'1',categoriaNombre:'Técnico',prioridadId:'2',prioridadNombre:'Normal',estadoId:'1',estadoNombre:'Ingresado',fechaCreacion:'2026-10-31T15:00:00Z',fechaActualizacion:'2026-10-31T15:00:00Z',fechaCierre:null,tiempoEstimado:60};

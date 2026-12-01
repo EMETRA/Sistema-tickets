@@ -6,53 +6,53 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const root = path.resolve(__dirname, "..");
-const api = path.resolve(process.argv[2] || "");
-const walk = (dir, filter) =>
+const RAIZ = path.resolve(__dirname, "..");
+const API = path.resolve(process.argv[2] || "");
+const fn_recorrer = (dir, filter) =>
     fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-        const p = path.join(dir, e.name);
-        if (e.isDirectory()) return ["node_modules", "dist", ".next"].includes(e.name) ? [] : walk(p, filter);
-        return filter(p) ? [p] : [];
+        const v_p = path.join(dir, e.name);
+        if (e.isDirectory()) return ["node_modules", "dist", ".next"].includes(e.name) ? [] : fn_recorrer(v_p, filter);
+        return filter(v_p) ? [v_p] : [];
     });
 
 // 1. Rutas del API: @Controller('x') + @Get('y') → /x/y (parámetros :id → comodín).
-const routes = [];
-for (const file of walk(path.join(api, "src"), (p) => /controller\.ts$/.test(p) && !/\.spec\./.test(p))) {
-    const text = fs.readFileSync(file, "utf8");
-    const prefix = (text.match(/@Controller\(\s*['"`]([^'"`]*)['"`]/) || [])[1] ?? "";
-    for (const m of text.matchAll(/@(Get|Post|Put|Patch|Delete)\(\s*(?:['"`]([^'"`]*)['"`])?\s*\)/g)) {
-        const full = "/" + [prefix, m[2] || ""].filter(Boolean).join("/");
-        routes.push({ method: m[1].toUpperCase(), path: full.replace(/\/+/g, "/"), file: path.relative(api, file) });
+const RUTAS = [];
+for (const v_archivo of fn_recorrer(path.join(API, "src"), (p) => /controller\.ts$/.test(p) && !/\.spec\./.test(p))) {
+    const v_texto = fs.readFileSync(v_archivo, "utf8");
+    const v_prefijo = (v_texto.match(/@Controller\(\s*['"`]([^'"`]*)['"`]/) || [])[1] ?? "";
+    for (const v_m of v_texto.matchAll(/@(Get|Post|Put|Patch|Delete)\(\s*(?:['"`]([^'"`]*)['"`])?\s*\)/g)) {
+        const v_completo = "/" + [v_prefijo, v_m[2] || ""].filter(Boolean).join("/");
+        RUTAS.push({ method: v_m[1].toUpperCase(), path: v_completo.replace(/\/+/g, "/"), file: path.relative(API, v_archivo) });
     }
 }
-const toRegex = (p) => new RegExp("^" + p.replace(/:[^/]+/g, "[^/]+").replace(/\*/g, ".*") + "/?$");
-const apiPlatform = routes.filter((r) => r.path.startsWith("/platform"));
+const fn_aRegex = (p) => new RegExp("^" + p.replace(/:[^/]+/g, "[^/]+").replace(/\*/g, ".*") + "/?$");
+const PLATAFORMA_API = RUTAS.filter((r) => r.path.startsWith("/platform"));
 
 // 2. Llamadas del front: primer argumento de platformFetch / platformCommand / usePlatformQuery, y cada
 // elemento del arreglo de usePlatformQueries. Una ruta condicional (`cond ? "/ruta" : null`) se lee
 // desde su primer literal.
-const calls = new Map();
-const add = (p0, file) => {
+const LLAMADAS = new Map();
+const fn_agregar = (p0, file) => {
     if (!p0 || !p0.startsWith("/")) return;
-    const key = "/platform" + p0;
-    if (!calls.has(key)) calls.set(key, new Set());
-    calls.get(key).add(path.relative(root, file));
+    const v_clave = "/platform" + p0;
+    if (!LLAMADAS.has(v_clave)) LLAMADAS.set(v_clave, new Set());
+    LLAMADAS.get(v_clave).add(path.relative(RAIZ, file));
 };
-for (const file of walk(path.join(root, "src"), (p) => /\.(ts|tsx)$/.test(p))) {
-    const text = fs.readFileSync(file, "utf8");
-    for (const m of text.matchAll(/(?:platform(?:Fetch|Command)|usePlatformQuery)\s*(?:<[^>]*>)?\(/g)) {
-        let start = m.index + m[0].length;
-        const ternary = /^\s*[^"'`(),]*\?\s*(?=["'`])/.exec(text.slice(start, start + 200));
-        if (ternary) start += ternary[0].length;
-        add(argumentPath(text, start)[0], file);
+for (const v_archivo of fn_recorrer(path.join(RAIZ, "src"), (p) => /\.(ts|tsx)$/.test(p))) {
+    const v_texto = fs.readFileSync(v_archivo, "utf8");
+    for (const v_m of v_texto.matchAll(/(?:platform(?:Fetch|Command)|usePlatformQuery)\s*(?:<[^>]*>)?\(/g)) {
+        let v_inicio = v_m.index + v_m[0].length;
+        const v_ternario = /^\s*[^"'`(),]*\?\s*(?=["'`])/.exec(v_texto.slice(v_inicio, v_inicio + 200));
+        if (v_ternario) v_inicio += v_ternario[0].length;
+        fn_agregar(fn_obtenerRutaArgumento(v_texto, v_inicio)[0], v_archivo);
     }
-    for (const m of text.matchAll(/usePlatformQueries\s*(?:<[^>]*>)?\(\s*\[/g)) {
-        let i = m.index + m[0].length;
-        for (let n = 0; n < 50; n++) {
-            const [p0, next] = argumentPath(text, i);
-            add(p0, file);
-            if (text[next] !== ",") break;
-            i = next + 1;
+    for (const v_m of v_texto.matchAll(/usePlatformQueries\s*(?:<[^>]*>)?\(\s*\[/g)) {
+        let v_i = v_m.index + v_m[0].length;
+        for (let v_n = 0; v_n < 50; v_n++) {
+            const [v_p0, v_siguiente] = fn_obtenerRutaArgumento(v_texto, v_i);
+            fn_agregar(v_p0, v_archivo);
+            if (v_texto[v_siguiente] !== ",") break;
+            v_i = v_siguiente + 1;
         }
     }
 }
@@ -60,54 +60,54 @@ for (const file of walk(path.join(root, "src"), (p) => /\.(ts|tsx)$/.test(p))) {
  * Reconstruye la ruta del primer argumento: literales y plantillas se conservan; cada expresión
  * concatenada (`"/records/" + type + "/" + id`) se vuelve un segmento comodín. Se descarta la query.
  */
-function argumentPath(text, i) {
+function fn_obtenerRutaArgumento(text, i) {
     // Devuelve [ruta, índice donde terminó el argumento].
-    let out = "", depth = 0;
-    const skip = () => { while (/\s/.test(text[i])) i++; };
+    let v_salida = "", v_profundidad = 0;
+    const fn_omitir = () => { while (/\s/.test(text[i])) i++; };
     for (;;) {
-        skip();
-        const q = text[i];
-        if (q === '"' || q === "'" || q === "`") {
-            let j = i + 1, lit = "";
-            while (j < text.length && text[j] !== q) {
-                if (q === "`" && text[j] === "$" && text[j + 1] === "{") {
-                    let d = 1; j += 2;
-                    while (d && j < text.length) { if (text[j] === "{") d++; else if (text[j] === "}") d--; j++; }
-                    lit += ":x";
+        fn_omitir();
+        const v_consulta = text[i];
+        if (v_consulta === '"' || v_consulta === "'" || v_consulta === "`") {
+            let v_j = i + 1, v_literal = "";
+            while (v_j < text.length && text[v_j] !== v_consulta) {
+                if (v_consulta === "`" && text[v_j] === "$" && text[v_j + 1] === "{") {
+                    let v_d = 1; v_j += 2;
+                    while (v_d && v_j < text.length) { if (text[v_j] === "{") v_d++; else if (text[v_j] === "}") v_d--; v_j++; }
+                    v_literal += ":x";
                     continue;
                 }
-                lit += text[j++];
+                v_literal += text[v_j++];
             }
-            out += lit; i = j + 1;
+            v_salida += v_literal; i = v_j + 1;
         } else {
             // Expresión: avanza hasta "+" , "," o ")" del mismo nivel.
-            let j = i;
-            while (j < text.length) {
-                const c = text[j];
-                if ("([{".includes(c)) depth++;
-                else if (")]}".includes(c)) { if (!depth) break; depth--; }
-                else if ((c === "+" || c === ",") && !depth) break;
-                j++;
+            let v_j = i;
+            while (v_j < text.length) {
+                const v_c = text[v_j];
+                if ("([{".includes(v_c)) v_profundidad++;
+                else if (")]}".includes(v_c)) { if (!v_profundidad) break; v_profundidad--; }
+                else if ((v_c === "+" || v_c === ",") && !v_profundidad) break;
+                v_j++;
             }
             // Una expresión pegada a un segmento sin «/» es un sufijo o query opcional: se ignora.
-            if (j > i && (out === "" || out.endsWith("/"))) out += ":x";
-            i = j;
+            if (v_j > i && (v_salida === "" || v_salida.endsWith("/"))) v_salida += ":x";
+            i = v_j;
         }
-        skip();
+        fn_omitir();
         if (text[i] === "+") { i++; continue; }
         break;
     }
-    out = out.split("?")[0].replace(/(:x)+/g, ":x");
-    return [out.endsWith("/") ? out + ":x" : out, i];
+    v_salida = v_salida.split("?")[0].replace(/(:x)+/g, ":x");
+    return [v_salida.endsWith("/") ? v_salida + ":x" : v_salida, i];
 }
-const missing = [];
-for (const [call, files] of calls) {
-    const sample = call.replace(/:x/g, "seg");
-    const callRegex = toRegex(call);
+const FALTANTE = [];
+for (const [v_call, v_archivos] of LLAMADAS) {
+    const v_muestra = v_call.replace(/:x/g, "seg");
+    const v_callRegex = fn_aRegex(v_call);
     // Coincide si la ruta del API acepta la llamada, o si la llamada (con variables) cubre una ruta fija del API.
-    if (!apiPlatform.some((r) => toRegex(r.path).test(sample) || callRegex.test(r.path.replace(/:[^/]+/g, "seg"))))
-        missing.push(`${call}  ←  ${[...files].slice(0, 3).join(", ")}`);
+    if (!PLATAFORMA_API.some((r) => fn_aRegex(r.path).test(v_muestra) || v_callRegex.test(r.path.replace(/:[^/]+/g, "seg"))))
+        FALTANTE.push(`${v_call}  ←  ${[...v_archivos].slice(0, 3).join(", ")}`);
 }
-console.log(`API: ${apiPlatform.length} rutas /platform · Front: ${calls.size} rutas llamadas`);
-console.log(missing.length ? `\nSin ruta equivalente en el API (${missing.length}):\n  ` + missing.sort().join("\n  ") : "\n✓ Todas las rutas del front existen en el API");
-process.exitCode = missing.length ? 1 : 0;
+console.log(`API: ${PLATAFORMA_API.length} rutas /platform · Front: ${LLAMADAS.size} rutas llamadas`);
+console.log(FALTANTE.length ? `\nSin ruta equivalente en el API (${FALTANTE.length}):\n  ` + FALTANTE.sort().join("\n  ") : "\n✓ Todas las rutas del front existen en el API");
+process.exitCode = FALTANTE.length ? 1 : 0;

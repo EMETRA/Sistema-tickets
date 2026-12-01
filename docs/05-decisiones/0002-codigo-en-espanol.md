@@ -23,4 +23,6 @@ simple vista una variable de una función ni un dato de un booleano.
   sin tocar textos, comentarios ni nombres de propiedades.
 - Las props y los campos de los contratos siguen en su idioma original; traducirlas exigiría cambiar el API
   o la interfaz pública de los componentes.
+- La convención se aplica también a `scripts/` (ESLint la valida en los `.cjs`); sus archivos conservan
+  nombres con guiones porque se invocan por ruta desde CI, los servidores y api-tickets.
 - Sin información de tipos, ESLint no distingue un booleano: el prefijo `v_es…` se cuida en la revisión.

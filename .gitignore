@@ -25,6 +25,9 @@
 
 # misc
 .DS_Store
+# configuración personal de editores (el formato lo fijan Prettier y ESLint)
+.idea/
+.vscode/
 *.pem
 
 # debug

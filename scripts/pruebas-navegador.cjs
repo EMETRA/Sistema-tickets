@@ -13,16 +13,16 @@ const { spawn } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const root = path.resolve(__dirname, "..");
-const dir = path.join(root, "test/integracion");
-const filtros = process.argv.slice(2);
-const scripts = fs
-    .readdirSync(dir)
+const RAIZ = path.resolve(__dirname, "..");
+const DIR = path.join(RAIZ, "test/integracion");
+const FILTROS = process.argv.slice(2);
+const SCRIPTS = fs
+    .readdirSync(DIR)
     .filter((f) => f.endsWith("-browser.cjs"))
-    .filter((f) => !filtros.length || filtros.some((x) => f.includes(x)))
+    .filter((f) => !FILTROS.length || FILTROS.some((x) => f.includes(x)))
     .sort();
 
-if (!fs.existsSync(path.join(root, ".next/BUILD_ID"))) {
+if (!fs.existsSync(path.join(RAIZ, ".next/BUILD_ID"))) {
     console.error("Falta el build de producción: ejecuta `pnpm build` antes de las pruebas de navegador.");
     process.exit(1);
 }
@@ -30,70 +30,70 @@ if (!fs.existsSync(path.join(root, ".next/BUILD_ID"))) {
 const LIMITE = Number(process.env.TICKETS_BROWSER_TIMEOUT || 300) * 1000;
 
 // Requisitos externos: el API compilado (código que algunas pruebas cargan) y el laboratorio en marcha.
-const apiDir = process.env.TICKETS_API_SOURCE || process.env.API_TICKETS_DIR || path.resolve(root, "../../apis/api-tickets");
-const apiCompilado = fs.existsSync(path.join(apiDir, "dist/platform"));
-const labUrl = process.env.TICKETS_LAB_TEST_URL || "http://127.0.0.1:3030";
-async function laboratorioActivo() {
+const API_DIR = process.env.TICKETS_API_SOURCE || process.env.API_TICKETS_DIR || path.resolve(RAIZ, "../../apis/api-tickets");
+const API_COMPILADO = fs.existsSync(path.join(API_DIR, "dist/platform"));
+const LAB_URL = process.env.TICKETS_LAB_TEST_URL || "http://127.0.0.1:3030";
+async function fn_estaLaboratorioActivo() {
     try {
-        return (await fetch(labUrl + "/__laboratorio", { signal: AbortSignal.timeout(3000) })).status < 500;
+        return (await fetch(LAB_URL + "/__laboratorio", { signal: AbortSignal.timeout(3000) })).status < 500;
     } catch {
         return false;
     }
 }
-function requisito(file, lab) {
-    const source = fs.readFileSync(path.join(dir, file), "utf8");
-    if (/API_TICKETS_DIR|TICKETS_API_SOURCE/.test(source) && !apiCompilado)
-        return `necesita el API compilado en ${apiDir} (API_TICKETS_DIR)`;
-    if (file === "laboratorio-browser.cjs" && !lab) return `necesita el laboratorio en ${labUrl} (pnpm laboratorio:simulado)`;
+function fn_exigirRequisito(file, lab) {
+    const v_fuente = fs.readFileSync(path.join(DIR, file), "utf8");
+    if (/API_TICKETS_DIR|TICKETS_API_SOURCE/.test(v_fuente) && !API_COMPILADO)
+        return `necesita el API compilado en ${API_DIR} (API_TICKETS_DIR)`;
+    if (file === "laboratorio-browser.cjs" && !lab) return `necesita el laboratorio en ${LAB_URL} (pnpm laboratorio:simulado)`;
     return "";
 }
 
-function correr(file) {
+function fn_correr(file) {
     return new Promise((resolve) => {
-        const inicio = Date.now();
-        const salida = [];
-        const child = spawn(process.execPath, [path.join(dir, file)], {
-            cwd: root,
+        const v_inicio = Date.now();
+        const v_salida = [];
+        const v_hijo = spawn(process.execPath, [path.join(DIR, file)], {
+            cwd: RAIZ,
             env: { ...process.env, FORCE_COLOR: "0" },
             detached: true,
         });
-        const guardar = (b) => salida.push(String(b));
-        child.stdout.on("data", guardar);
-        child.stderr.on("data", guardar);
-        const reloj = setTimeout(() => {
-            salida.push(`\nSe superó el límite de ${LIMITE / 1000} s.`);
+        const fn_guardar = (b) => v_salida.push(String(b));
+        v_hijo.stdout.on("data", fn_guardar);
+        v_hijo.stderr.on("data", fn_guardar);
+        const v_reloj = setTimeout(() => {
+            v_salida.push(`\nSe superó el límite de ${LIMITE / 1000} s.`);
             try {
-                process.kill(-child.pid, "SIGKILL");
+                process.kill(-v_hijo.pid, "SIGKILL");
             } catch {
-                child.kill("SIGKILL");
+                v_hijo.kill("SIGKILL");
             }
         }, LIMITE);
-        child.on("exit", (code) => {
-            clearTimeout(reloj);
-            resolve({ file, ok: code === 0, segundos: Math.round((Date.now() - inicio) / 1000), salida: salida.join("") });
+        v_hijo.on("exit", (code) => {
+            clearTimeout(v_reloj);
+            resolve({ file, ok: code === 0, segundos: Math.round((Date.now() - v_inicio) / 1000), salida: v_salida.join("") });
         });
     });
 }
 
 (async () => {
-    const resultados = [];
-    const lab = await laboratorioActivo();
-    const omitidas = [];
-    for (const file of scripts) {
-        const falta = requisito(file, lab);
-        if (falta) {
-            omitidas.push(file);
-            console.log(`- ${file} omitida: ${falta}`);
+    const v_resultados = [];
+    const v_esLab = await fn_estaLaboratorioActivo();
+    const v_omitidas = [];
+    for (const v_archivo of SCRIPTS) {
+        const v_falta = fn_exigirRequisito(v_archivo, v_esLab);
+        if (v_falta) {
+            v_omitidas.push(v_archivo);
+            console.log(`- ${v_archivo} omitida: ${v_falta}`);
             continue;
         }
-        const r = await correr(file);
-        resultados.push(r);
-        console.log(`${r.ok ? "✓" : "✗"} ${file} (${r.segundos} s)`);
-        if (!r.ok) console.log(r.salida.trim().split("\n").slice(-25).map((l) => "    " + l).join("\n"));
+        const v_r = await fn_correr(v_archivo);
+        v_resultados.push(v_r);
+        console.log(`${v_r.ok ? "✓" : "✗"} ${v_archivo} (${v_r.segundos} s)`);
+        if (!v_r.ok) console.log(v_r.salida.trim().split("\n").slice(-25).map((l) => "    " + l).join("\n"));
     }
-    const fallidas = resultados.filter((r) => !r.ok);
-    console.log(`\n${resultados.length - fallidas.length} de ${resultados.length} pruebas de navegador pasaron.`);
-    if (omitidas.length) console.log(`${omitidas.length} omitidas por requisitos externos.`);
+    const v_fallidas = v_resultados.filter((r) => !r.ok);
+    console.log(`\n${v_resultados.length - v_fallidas.length} de ${v_resultados.length} pruebas de navegador pasaron.`);
+    if (v_omitidas.length) console.log(`${v_omitidas.length} omitidas por requisitos externos.`);
     // En CI, TICKETS_BROWSER_ESTRICTO=1 convierte las omisiones en error.
-    process.exit(fallidas.length || (omitidas.length && process.env.TICKETS_BROWSER_ESTRICTO === "1") ? 1 : 0);
+    process.exit(v_fallidas.length || (v_omitidas.length && process.env.TICKETS_BROWSER_ESTRICTO === "1") ? 1 : 0);
 })();

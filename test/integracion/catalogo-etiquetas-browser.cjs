@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),{start}=require('../../scripts/laboratori
 async function main(){
  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'tickets-catalogo-'));
  const {PlatformTagCatalog}=require(path.join((process.env.TICKETS_API_SOURCE||process.env.API_TICKETS_DIR||path.resolve(__dirname,'../../../../apis/api-tickets')),'dist/platform/platform.tag-catalog'));
- const labels=require('../../scripts/laboratorio/ticket-labels.cjs');labels.catalog.splice(0);
+ const labels=require('../../scripts/laboratorio/etiquetas-ticket.cjs');labels.catalog.splice(0);
  let instance,browser,page;const errors=[],audits=[];
  try{
   instance=await start({port:4105,file:path.join(dir,'estado.json'),compiled:true});

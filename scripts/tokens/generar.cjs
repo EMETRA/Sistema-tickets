@@ -5,34 +5,34 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const root = path.resolve(__dirname, "../..");
-const tokens = JSON.parse(fs.readFileSync(path.join(root, "src/compartido/tema/tokens.json"), "utf8"));
-const HEADER = "Generado por scripts/tokens/generar.cjs desde src/compartido/tema/tokens.json. No editar a mano.";
+const RAIZ = path.resolve(__dirname, "../..");
+const TOKENS = JSON.parse(fs.readFileSync(path.join(RAIZ, "src/compartido/tema/tokens.json"), "utf8"));
+const ENCABEZADO = "Generado por scripts/tokens/generar.cjs desde src/compartido/tema/tokens.json. No editar a mano.";
 
-const decl = (obj) =>
+const fn_obtenerDeclaracion = (obj) =>
     Object.entries(obj)
         .filter(([k]) => !k.startsWith("$"))
         .map(([k, v]) => `  ${k.startsWith("--") ? k : "--" + k}: ${v};`)
         .join("\n");
 
 /** Paleta → { "--paleta-azul-1": "#…" } (listas numeradas desde 1; grupos con nombre). */
-function paletteVars() {
-    const out = {};
-    for (const [group, values] of Object.entries(tokens.paleta)) {
-        if (Array.isArray(values)) values.forEach((v, i) => (out[`--paleta-${group}-${i + 1}`] = v));
-        else for (const [name, v] of Object.entries(values)) out[`--paleta-${name}`] = v;
+function fn_obtenerVariablesPaleta() {
+    const v_salida = {};
+    for (const [v_grupo, v_valores] of Object.entries(TOKENS.paleta)) {
+        if (Array.isArray(v_valores)) v_valores.forEach((v, i) => (v_salida[`--paleta-${v_grupo}-${i + 1}`] = v));
+        else for (const [v_nombre, v_v] of Object.entries(v_valores)) v_salida[`--paleta-${v_nombre}`] = v_v;
     }
-    return out;
+    return v_salida;
 }
 
-function css() {
-    return `/* ${HEADER} */
+function fn_obtenerCss() {
+    return `/* ${ENCABEZADO} */
 
 /* Tema claro (base) y paleta institucional. */
 :root {
-${decl(tokens.tema.claro)}
+${fn_obtenerDeclaracion(TOKENS.tema.claro)}
 
-${decl(paletteVars())}
+${fn_obtenerDeclaracion(fn_obtenerVariablesPaleta())}
 }
 
 /* ── Tema oscuro ─────────────────────────────────────────────────────────
@@ -40,55 +40,55 @@ ${decl(paletteVars())}
    Mismos nombres de tokens: los componentes no cambian, solo sus valores. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-${decl(tokens.tema.oscuro)}
+${fn_obtenerDeclaracion(TOKENS.tema.oscuro)}
 }
 
 /* ── Alto contraste (Ajustes → Lectura y accesibilidad) ──────────────────
    Textos secundarios ≥ 7:1 sobre la superficie y bordes visibles. */
 :root[data-contrast="more"] {
-${decl(tokens.contraste.claro)}
+${fn_obtenerDeclaracion(TOKENS.contraste.claro)}
 }
 :root[data-contrast="more"][data-theme="dark"] {
-${decl(tokens.contraste.oscuro)}
+${fn_obtenerDeclaracion(TOKENS.contraste.oscuro)}
 }
 `;
 }
 
-function scss() {
-    const lines = [
-        `// ${HEADER}`,
+function fn_obtenerScss() {
+    const v_lineas = [
+        `// ${ENCABEZADO}`,
         "// Los valores viven en CSS (var(--…)): siguen al tema oscuro y al alto contraste.",
         "// Para aclarar, oscurecer o dar transparencia usa color-mix(), no las funciones de color de Sass.",
         "",
         "// Alias del tema",
     ];
-    for (const [name, token] of Object.entries(tokens.sass)) {
-        if (name.startsWith("$")) continue;
-        lines.push(`$${name}: var(--tickets-${token}, ${tokens.tema.claro["tickets-" + token]});`);
+    for (const [v_nombre, v_token] of Object.entries(TOKENS.sass)) {
+        if (v_nombre.startsWith("$")) continue;
+        v_lineas.push(`$${v_nombre}: var(--tickets-${v_token}, ${TOKENS.tema.claro["tickets-" + v_token]});`);
     }
-    for (const [group, values] of Object.entries(tokens.paleta)) {
-        lines.push("", `// Paleta: ${group}`);
-        if (Array.isArray(values))
-            values.forEach((v, i) => lines.push(`$${group}-${i + 1}: var(--paleta-${group}-${i + 1}, ${v});`));
-        else for (const [name, v] of Object.entries(values)) lines.push(`$${name}: var(--paleta-${name}, ${v});`);
+    for (const [v_grupo, v_valores] of Object.entries(TOKENS.paleta)) {
+        v_lineas.push("", `// Paleta: ${v_grupo}`);
+        if (Array.isArray(v_valores))
+            v_valores.forEach((v, i) => v_lineas.push(`$${v_grupo}-${i + 1}: var(--paleta-${v_grupo}-${i + 1}, ${v});`));
+        else for (const [v_nombre, v_v] of Object.entries(v_valores)) v_lineas.push(`$${v_nombre}: var(--paleta-${v_nombre}, ${v_v});`);
     }
-    return lines.join("\n") + "\n";
+    return v_lineas.join("\n") + "\n";
 }
 
-const outputs = { "src/compartido/tema/tokens.css": css(), "src/compartido/tema/colors.scss": scss() };
-const check = process.argv.includes("--check");
-let stale = 0;
-for (const [file, content] of Object.entries(outputs)) {
-    const full = path.join(root, file);
-    const current = fs.existsSync(full) ? fs.readFileSync(full, "utf8") : "";
-    if (current === content) continue;
-    if (check) {
-        console.error(`✗ ${file} no está al día con tokens.json. Ejecuta: pnpm tokens`);
-        stale++;
+const SALIDAS = { "src/compartido/tema/tokens.css": fn_obtenerCss(), "src/compartido/tema/colors.scss": fn_obtenerScss() };
+const VERIFICACION = process.argv.includes("--check");
+let v_vencido = 0;
+for (const [v_archivo, v_contenido] of Object.entries(SALIDAS)) {
+    const v_completo = path.join(RAIZ, v_archivo);
+    const v_actual = fs.existsSync(v_completo) ? fs.readFileSync(v_completo, "utf8") : "";
+    if (v_actual === v_contenido) continue;
+    if (VERIFICACION) {
+        console.error(`✗ ${v_archivo} no está al día con tokens.json. Ejecuta: pnpm tokens`);
+        v_vencido++;
     } else {
-        fs.writeFileSync(full, content);
-        console.log(`✓ ${file}`);
+        fs.writeFileSync(v_completo, v_contenido);
+        console.log(`✓ ${v_archivo}`);
     }
 }
-if (check && stale) process.exit(1);
-if (check) console.log("✓ Tokens al día");
+if (VERIFICACION && v_vencido) process.exit(1);
+if (VERIFICACION) console.log("✓ Tokens al día");

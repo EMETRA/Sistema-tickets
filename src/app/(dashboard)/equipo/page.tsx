@@ -1,5 +1,6 @@
-import Team from "@/views/Team/Team";
+import { redirect } from "next/navigation";
 
-export default function TeamPage() {
-    return <Team />;
+// La vista clásica se retiró: la ruta se conserva para enlaces guardados.
+export default function Pagina() {
+    redirect("/espacio/organizacion?view=personas");
 }

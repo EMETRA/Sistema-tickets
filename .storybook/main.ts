@@ -4,7 +4,7 @@ import type { StorybookConfig } from "@storybook/nextjs-vite";
 const config: StorybookConfig = {
     stories: [
         "../src/components/**/*.stories.@(js|jsx|mjs|ts|tsx)",
-        "../src/theme/**/*.stories.@(ts|tsx)",
+        "../src/compartido/tema/**/*.stories.@(ts|tsx)",
         "../src/features/**/*.stories.@(js|jsx|mjs|ts|tsx)",
     ],
     addons: ["@storybook/addon-a11y"],

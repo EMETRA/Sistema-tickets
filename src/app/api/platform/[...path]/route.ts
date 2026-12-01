@@ -1,6 +1,6 @@
-import { queuePanelIncident } from "@/observability/server-incidents";
+import { queuePanelIncident } from "@/compartido/observabilidad/server-incidents";
 import { NextRequest } from "next/server";
-import { getGraphqlEndpoint } from "@/api/config/env";
+import { getGraphqlEndpoint } from "@/compartido/api/config/env";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 async function proxy(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {

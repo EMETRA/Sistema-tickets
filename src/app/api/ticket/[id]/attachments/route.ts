@@ -1,7 +1,8 @@
-import { falloModulo } from "@/api/graphql/module-response";
+import { falloModulo } from "@/compartido/api/graphql/module-response";
 import { NextRequest, NextResponse } from "next/server";
-import { graphqlRequest } from "@/api/graphql/client";
-import { GET_TICKET_ATTACHMENTS_QUERY, type GetTicketAttachmentsResponse } from "@/api/graphql/tickets";
+import { graphqlRequest } from "@/compartido/api/graphql/client";
+import { GET_TICKET_ATTACHMENTS_QUERY } from "@/features/tickets/servicios/graphql/ticketAttachments";
+import { type GetTicketAttachmentsResponse } from "@/features/tickets/servicios/graphql/types";
 
 interface RouteParams {
     params: Promise<{

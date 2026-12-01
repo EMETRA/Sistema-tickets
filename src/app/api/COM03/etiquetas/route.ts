@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cmsFailure, cmsJson, privateCmsHeaders } from "@/api/cms/client.server";
+import { cmsFailure, cmsJson, privateCmsHeaders } from "@/features/comunicacion/servicios/cms/client.server";
 export async function GET(request: NextRequest) {
     try {
         const data = await cmsJson<{ id: number; nombre: string; slug: string }[]>(request, "/taxonomy/tags");

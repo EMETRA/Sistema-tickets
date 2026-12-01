@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import { THEME_BOOT_SCRIPT } from "@/platform/theme";
-import { ThemeAttributes } from "@/platform/theme-attributes";
+import { THEME_BOOT_SCRIPT } from "@/compartido/plataforma/theme";
+import { ThemeAttributes } from "@/compartido/plataforma/theme-attributes";
 
 // const geistSans = Geist({
 //     variable: "--font-geist-sans",
@@ -22,10 +22,10 @@ import { ThemeAttributes } from "@/platform/theme-attributes";
 
 const montserrat = localFont({
     src: [
-        { path: "../fonts/Montserrat-Regular.woff2", weight: "400", style: "normal" },
-        { path: "../fonts/Montserrat-Medium.woff2", weight: "500", style: "normal" },
-        { path: "../fonts/Montserrat-SemiBold.woff2", weight: "600", style: "normal" },
-        { path: "../fonts/Montserrat-Bold.woff2", weight: "700", style: "normal" },
+        { path: "../compartido/fuentes/Montserrat-Regular.woff2", weight: "400", style: "normal" },
+        { path: "../compartido/fuentes/Montserrat-Medium.woff2", weight: "500", style: "normal" },
+        { path: "../compartido/fuentes/Montserrat-SemiBold.woff2", weight: "600", style: "normal" },
+        { path: "../compartido/fuentes/Montserrat-Bold.woff2", weight: "700", style: "normal" },
     ],
     variable: "--font-montserrat",
 });

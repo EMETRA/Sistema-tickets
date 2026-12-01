@@ -1,8 +1,8 @@
 import { notFound, redirect } from "next/navigation";
-import { getModule } from "@/config/apps-catalog";
-import { requireAppCatalog } from "@/config/require-app-catalog";
-import JUZ01Detail from "@/views/JUZ01Detail/JUZ01Detail";
-import { ModuleAccessGate } from "@/components/client/organisms/ModuleAccessGate/ModuleAccessGate";
+import { getModule } from "@/compartido/configuracion/apps-catalog";
+import { requireAppCatalog } from "@/compartido/configuracion/require-app-catalog";
+import JUZ01Detail from "@/features/juzgado/pantallas/JUZ01Detail/JUZ01Detail";
+import { ModuleAccessGate } from "@/components/organisms/ModuleAccessGate/ModuleAccessGate";
 
 type PageProps = {
     params: Promise<{ appId: string; sectionId: string; moduleId: string }>;

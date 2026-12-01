@@ -1,7 +1,7 @@
 import type { Preview } from "@storybook/nextjs-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import "../src/theme/tokens.css";
-import "../src/theme/accessibility.css";
+import "../src/compartido/tema/tokens.css";
+import "../src/compartido/tema/accessibility.css";
 
 /**
  * Tema, tamaño del texto y contraste en la barra de Storybook: los mismos

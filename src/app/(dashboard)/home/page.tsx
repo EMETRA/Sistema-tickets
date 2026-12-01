@@ -1,34 +1,39 @@
 "use client";
 
-import { useAuthStore } from "@/store/useAuthStore";
-import { usePlatform } from "@/platform/context";
-import AdminHome from "@/views/Home/Admin";
-import TechHome from "@/views/Home/Tech";
-import UserHome from "@/views/Home/User";
-import { useWorkspaceView } from "@/platform/presentation-context";
-import { LaunchpadHome } from "@/views/Platform/LaunchpadHome";
-import { Skeleton } from "@/components/client/atoms/Skeleton";
-import launchpad from "@/views/Platform/LaunchpadHome.module.scss";
+import { usePlatform } from "@/compartido/plataforma/context";
+import { useWorkspaceView } from "@/compartido/plataforma/presentation-context";
+import { LaunchpadHome } from "@/features/inicio/pantallas/LaunchpadHome";
+import { Skeleton } from "@/components/atoms/Skeleton";
+import { StateNotice } from "@/components/molecules/StateNotice";
+import launchpad from "@/features/inicio/pantallas/LaunchpadHome.module.scss";
 
 export default function HomePage() {
     const platform = usePlatform();
     const view = useWorkspaceView();
-    const role = useAuthStore((state) => state.getRole());
-
-    const views: Partial<Record<string, React.ReactNode>> = {
-        ADMINISTRADOR: <AdminHome />,
-        TECNICO: <TechHome />,
-        DESARROLLADOR: <TechHome />,
-        USUARIO: <UserHome />,
-    };
 
     if (platform.data) return <LaunchpadHome key={view.mode + platform.data.actor.id} />;
-    if (platform.loading || (!platform.disabled && !platform.error))
+    if (platform.loading)
         return (
             <div className={launchpad.page}>
                 <Skeleton variant="cards" rows={6} label="Cargando tu espacio de trabajo…" />
             </div>
         );
-    if (platform.error) return <p role="alert">{platform.error}</p>;
-    return views[role] ?? <UserHome />;
+    return (
+        <div className={launchpad.page}>
+            <StateNotice
+                tone={platform.disabled ? "info" : "error"}
+                title={
+                    platform.disabled
+                        ? "El Panel institucional no está activo en este servidor"
+                        : "No se pudo cargar tu espacio de trabajo"
+                }
+                description={
+                    platform.disabled
+                        ? "Informática debe activar TICKETS_PLATFORM_ENABLED en el Panel y en api-tickets."
+                        : platform.error
+                }
+                helpTopic="inicio"
+            />
+        </div>
+    );
 }

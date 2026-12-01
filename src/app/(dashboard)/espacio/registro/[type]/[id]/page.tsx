@@ -1,4 +1,4 @@
-import { RecordPage } from "@/views/Platform/RecordPage";
+import { RecordPage } from "@/features/registros/pantallas/RecordPage";
 export default async function PlatformRecordPage({
     params,
 }: {

@@ -42,7 +42,7 @@ async function run(){
  let instance,browser,page,failMetrics=false;
  try{
   instance=await start({port:4055,file:path.join(temp,'estado.json'),compiled:true,graphql});
-  const {APPS_CATALOG_DUMMY}=require('./load-ts.cjs')(root)('src/api/graphql/home/appsCatalog.dummy.ts');await instance.lab.state.change(s=>{s.applicationCatalog=APPS_CATALOG_DUMMY;});
+  const {APPS_CATALOG_DUMMY}=require('./load-ts.cjs')(root)('src/compartido/api/graphql/aplicaciones/appsCatalog.dummy.ts');await instance.lab.state.change(s=>{s.applicationCatalog=APPS_CATALOG_DUMMY;});
   browser=await chromium.launch({executablePath:process.env.QA_CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});page=await browser.newPage({viewport:{width:1440,height:1100}});page.setDefaultTimeout(25000);page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',route=>/^https?:/.test(route.request().url())&&new URL(route.request().url()).hostname!=='127.0.0.1'?route.abort():route.continue());
   await page.route('**/api/platform/metrics?*',async route=>{const params=Object.fromEntries(new URL(route.request().url()).searchParams);queries.push(params);if(failMetrics)return route.fulfill({status:503,json:{message:'No se pudo actualizar el reporte de métricas.'}});return route.fulfill({json:await telemetry.metrics({id:1,admin:true,memberships:[],permisos:new Set()},params)});});

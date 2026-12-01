@@ -1,7 +1,7 @@
 "use client";
 
-import type { AppMeta } from "@/config/apps-catalog";
-import { AreaWorkspace } from "@/components/client/organisms/AreaWorkspace";
+import type { AppMeta } from "@/compartido/configuracion/apps-catalog";
+import { AreaWorkspace } from "@/components/organisms/AreaWorkspace";
 
 type SectionAppsViewProps = {
     appId: string;

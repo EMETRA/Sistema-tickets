@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cmsBaseUrl, cmsFailure, CmsHttpError } from "@/api/cms/client.server";
+import { cmsBaseUrl, cmsFailure, CmsHttpError } from "@/features/comunicacion/servicios/cms/client.server";
 
 /** Solo imágenes (y videos MP4 de noticias antiguas): un HTML o SVG subido al CMS no debe ejecutarse en el origen del Panel. */
 const POR_EXTENSION: Record<string, string> = {

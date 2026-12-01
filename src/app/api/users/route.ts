@@ -1,7 +1,8 @@
-import { falloModulo } from "@/api/graphql/module-response";
+import { falloModulo } from "@/compartido/api/graphql/module-response";
 import { NextRequest, NextResponse } from "next/server";
-import { graphqlRequest } from "@/api/graphql/client";
-import { GET_USERS_QUERY, type GetUsersResponse } from "@/api/graphql/users";
+import { graphqlRequest } from "@/compartido/api/graphql/client";
+import { GET_USERS_QUERY } from "@/features/tickets/servicios/graphql/getUsers";
+import { type GetUsersResponse } from "@/features/tickets/servicios/graphql/usuarios.types";
 
 /**
  * GET /api/users

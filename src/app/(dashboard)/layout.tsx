@@ -1,10 +1,10 @@
-import { HrNotificationsProvider } from "@/platform/hr-notifications";
-import { SystemLayout } from "@/components/client/templates/SystemLayout";
-import { PlatformProvider } from "@/platform/context";
-import { QueryProvider } from "@/platform/query";
-import { AppsCatalogProvider } from "@/context/AppsCatalogContext";
-import { RuntimeIncidents } from "@/observability/RuntimeIncidents";
-import { WorkspaceViewProvider } from "@/platform/presentation-context";
+import { HrNotificationsProvider } from "@/compartido/plataforma/hr-notifications";
+import { SystemLayout } from "@/components/templates/SystemLayout";
+import { PlatformProvider } from "@/compartido/plataforma/context";
+import { QueryProvider } from "@/compartido/plataforma/query";
+import { AppsCatalogProvider } from "@/compartido/contexto/AppsCatalogContext";
+import { RuntimeIncidents } from "@/compartido/observabilidad/RuntimeIncidents";
+import { WorkspaceViewProvider } from "@/compartido/plataforma/presentation-context";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
     return (

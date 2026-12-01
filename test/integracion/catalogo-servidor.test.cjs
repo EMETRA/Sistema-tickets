@@ -23,12 +23,12 @@ async function fixture(run, authorization = null, cookie = "sesion-ficticia") {
         get: () => (cookie ? { value: cookie } : undefined),
       }),
     },
-    "@/api/config/env": {
+    "@/compartido/api/config/env": {
       getGraphqlEndpoint: () => "https://tickets.example.invalid/graphql",
     },
   });
   try {
-    await run(load("src/api/graphql/home/getAppsCatalog.ts"), calls);
+    await run(load("src/compartido/api/graphql/aplicaciones/getAppsCatalog.ts"), calls);
   } finally {
     global.fetch = fetch;
     if (previous === undefined) delete process.env.TICKETS_PLATFORM_ENABLED;

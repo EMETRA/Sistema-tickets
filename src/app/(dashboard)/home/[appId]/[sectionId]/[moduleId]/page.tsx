@@ -1,9 +1,9 @@
 import { createElement } from "react";
 import { notFound, redirect } from "next/navigation";
-import { getModule } from "@/config/apps-catalog";
-import { getAppComponent } from "@/config/app-registry";
-import { requireAppCatalog } from "@/config/require-app-catalog";
-import { ModuleWorkspace } from "@/components/client/templates/ModuleWorkspace/ModuleWorkspace";
+import { getModule } from "@/compartido/configuracion/apps-catalog";
+import { getAppComponent } from "@/compartido/configuracion/app-registry";
+import { requireAppCatalog } from "@/compartido/configuracion/require-app-catalog";
+import { ModuleWorkspace } from "@/components/templates/ModuleWorkspace/ModuleWorkspace";
 
 type PageProps = {
     params: Promise<{ appId: string; sectionId: string; moduleId: string }>;

@@ -1,4 +1,4 @@
-import { falloModulo } from "@/api/graphql/module-response";
+import { falloModulo } from "@/compartido/api/graphql/module-response";
 /**
  * Route Handler: GET /api/MOD05/reporteRhExportExcel
  *
@@ -6,14 +6,17 @@ import { falloModulo } from "@/api/graphql/module-response";
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { graphqlRequest } from "@/api/graphql/client";
+import { graphqlRequest } from "@/compartido/api/graphql/client";
+import { GET_REPORTE_RH_EXPORT_EXCEL_QUERY } from "@/features/rrhh/servicios/graphql/MOD05/getReporteRhExportExcel";
 import {
-    GET_REPORTE_RH_EXPORT_EXCEL_QUERY,
     EstatusEmpleadoRh,
-    EstatusEmpleadoRhEnum,
+    EstatusEmpleadoRh as EstatusEmpleadoRhEnum,
     CampoEmpleadoRh,
-} from "@/api/graphql/MOD05";
-import type { GetReporteRhExportExcelResponse, ReporteRhInput } from "@/api/graphql/MOD05";
+} from "@/features/rrhh/servicios/graphql/MOD05/types";
+import type {
+    GetReporteRhExportExcelResponse,
+    ReporteRhInput,
+} from "@/features/rrhh/servicios/graphql/MOD05/types";
 
 function isValidDateFormat(dateString: string): boolean {
     const dateRegex = /^\d{4}-\d{2}-\d{2}$/;

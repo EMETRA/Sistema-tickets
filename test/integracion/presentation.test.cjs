@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const load = require('./load-ts.cjs')(root);
-const {workspacePresentation, workspaceViewNavigation, WORKSPACE_VIEWS} = load('src/platform/presentation.ts');
-const {getPlatformRuntime, setPlatformRuntime} = load('src/platform/runtime.ts');
+const {workspacePresentation, workspaceViewNavigation, WORKSPACE_VIEWS} = load('src/compartido/plataforma/presentation.ts');
+const {getPlatformRuntime, setPlatformRuntime} = load('src/compartido/plataforma/runtime.ts');
 const groups = ['accesos', 'auditoria', 'inventario', 'red', 'sistemas', 'infraestructura', 'solicitudes', 'organizacion'];
 const source = () => ({enabled:true,actor:{id:1,nombre:'Cuenta de prueba',admin:true,mode:'ADMINISTRADOR'},
  capabilities:{assign:true,attend:true,audit:true,logs:true,teamMetrics:true,corporateAccess:true},

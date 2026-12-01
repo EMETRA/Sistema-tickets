@@ -33,15 +33,15 @@ La composición se adapta a su contenido, incluidos los estados vacíos y errore
 
 ## Atomic Design
 
-`src/theme/tokens.css` define las superficies y medidas compartidas.
-`src/theme/surfaces.scss` ofrece la receta de tarjeta para los organismos
+`src/compartido/tema/tokens.css` define las superficies y medidas compartidas.
+`src/compartido/tema/surfaces.scss` ofrece la receta de tarjeta para los organismos
 existentes. Los átomos Text, Title y TextArea, las moléculas de tarjetas,
 aplicaciones y adjuntos y las plantillas de trabajo comparten esas bases.
 
 Los paneles de estadísticas y rendimiento, información, equipos, mantenimiento,
 reportes y tickets tienen una superficie explícita: no heredan el fondo del
 lienzo. Las reglas de composición propias del inicio están en
-`src/components/client/templates/HomeOverview`.
+`src/components/templates/HomeOverview`.
 `WorkspaceIcon` aporta los contornos con acento tenue; `RecentActions` y
 `AgendaPreview` son organismos reutilizables. `HomeWorkspace` adapta los datos
 al perfil, sin incluir valores de ejemplo en el producto.

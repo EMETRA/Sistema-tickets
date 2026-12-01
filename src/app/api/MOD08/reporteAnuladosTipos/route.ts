@@ -1,4 +1,4 @@
-import { falloModulo } from "@/api/graphql/module-response";
+import { falloModulo } from "@/compartido/api/graphql/module-response";
 /**
  * Route Handler: GET /api/MOD08/reporteAnuladosTipos
  *
@@ -18,9 +18,9 @@ import { falloModulo } from "@/api/graphql/module-response";
  */
 
 import { NextResponse } from "next/server";
-import { graphqlRequest } from "@/api/graphql/client";
-import { GET_REPORTE_ANULADOS_TIPOS_QUERY } from "@/api/graphql/MOD08";
-import type { GetReporteAnuladosTiposResponse } from "@/api/graphql/MOD08";
+import { graphqlRequest } from "@/compartido/api/graphql/client";
+import { GET_REPORTE_ANULADOS_TIPOS_QUERY } from "@/features/financiero/servicios/graphql/MOD08/getReporteAnuladosTipos";
+import type { GetReporteAnuladosTiposResponse } from "@/features/financiero/servicios/graphql/MOD08/types";
 
 export async function GET() {
     try {

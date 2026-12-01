@@ -26,14 +26,16 @@ variables), llena los `<…>` y ejecuta `pnpm dev` (`pnpm entorno:check` lo revi
 | Necesito… | Carpeta | Ejemplo |
 | --- | --- | --- |
 | Una página o URL | `src/app/(dashboard)/<ruta>/page.tsx` (delgada: solo compone) | `app/(dashboard)/mis-tickets` |
-| La pantalla de esa página | `src/views/<Vista>` | `views/Platform/AuditWorkspace.tsx` |
-| Lógica y datos de un área (tickets, RRHH, red…) | `src/features/<área>/components` | `features/tickets/components/TicketDetail` |
-| Una pieza visual reutilizable, sin datos | `src/components/client/{atoms,molecules,organisms,templates}` | `atoms/Skeleton`, `molecules/StateNotice` |
-| Leer o escribir en el API de plataforma | `src/platform` (`usePlatformQuery`, `platformFetch`) | `platform/query.tsx` |
+| La pantalla de esa página | `src/features/<área>/pantallas` | `features/auditoria/pantallas/AuditWorkspace.tsx` |
+| Componentes con datos y reglas de un área (tickets, RRHH, red…) | `src/features/<área>/componentes` | `features/tickets/componentes/TicketDetail` |
+| Hooks y contratos GraphQL de un área | `src/features/<área>/{hooks,servicios}` | `features/rrhh/servicios/graphql/MOD05` |
+| Una pieza visual reutilizable, sin datos | `src/components/{atoms,molecules,organisms,templates}` | `atoms/Skeleton`, `molecules/StateNotice` |
+| Leer o escribir en el API de plataforma | `src/compartido/plataforma` (`usePlatformQuery`, `platformFetch`) | `compartido/plataforma/query.tsx` |
+| Algo que usan varias áreas (cliente GraphQL, sesión, estado) | `src/compartido/<tema>` | `compartido/api/graphql/client.ts` |
 | Una ruta del servidor (BFF) | `src/app/api/<ruta>/route.ts` | `app/api/platform/[...path]` |
-| Rutas protegidas, menú y permisos por rol | `src/config` | `config/route-access.ts` |
-| Colores, medidas, tema | `src/theme/tokens.json` → `pnpm tokens` | `var(--tickets-text)` |
-| Funciones pequeñas sin React | `src/helpers` | `helpers/textHtml.ts` |
+| Rutas protegidas, menú y permisos por rol | `src/compartido/configuracion` | `compartido/configuracion/route-access.ts` |
+| Colores, medidas, tema | `src/compartido/tema/tokens.json` → `pnpm tokens` | `var(--tickets-text)` |
+| Funciones pequeñas sin React | `src/compartido/utilidades` | `compartido/utilidades/textHtml.ts` |
 
 Regla de capas (la valida ESLint): el sistema de diseño **no** importa `@/features/*`. Si una pieza
 visual necesita datos, los recibe por props ([más](src/features/README.md)).
@@ -49,11 +51,11 @@ visual necesita datos, los recibe por props ([más](src/features/README.md)).
 | Bloquear la pantalla mientras se guarda | `LoadingModal` | spinners sueltos |
 | Deshacer una acción por unos segundos | `InlineAlert` | |
 | Leer datos | `usePlatformQuery(path)` ([consultas](docs/arquitectura/consultas.md)) | `useEffect` + `fetch` |
-| Formularios | react-hook-form + zod con `texto()` de `platform/forms.ts` ([formularios](docs/arquitectura/formularios.md)) | validación a mano |
+| Formularios | react-hook-form + zod con `texto()` de `compartido/plataforma/forms.ts` ([formularios](docs/arquitectura/formularios.md)) | validación a mano |
 | Botón ocupado | `<Button state="loading">` con texto «Guardando…» | |
 
-Antes de crear un componente, busca en Storybook (`pnpm storybook`) o en `src/components/client`.
-`src/api/hooks` es heredado (módulos MOD/COM/JUZ y vistas clásicas): no agregues hooks nuevos ahí.
+Antes de crear un componente, busca en Storybook (`pnpm storybook`) o en `src/components`.
+Un componente baja a `src/features/<área>` solo si tiene datos o reglas de esa área; lo visual y genérico queda en `src/components` aunque hoy lo use una sola área.
 
 ## 4. Rutas del servidor (`src/app/api`)
 

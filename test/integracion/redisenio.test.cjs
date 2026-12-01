@@ -3,10 +3,10 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const root=path.resolve(__dirname,'../..');
 const load=require('./load-ts.cjs')(root);
-const {canAccessPath}=load('src/config/route-access.ts');
-const {getMenuByRole}=load('src/config/navigation.ts');
-const {describeGraphqlChange,describeRestChange}=load('src/api/administrative-confirmation.ts');
-const {ErrorHandler}=load('src/api/graphql/errors.ts');
+const {canAccessPath}=load('src/compartido/configuracion/route-access.ts');
+const {getMenuByRole}=load('src/compartido/configuracion/navigation.ts');
+const {describeGraphqlChange,describeRestChange}=load('src/compartido/api/administrative-confirmation.ts');
+const {ErrorHandler}=load('src/compartido/api/graphql/errors.ts');
 
 test('El error de credenciales de fetch conserva su clasificación y no expone errores internos',()=>{
  const error=Object.assign(new Error('Mensaje interno'),{graphQLErrors:[{message:'Mensaje interno',extensions:{code:'UNAUTHENTICATED'}}]});
@@ -39,7 +39,7 @@ test('La confirmación distingue consultas, alias de mutaciones y operaciones de
 
 const fetchOriginal=global.fetch,baseOriginal=process.env.AUTH_RECOVERY_BASE_URL;
 after(()=>{global.fetch=fetchOriginal;if(baseOriginal===undefined)delete process.env.AUTH_RECOVERY_BASE_URL;else process.env.AUTH_RECOVERY_BASE_URL=baseOriginal;});
-const recovery=require('./load-ts.cjs')(root,{'server-only':{}})('src/auth/recovery.server.ts').recoveryRequest;
+const recovery=require('./load-ts.cjs')(root,{'server-only':{}})('src/compartido/autenticacion/recovery.server.ts').recoveryRequest;
 function request(body,method='POST'){return new Request('http://panel.example.invalid/api/auth/recovery',{method,headers:{'Content-Type':'application/json'},body:typeof body==='string'?body:JSON.stringify(body)});}
 test('Recuperación sin configurar o con cuerpo inválido no intenta enviar correos',async()=>{
  let calls=0;global.fetch=async()=>{calls++;throw Error('No debería llamar');};delete process.env.AUTH_RECOVERY_BASE_URL;
@@ -65,9 +65,9 @@ test('El listado por usuario no consulta datos sin identidad válida', () => {
  let role = 'ADMINISTRADOR', id = null;
  const hook = require('./load-ts.cjs')(root, {
   'react': {useMemo:fn=>fn()},
-  '@/store/useAuthStore': {useAuthStore:fn=>fn({getRole:()=>role,getUserId:()=>id})},
+  '@/compartido/estado/useAuthStore': {useAuthStore:fn=>fn({getRole:()=>role,getUserId:()=>id})},
   './useGetTickets': {useGetTickets:(filters,enabled)=>({filters,enabled})}
- })('src/api/hooks/useTicketsByRole.ts').useTicketsByRole;
+ })('src/features/tickets/hooks/useTicketsByRole.ts').useTicketsByRole;
  assert.equal(hook(undefined,'created').enabled,false);
  assert.equal(hook(undefined,'role').enabled,true);
  for(const current of ['USUARIO','TECNICO','DESARROLLADOR']) {
@@ -84,7 +84,7 @@ test('Perfil y solicitudes toman el ID de la ruta y normalizan el contrato real 
  let failure = null;const calls=[];
  const routes=require('./load-ts.cjs')(root,{
   'next/server':{NextResponse:Response},
-  '@/api/graphql/client':{graphqlRequest:async(query,options)=>{calls.push(options.variables);if(failure)throw failure;return response;}}
+  '@/compartido/api/graphql/client':{graphqlRequest:async(query,options)=>{calls.push(options.variables);if(failure)throw failure;return response;}}
  });
  const profile=routes('src/app/api/usuario/[userId]/route.ts').GET;
  const tickets=routes('src/app/api/tickets/usuario/[userId]/route.ts').GET;

@@ -3,7 +3,7 @@
 | Tema | Guía |
 | --- | --- |
 | Capas: sistema de diseño (Atomic Design) y áreas de negocio | [`src/features/README.md`](../../src/features/README.md) |
-| Colores y medidas desde una sola fuente | `src/theme/tokens.json` → `pnpm tokens` |
+| Colores y medidas desde una sola fuente | `src/compartido/tema/tokens.json` → `pnpm tokens` |
 | Lectura del API (TanStack Query) | [consultas.md](consultas.md) |
 | Formularios (react-hook-form + zod) | [formularios.md](formularios.md) |
 | Accesibilidad verificada (Playwright + axe, Storybook) | [accesibilidad.md](accesibilidad.md) |

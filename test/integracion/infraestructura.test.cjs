@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { logMessage, matchesContainer, needsAttention, healthLabel, usagePercent } = require('./load-ts.cjs')(path.resolve(__dirname, '../..'))('src/platform/monitoring.ts');
+const { logMessage, matchesContainer, needsAttention, healthLabel, usagePercent } = require('./load-ts.cjs')(path.resolve(__dirname, '../..'))('src/features/infraestructura/servicios/monitoring.ts');
 const row = { nombre: 'portal-worker', imagen: 'worker:qa', version: 'abc123', estado: 'running', salud: null };
 test('ejecución no implica salud y los filtros usan estado, comprobación y búsqueda', () => {
   assert.equal(needsAttention(row), false);

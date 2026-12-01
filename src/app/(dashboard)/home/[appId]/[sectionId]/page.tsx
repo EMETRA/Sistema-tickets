@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { getSection } from "@/config/apps-catalog";
-import { requireAppCatalog } from "@/config/require-app-catalog";
+import { getSection } from "@/compartido/configuracion/apps-catalog";
+import { requireAppCatalog } from "@/compartido/configuracion/require-app-catalog";
 import { SectionAppsView } from "./SectionAppsView";
 
 type PageProps = {

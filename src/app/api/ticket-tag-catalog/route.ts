@@ -1,7 +1,8 @@
-import { falloModulo } from "@/api/graphql/module-response";
+import { falloModulo } from "@/compartido/api/graphql/module-response";
 import { NextRequest, NextResponse } from "next/server";
-import { graphqlRequest } from "@/api/graphql/client";
-import { GET_TICKET_TAG_CATALOG_QUERY, type GetTicketTagCatalogResponse } from "@/api/graphql/tickets";
+import { graphqlRequest } from "@/compartido/api/graphql/client";
+import { GET_TICKET_TAG_CATALOG_QUERY } from "@/features/tickets/servicios/graphql/ticketTagCatalog";
+import { type GetTicketTagCatalogResponse } from "@/features/tickets/servicios/graphql/types";
 
 /**
  * GET /api/ticket-tag-catalog

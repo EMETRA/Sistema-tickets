@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// Genera los estilos a partir de la fuente única src/theme/tokens.json.
-//   pnpm tokens          → escribe src/theme/tokens.css y src/theme/colors.scss
+// Genera los estilos a partir de la fuente única src/compartido/tema/tokens.json.
+//   pnpm tokens          → escribe src/compartido/tema/tokens.css y src/compartido/tema/colors.scss
 //   pnpm tokens:check    → falla si los archivos generados no están al día (CI)
 const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "../..");
-const tokens = JSON.parse(fs.readFileSync(path.join(root, "src/theme/tokens.json"), "utf8"));
-const HEADER = "Generado por scripts/tokens/generar.cjs desde src/theme/tokens.json. No editar a mano.";
+const tokens = JSON.parse(fs.readFileSync(path.join(root, "src/compartido/tema/tokens.json"), "utf8"));
+const HEADER = "Generado por scripts/tokens/generar.cjs desde src/compartido/tema/tokens.json. No editar a mano.";
 
 const decl = (obj) =>
     Object.entries(obj)
@@ -75,7 +75,7 @@ function scss() {
     return lines.join("\n") + "\n";
 }
 
-const outputs = { "src/theme/tokens.css": css(), "src/theme/colors.scss": scss() };
+const outputs = { "src/compartido/tema/tokens.css": css(), "src/compartido/tema/colors.scss": scss() };
 const check = process.argv.includes("--check");
 let stale = 0;
 for (const [file, content] of Object.entries(outputs)) {

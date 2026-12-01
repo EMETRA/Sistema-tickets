@@ -1,8 +1,8 @@
 import { NextRequest } from "next/server";
 import { randomUUID } from "node:crypto";
-import { getGraphqlEndpoint } from "@/api/config/env";
-import { codigosArchivo, referenciaArchivo } from "@/api/graphql/juzgado-archivo";
-import { queuePanelIncident } from "@/observability/server-incidents";
+import { getGraphqlEndpoint } from "@/compartido/api/config/env";
+import { codigosArchivo, referenciaArchivo } from "@/features/juzgado/servicios/graphql/juzgado-archivo";
+import { queuePanelIncident } from "@/compartido/observabilidad/server-incidents";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const privateHeaders = {

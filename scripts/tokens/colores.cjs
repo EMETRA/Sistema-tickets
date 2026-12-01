@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Colores escritos a mano en los estilos (SCSS fuera de src/theme).
+ * Colores escritos a mano en los estilos (SCSS fuera de src/compartido/tema).
  *
  * Los colores deben salir de los tokens (`var(--tickets-…)`), que siguen al tema oscuro y al alto
  * contraste. Quedan algunos heredados (gráficas, transparencias, módulos antiguos): este script
@@ -29,7 +29,7 @@ function walk(dir, out = []) {
 const counts = {};
 for (const file of walk(path.join(root, "src"))) {
     const rel = path.relative(root, file).split(path.sep).join("/");
-    if (rel.startsWith("src/theme/")) continue;
+    if (rel.startsWith("src/compartido/tema/")) continue;
     const text = fs.readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "");
     const n = (text.match(HEX) || []).length;
     if (n) counts[rel] = n;

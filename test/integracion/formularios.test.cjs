@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const load = require("./load-ts.cjs")(path.resolve(__dirname, "../.."));
-const { esquemaDatos, texto } = load("src/platform/forms.ts");
+const { esquemaDatos, texto } = load("src/compartido/plataforma/forms.ts");
 
 const campos = [
     { key: "inicio", label: "Inicio", type: "datetime", required: true },
@@ -61,14 +61,14 @@ test("los nombres no aceptan solo espacios", () => {
 });
 
 test("recuperación y colocación CCT aplican las reglas del API", () => {
-    const { recoveryPassword, recoveryCode } = load("src/auth/recovery-rules.ts");
+    const { recoveryPassword, recoveryCode } = load("src/compartido/autenticacion/recovery-rules.ts");
     assert.equal(recoveryCode.safeParse("12345").success, false);
     assert.equal(recoveryCode.safeParse("123456").success, true);
     assert.equal(recoveryPassword.safeParse("Clave2026!").success, true);
     assert.match(recoveryPassword.safeParse("clave2026!").error.issues[0].message, /mayúscula/);
     assert.match(recoveryPassword.safeParse("Clave 2026!").error.issues[0].message, /sin espacios/);
 
-    const { cctEditSchema } = load("src/platform/cct.ts");
+    const { cctEditSchema } = load("src/features/cct/servicios/cct.ts");
     const base = {
         crucero: "12",
         tipoAgente: "1",
@@ -88,7 +88,7 @@ test("recuperación y colocación CCT aplican las reglas del API", () => {
 });
 
 test("el nombre de un registro se mide en bytes como VARCHAR2(200 BYTE)", () => {
-    const { texto, utf8Bytes } = load("src/platform/forms.ts");
+    const { texto, utf8Bytes } = load("src/compartido/plataforma/forms.ts");
     const nombre = texto("Nombre", { requerido: true, max: 200, bytes: 200 });
     assert.equal(utf8Bytes("Peñón"), 7);
     assert.equal(nombre.safeParse("a".repeat(200)).success, true);

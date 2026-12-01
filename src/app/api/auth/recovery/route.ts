@@ -1,4 +1,4 @@
-import { recoveryRequest } from "@/auth/recovery.server";
+import { recoveryRequest } from "@/compartido/autenticacion/recovery.server";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
     return recoveryRequest(request, "POST");

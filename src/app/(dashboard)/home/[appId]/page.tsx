@@ -1,6 +1,6 @@
 import { redirect, notFound } from "next/navigation";
-import { getMainApp, getFirstSectionId } from "@/config/apps-catalog";
-import { requireAppCatalog } from "@/config/require-app-catalog";
+import { getMainApp, getFirstSectionId } from "@/compartido/configuracion/apps-catalog";
+import { requireAppCatalog } from "@/compartido/configuracion/require-app-catalog";
 
 type PageProps = {
     params: Promise<{ appId: string }>;

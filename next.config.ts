@@ -15,10 +15,20 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-    // El laboratorio usa una compilación separada y nunca reemplaza el build habitual.
-    distDir: process.env.TICKETS_LOCAL_LAB === "1" ? ".next-laboratorio" : ".next",
+    // Los laboratorios usan compilaciones separadas y nunca reemplazan el build habitual.
+    distDir:
+        process.env.TICKETS_ORACLE_LAB === "1"
+            ? ".next-oracle"
+            : process.env.TICKETS_LOCAL_LAB === "1"
+              ? ".next-laboratorio"
+              : ".next",
     typescript: {
-        tsconfigPath: process.env.TICKETS_LOCAL_LAB === "1" ? "tsconfig.laboratorio.json" : "tsconfig.json",
+        tsconfigPath:
+            process.env.TICKETS_ORACLE_LAB === "1"
+                ? "tsconfig.oracle.json"
+                : process.env.TICKETS_LOCAL_LAB === "1"
+                  ? "tsconfig.laboratorio.json"
+                  : "tsconfig.json",
     },
     poweredByHeader: false,
     // Las imágenes del Panel son locales o vienen del API como blob/data (con `unoptimized`):

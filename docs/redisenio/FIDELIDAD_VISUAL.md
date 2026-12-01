@@ -87,7 +87,7 @@ node test/integracion/aplicaciones-fuentes-browser.cjs
 El recorrido de fidelidad requiere iniciar el laboratorio local en otra terminal:
 
 ```bash
-pnpm laboratorio
+pnpm laboratorio:simulado
 TICKETS_LAB_TEST_URL=http://127.0.0.1:3030 node test/integracion/fidelidad-browser.cjs
 ```
 

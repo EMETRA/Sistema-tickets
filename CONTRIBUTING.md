@@ -9,13 +9,17 @@ El detalle de cada tema está en [`docs/arquitectura`](docs/arquitectura/README.
 nvm use               # Node 20 (.nvmrc), igual que Docker y CI
 corepack enable       # pnpm 8.15.0 (packageManager)
 pnpm install
-pnpm laboratorio      # Panel real + API simulado: http://127.0.0.1:3030/__laboratorio
 ```
 
-El laboratorio no necesita Oracle, VPN ni `.env`: eliges un perfil ficticio y recorres el Panel
-([guía](docs/redisenio/laboratorio-local.md)). Para trabajar contra un API real copia `.env.example`
-→ `.env` (un solo archivo, cuatro variables), llena los `<…>` y ejecuta `pnpm dev`
-(`pnpm entorno:check` lo revisa sin mostrar valores).
+Dos laboratorios, ambos sin VPN ni `.env` y con datos ficticios:
+
+| Comando | Qué levanta | Para qué |
+| --- | --- | --- |
+| `pnpm laboratorio` | Panel + api-tickets + api-autenticacion reales + **Oracle local** con la estructura real (Docker) | Trabajar en serio sin red de la oficina. Necesita los repos de los APIs al lado ([guía](https://github.com/EMETRA/api-tickets/blob/QA/laboratorio/oracle/README.md)) |
+| `pnpm laboratorio:simulado` | Panel + API simulado en Node (sin Docker) | Revisar pantallas rápido; es el que usan e2e y CI ([guía](docs/redisenio/laboratorio-local.md)) |
+
+Para trabajar contra un API de un servidor copia `.env.example` → `.env` (un solo archivo, cuatro
+variables), llena los `<…>` y ejecuta `pnpm dev` (`pnpm entorno:check` lo revisa sin mostrar valores).
 
 ## 2. Dónde va cada cosa
 
@@ -76,7 +80,7 @@ Antes de crear un componente, busca en Storybook (`pnpm storybook`) o en `src/co
 ```bash
 pnpm format:check && pnpm lint && pnpm typecheck && pnpm tokens:check
 pnpm test:integracion
-pnpm e2e                                   # Playwright + axe sobre el laboratorio
+pnpm e2e                                   # Playwright + axe sobre el laboratorio simulado
 pnpm contrato                              # con API_TICKETS_DIR apuntando a api-tickets (rama QA para Dev)
 ```
 

@@ -44,7 +44,7 @@ function requisito(file, lab) {
     const source = fs.readFileSync(path.join(dir, file), "utf8");
     if (/API_TICKETS_DIR|TICKETS_API_SOURCE/.test(source) && !apiCompilado)
         return `necesita el API compilado en ${apiDir} (API_TICKETS_DIR)`;
-    if (file === "laboratorio-browser.cjs" && !lab) return `necesita el laboratorio en ${labUrl} (pnpm laboratorio)`;
+    if (file === "laboratorio-browser.cjs" && !lab) return `necesita el laboratorio en ${labUrl} (pnpm laboratorio:simulado)`;
     return "";
 }
 

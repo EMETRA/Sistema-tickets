@@ -6,7 +6,7 @@ El espacio nuevo agrega inicio por responsabilidad, bandejas de asignación/aten
 
 ## Instalación
 
-Para avanzar fuera de la oficina, usar el [laboratorio local con datos ficticios](laboratorio-local.md): `pnpm laboratorio`. Ejecuta este Panel contra mocks persistentes, con siete perfiles, sin conectarse a Oracle ni a los servicios institucionales. Sus alcances y límites se explican en la guía.
+Para avanzar fuera de la oficina, usar el [laboratorio local con datos ficticios](laboratorio-local.md): `pnpm laboratorio:simulado`. Ejecuta este Panel contra mocks persistentes, con siete perfiles, sin conectarse a Oracle ni a los servicios institucionales. Sus alcances y límites se explican en la guía.
 
 La ampliación se activa después de aplicar los SQL y configurar los tres servicios. La guía completa, DDL, grants, datos iniciales, verificación y emisores están en [api-tickets, rama de la ampliación](https://github.com/EMETRA/api-tickets/tree/feat/redisenar_sistema_tickets/docs/plataforma). **No ejecutar tablas nuevas en usuarios personales.** El propietario de Informática confirmado por el DBA es ADMEMETRAIT; los accesos nuevos van en ADMEMETRAIDENTIDAD y la auditoría en ADMEMETRAAUDITORIA. Auth y tickets existentes continúan en sus propietarios actuales.
 

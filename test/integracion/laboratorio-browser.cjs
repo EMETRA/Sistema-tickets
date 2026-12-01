@@ -1,4 +1,4 @@
-// Iniciar primero `pnpm laboratorio`. Solo modifica datos ficticios de esa instancia.
+// Iniciar primero `pnpm laboratorio:simulado`. Solo modifica datos ficticios de esa instancia.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { chromium } = require("playwright");

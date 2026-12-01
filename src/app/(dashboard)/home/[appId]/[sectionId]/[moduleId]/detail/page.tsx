@@ -1,29 +1,29 @@
 import { notFound, redirect } from "next/navigation";
-import { getModule } from "@/compartido/configuracion/apps-catalog";
-import { requireAppCatalog } from "@/compartido/configuracion/require-app-catalog";
-import JUZ01Detail from "@/features/juzgado/pantallas/JUZ01Detail/JUZ01Detail";
-import { ModuleAccessGate } from "@/components/organisms/ModuleAccessGate/ModuleAccessGate";
+import { fn_obtenerModulo } from "@/compartido/configuracion/catalogoApps";
+import { fn_exigirCatalogoApp } from "@/compartido/configuracion/exigirCatalogoApp";
+import DetalleJUZ01 from "@/features/juzgado/pantallas/DetalleJUZ01/DetalleJUZ01";
+import { CompuertaAccesoModulo } from "@/components/organisms/CompuertaAccesoModulo/CompuertaAccesoModulo";
 
-type PageProps = {
+type PropsPagina = {
     params: Promise<{ appId: string; sectionId: string; moduleId: string }>;
     searchParams: Promise<{ caseNumber?: string | string[] }>;
 };
 
-export default async function ModuleDetailPage({ params, searchParams }: PageProps) {
-    const { appId, sectionId, moduleId } = await params;
-    const { caseNumber } = await searchParams;
-    const catalog = await requireAppCatalog(`/home/${appId}/${sectionId}/${moduleId}/detail`);
+export default async function PaginaDetalleModulo({ params, searchParams }: PropsPagina) {
+    const { appId: v_idApp, sectionId: v_idSeccion, moduleId: v_idModulo } = await params;
+    const { caseNumber: v_numeroCaso } = await searchParams;
+    const v_catalogo = await fn_exigirCatalogoApp(`/home/${v_idApp}/${v_idSeccion}/${v_idModulo}/detail`);
 
-    const moduleMeta = getModule(appId, sectionId, moduleId, catalog);
-    if (!moduleMeta) redirect("/unauthorized");
+    const v_metaModulo = fn_obtenerModulo(v_idApp, v_idSeccion, v_idModulo, v_catalogo);
+    if (!v_metaModulo) redirect("/unauthorized");
 
-    if (moduleId !== "juz01") return notFound();
+    if (v_idModulo !== "juz01") return notFound();
 
-    if (typeof caseNumber !== "string" || caseNumber.trim() === "") return notFound();
+    if (typeof v_numeroCaso !== "string" || v_numeroCaso.trim() === "") return notFound();
 
     return (
-        <ModuleAccessGate moduleId={moduleId}>
-            <JUZ01Detail caseNumber={caseNumber} />
-        </ModuleAccessGate>
+        <CompuertaAccesoModulo moduleId={v_idModulo}>
+            <DetalleJUZ01 caseNumber={v_numeroCaso} />
+        </CompuertaAccesoModulo>
     );
 }

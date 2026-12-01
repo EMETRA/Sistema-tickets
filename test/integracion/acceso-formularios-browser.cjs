@@ -29,8 +29,8 @@ async function run() {
   let instance, browser, page;
   try {
     instance = await start({ port: 4035, file: path.join(dir, 'estado.json'), compiled: true, graphql });
-    const { APPS_CATALOG_DUMMY } = require('./load-ts.cjs')(root)('src/compartido/api/graphql/aplicaciones/appsCatalog.dummy.ts');
-    await instance.lab.state.change(s => { s.applicationCatalog = APPS_CATALOG_DUMMY; s.moduleAccess = { 7: { mod04: access('mod04', false), mod05: access('mod05', true), mod06: access('mod06', true) } }; });
+    const { CATALOGO_FICTICIO_APPS } = require('./load-ts.cjs')(root)('src/compartido/api/graphql/aplicaciones/catalogoApps.ficticio.ts');
+    await instance.lab.state.change(s => { s.applicationCatalog = CATALOGO_FICTICIO_APPS; s.moduleAccess = { 7: { mod04: access('mod04', false), mod05: access('mod05', true), mod06: access('mod06', true) } }; });
     browser = await chromium.launch({ executablePath:process.env.QA_CHROMIUM_PATH||undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
     page = await browser.newPage({ viewport: { width: 1440, height: 1100 } }); page.setDefaultTimeout(20000);
     page.on('pageerror', e => errors.push(e.message));

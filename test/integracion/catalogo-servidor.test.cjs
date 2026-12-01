@@ -23,12 +23,12 @@ async function fixture(run, authorization = null, cookie = "sesion-ficticia") {
         get: () => (cookie ? { value: cookie } : undefined),
       }),
     },
-    "@/compartido/api/config/env": {
-      getGraphqlEndpoint: () => "https://tickets.example.invalid/graphql",
+    "@/compartido/api/config/entorno": {
+      fn_obtenerEndpointGraphql: () => "https://tickets.example.invalid/graphql",
     },
   });
   try {
-    await run(load("src/compartido/api/graphql/aplicaciones/getAppsCatalog.ts"), calls);
+    await run(load("src/compartido/api/graphql/aplicaciones/obtenerCatalogoApps.ts"), calls);
   } finally {
     global.fetch = fetch;
     if (previous === undefined) delete process.env.TICKETS_PLATFORM_ENABLED;
@@ -36,8 +36,8 @@ async function fixture(run, authorization = null, cookie = "sesion-ficticia") {
   }
 }
 test("la navegación de aplicaciones usa su cookie de sesión y conserva el origen fijo sin caché", () =>
-  fixture(async ({ getAppsCatalog }, calls) => {
-    assert.deepEqual(await getAppsCatalog(), catalog);
+  fixture(async ({ fn_obtenerCatalogoApps }, calls) => {
+    assert.deepEqual(await fn_obtenerCatalogoApps(), catalog);
     assert.equal(
       calls[0].options.headers.Authorization,
       "Bearer sesion-ficticia",
@@ -50,38 +50,38 @@ test("la navegación de aplicaciones usa su cookie de sesión y conserva el orig
     assert.equal(calls[0].options.redirect, "error");
   }));
 test("el BFF respeta la identidad explícita cuando también existe cookie", () =>
-  fixture(async ({ getAppsCatalog }, calls) => {
-    await getAppsCatalog();
+  fixture(async ({ fn_obtenerCatalogoApps }, calls) => {
+    await fn_obtenerCatalogoApps();
     assert.equal(calls[0].options.headers.Authorization, "Bearer otra-sesion");
   }, "Bearer otra-sesion"));
 test("una cabecera inválida no utiliza una cookie alternativa ni consulta red", () =>
-  fixture(async ({ getAppsCatalog }, calls) => {
-    await assert.rejects(getAppsCatalog(), (e) => e.status === 401);
+  fixture(async ({ fn_obtenerCatalogoApps }, calls) => {
+    await assert.rejects(fn_obtenerCatalogoApps(), (e) => e.status === 401);
     assert.equal(calls.length, 0);
   }, "Basic invalida"));
 test("el catálogo exige sesión y no abre las aplicaciones por su nombre o rol", () =>
   fixture(
-    async ({ getAppsCatalog }, calls) => {
-      await assert.rejects(getAppsCatalog(), (e) => e.status === 401);
+    async ({ fn_obtenerCatalogoApps }, calls) => {
+      await assert.rejects(fn_obtenerCatalogoApps(), (e) => e.status === 401);
       assert.equal(calls.length, 0);
     },
     null,
     null,
   ));
 test("un fallo del proveedor devuelve un error controlado sin texto interno", () =>
-  fixture(async ({ getAppsCatalog }) => {
+  fixture(async ({ fn_obtenerCatalogoApps }) => {
     global.fetch = async () =>
       new Response("detalles Oracle y credenciales", { status: 503 });
     await assert.rejects(
-      getAppsCatalog(),
+      fn_obtenerCatalogoApps(),
       (e) => e.status === 503 && !e.message.includes("Oracle"),
     );
   }));
 test("HTML con HTTP 200 no se acepta como catálogo de aplicaciones", () =>
-  fixture(async ({ getAppsCatalog }) => {
+  fixture(async ({ fn_obtenerCatalogoApps }) => {
     global.fetch = async () =>
       new Response("<html>proxy</html>", {
         headers: { "content-type": "text/html" },
       });
-    await assert.rejects(getAppsCatalog(), (e) => e.status === 502);
+    await assert.rejects(fn_obtenerCatalogoApps(), (e) => e.status === 502);
   }));

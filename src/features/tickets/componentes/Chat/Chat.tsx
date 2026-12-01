@@ -2,50 +2,50 @@
 
 import React, { useEffect, useRef } from "react";
 
-import { MessageText } from "@/features/tickets/componentes/MessageText";
-import { SendMessage } from "@/features/tickets/componentes/SendMessage";
-import { FileViewer, type ViewedFile } from "@/components/organisms/FileViewer/FileViewer";
+import { TextoMensaje } from "@/features/tickets/componentes/TextoMensaje";
+import { EnviarMensaje } from "@/features/tickets/componentes/EnviarMensaje";
+import { VisorArchivo, type ArchivoVisto } from "@/components/organisms/VisorArchivo/VisorArchivo";
 import { useState } from "react";
 
 import styles from "./Chat.module.scss";
-import { ChatProps } from "./types";
+import { PropsChat } from "./tipos";
 
-import { useGetTicketMessages } from "@/features/tickets/hooks/useGetTicketMessages";
-import { useSendTicketMessage } from "@/features/tickets/hooks/useSendTicketMessage";
-import { useAuthStore } from "@/compartido/estado/useAuthStore";
-import { Skeleton } from "@/components/atoms/Skeleton";
+import { useObtenerMensajesTicket } from "@/features/tickets/hooks/useObtenerMensajesTicket";
+import { useEnviarMensajeTicket } from "@/features/tickets/hooks/useEnviarMensajeTicket";
+import { useAlmacenAutenticacion } from "@/compartido/estado/useAlmacenAutenticacion";
+import { Esqueleto } from "@/components/atoms/Esqueleto";
 
-const Chat: React.FC<ChatProps> = ({ ticketId, classname, onOpenFile }) => {
-    const [viewedFile, setViewedFile] = useState<ViewedFile | null>(null);
-    const userId = useAuthStore((state) => state.getUserId());
-    const messagesContainerRef = useRef<HTMLDivElement>(null);
+const Chat: React.FC<PropsChat> = ({ ticketId, classname, onOpenFile }) => {
+    const [v_archivoVisto, fn_asignarArchivoVisto] = useState<ArchivoVisto | null>(null);
+    const v_idUsuario = useAlmacenAutenticacion((state) => state.getUserId());
+    const v_refContenedorMensajes = useRef<HTMLDivElement>(null);
     const {
-        data: ticketMessages,
-        loading: isTicketMessagesLoading,
-        error: messagesError,
-        refetch,
-    } = useGetTicketMessages(ticketId);
-    const { sendMessage, loading: isSending } = useSendTicketMessage();
+        data: v_mensajesTicket,
+        loading: v_estaCargandoMensajesTicket,
+        error: v_errorMensajes,
+        refetch: fn_recargar,
+    } = useObtenerMensajesTicket(ticketId);
+    const { sendMessage: fn_enviarMensaje, loading: v_estaEnviando } = useEnviarMensajeTicket();
 
     useEffect(() => {
-        if (messagesContainerRef.current && ticketMessages.length > 0) {
-            messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
+        if (v_refContenedorMensajes.current && v_mensajesTicket.length > 0) {
+            v_refContenedorMensajes.current.scrollTop = v_refContenedorMensajes.current.scrollHeight;
         }
-    }, [ticketMessages]);
+    }, [v_mensajesTicket]);
 
-    const handleSendMessage = async (message: string, files: File[]) => {
+    const fn_manejarEnvioMensaje = async (message: string, files: File[]) => {
         if (!message.trim()) return;
 
         try {
-            await sendMessage(
+            await fn_enviarMensaje(
                 {
                     ticketId: Number(ticketId),
-                    usuarioId: Number(userId),
+                    usuarioId: Number(v_idUsuario),
                     textoMensaje: message,
                 },
                 files.length > 0 ? files : undefined,
             );
-            await refetch();
+            await fn_recargar();
         } catch (err) {
             console.error("Error al enviar mensaje:", err);
             throw err;
@@ -54,56 +54,60 @@ const Chat: React.FC<ChatProps> = ({ ticketId, classname, onOpenFile }) => {
 
     return (
         <div className={`${styles.chatContainer} ${classname}`}>
-            {viewedFile && (
-                <FileViewer
-                    key={viewedFile.id}
+            {v_archivoVisto && (
+                <VisorArchivo
+                    key={v_archivoVisto.id}
                     ticketId={ticketId}
-                    file={viewedFile}
-                    onClose={() => setViewedFile(null)}
+                    file={v_archivoVisto}
+                    onClose={() => fn_asignarArchivoVisto(null)}
                 />
             )}
-            {messagesError && (
+            {v_errorMensajes && (
                 <p role="alert" className={styles.error}>
                     No se pudo cargar la conversación.{" "}
-                    <button onClick={() => void refetch()}>Reintentar conversación</button>
+                    <button onClick={() => void fn_recargar()}>Reintentar conversación</button>
                 </p>
             )}
-            <div className={styles.messagesContainer} ref={messagesContainerRef}>
-                {isTicketMessagesLoading ? (
-                    <Skeleton variant="list" rows={3} label="Cargando mensajes…" />
-                ) : ticketMessages.length === 0 ? (
-                    !messagesError && (
+            <div className={styles.messagesContainer} ref={v_refContenedorMensajes}>
+                {v_estaCargandoMensajesTicket ? (
+                    <Esqueleto variant="list" rows={3} label="Cargando mensajes…" />
+                ) : v_mensajesTicket.length === 0 ? (
+                    !v_errorMensajes && (
                         <p className={styles.empty}>Todavía no hay comentarios en este ticket.</p>
                     )
                 ) : (
-                    ticketMessages.map((message, index) => {
-                        const name = message.nombre_usuario?.trim() || `Usuario ${message.usuario}`;
+                    v_mensajesTicket.map((message, index) => {
+                        const v_nombre = message.nombre_usuario?.trim() || `Usuario ${message.usuario}`;
                         return (
-                            <MessageText
+                            <TextoMensaje
                                 key={index}
                                 text={message.textoMensaje}
                                 files={message.archivos.map((archivo) => ({
                                     id: archivo.id,
                                     name: archivo.nombreArchivo || "Archivo adjunto",
                                     onClick: () =>
-                                        (onOpenFile || setViewedFile)({
+                                        (onOpenFile || fn_asignarArchivoVisto)({
                                             id: archivo.id,
                                             name: archivo.nombreArchivo || "Archivo adjunto",
                                         }),
                                 }))}
                                 timestamp={message.fechaEnvio}
-                                userName={name}
+                                userName={v_nombre}
                                 avatarProps={{
                                     initials:
-                                        name.charAt(0).toUpperCase() +
-                                        (name.split(" ")[1]?.charAt(0).toUpperCase() || ""),
+                                        v_nombre.charAt(0).toUpperCase() +
+                                        (v_nombre.split(" ")[1]?.charAt(0).toUpperCase() || ""),
                                 }}
                             />
                         );
                     })
                 )}
             </div>
-            <SendMessage onSend={handleSendMessage} className={styles.inputContainer} disabled={isSending} />
+            <EnviarMensaje
+                onSend={fn_manejarEnvioMensaje}
+                className={styles.inputContainer}
+                disabled={v_estaEnviando}
+            />
         </div>
     );
 };

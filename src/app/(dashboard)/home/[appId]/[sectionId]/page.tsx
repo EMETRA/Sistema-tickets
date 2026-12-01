@@ -1,25 +1,25 @@
 import { redirect } from "next/navigation";
-import { getSection } from "@/compartido/configuracion/apps-catalog";
-import { requireAppCatalog } from "@/compartido/configuracion/require-app-catalog";
-import { SectionAppsView } from "./SectionAppsView";
+import { fn_obtenerSeccion } from "@/compartido/configuracion/catalogoApps";
+import { fn_exigirCatalogoApp } from "@/compartido/configuracion/exigirCatalogoApp";
+import { VistaAppsSeccion } from "./SectionAppsView";
 
-type PageProps = {
+type PropsPagina = {
     params: Promise<{ appId: string; sectionId: string }>;
 };
 
-export default async function SectionAppsPage({ params }: PageProps) {
-    const { appId, sectionId } = await params;
-    const catalog = await requireAppCatalog(`/home/${appId}/${sectionId}`);
-    const section = getSection(appId, sectionId, catalog);
+export default async function PaginaAppsSeccion({ params }: PropsPagina) {
+    const { appId: v_idApp, sectionId: v_idSeccion } = await params;
+    const v_catalogo = await fn_exigirCatalogoApp(`/home/${v_idApp}/${v_idSeccion}`);
+    const v_seccion = fn_obtenerSeccion(v_idApp, v_idSeccion, v_catalogo);
 
-    if (!section) redirect("/unauthorized");
+    if (!v_seccion) redirect("/unauthorized");
 
     return (
-        <SectionAppsView
-            appId={appId}
-            sectionId={sectionId}
-            title={section.meta.title}
-            modules={section.modules}
+        <VistaAppsSeccion
+            appId={v_idApp}
+            sectionId={v_idSeccion}
+            title={v_seccion.meta.title}
+            modules={v_seccion.modules}
         />
     );
 }

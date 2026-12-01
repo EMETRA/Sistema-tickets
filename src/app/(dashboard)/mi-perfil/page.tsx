@@ -1,9 +1,9 @@
-import { HrProfileWorkspace } from "@/features/rrhh/pantallas/HrProfileWorkspace";
-export default async function MyProfilePage({
+import { EspacioPerfilRrhh } from "@/features/rrhh/pantallas/EspacioPerfilRrhh";
+export default async function PaginaMiPerfil({
     searchParams,
 }: {
     searchParams: Promise<{ campana?: string }>;
 }) {
-    const { campana } = await searchParams;
-    return <HrProfileWorkspace campaignId={campana} />;
+    const { campana: v_campana } = await searchParams;
+    return <EspacioPerfilRrhh campaignId={v_campana} />;
 }

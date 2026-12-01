@@ -1,4 +1,4 @@
-import { falloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/respuestaModulo";
 /**
  * Route Handler: GET /api/MOD08/reporteAnuladosExcel
  *
@@ -32,156 +32,156 @@ import { falloModulo } from "@/compartido/api/graphql/module-response";
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { graphqlRequest } from "@/compartido/api/graphql/client";
-import { GET_REPORTE_ANULADOS_EXCEL_QUERY } from "@/features/financiero/servicios/graphql/MOD08/getReporteAnuladosExcel";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/cliente";
+import { CONSULTA_OBTENER_REPORTE_ANULADOS_EXCEL } from "@/features/financiero/servicios/graphql/MOD08/obtenerReporteAnuladosExcel";
 import {
     TipoReporteAnulado,
     TipoReporteAnulado as TipoReporteAnuladoEnum,
-} from "@/features/financiero/servicios/graphql/MOD08/types";
+} from "@/features/financiero/servicios/graphql/MOD08/tipos";
 import type {
-    GetReporteAnuladosExcelResponse,
-    ReporteAnuladosInput,
-} from "@/features/financiero/servicios/graphql/MOD08/types";
+    RespuestaObtenerReporteAnuladosExcel,
+    EntradaReporteAnulados,
+} from "@/features/financiero/servicios/graphql/MOD08/tipos";
 
 /**
  * Valida el formato de una fecha YYYY-MM-DD
  */
-function isValidDateFormat(dateString: string): boolean {
-    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-    if (!dateRegex.test(dateString)) {
+function fn_esFormatoFechaValido(dateString: string): boolean {
+    const v_regexFecha = /^\d{4}-\d{2}-\d{2}$/;
+    if (!v_regexFecha.test(dateString)) {
         return false;
     }
 
     // Validar que sea una fecha válida en el calendario
-    const date = new Date(dateString);
-    const timestamp = date.getTime();
+    const v_fecha = new Date(dateString);
+    const v_marcaTiempo = v_fecha.getTime();
 
-    if (typeof timestamp !== "number" || Number.isNaN(timestamp)) {
+    if (typeof v_marcaTiempo !== "number" || Number.isNaN(v_marcaTiempo)) {
         return false;
     }
 
-    const isoDate = date.toISOString().split("T")[0];
-    return isoDate === dateString;
+    const v_fechaIso = v_fecha.toISOString().split("T")[0];
+    return v_fechaIso === dateString;
 }
 
 /**
  * Valida el tipo de reporte
  */
-function isValidTipoReporte(tipo: string): tipo is TipoReporteAnulado {
+function fn_esTipoReporteValido(tipo: string): tipo is TipoReporteAnulado {
     return Object.values(TipoReporteAnuladoEnum).includes(tipo as TipoReporteAnulado);
 }
 
 export async function GET(request: NextRequest) {
     try {
-        const searchParams = request.nextUrl.searchParams;
-        const fechaInicio = searchParams.get("fechaInicio");
-        const fechaFin = searchParams.get("fechaFin");
-        const tipoReporte = searchParams.get("tipoReporte");
+        const v_parametrosBusqueda = request.nextUrl.searchParams;
+        const v_fechaInicio = v_parametrosBusqueda.get("fechaInicio");
+        const v_fechaFin = v_parametrosBusqueda.get("fechaFin");
+        const v_tipoReporte = v_parametrosBusqueda.get("tipoReporte");
 
-        const timestamp = new Date().toISOString();
+        const v_marcaTiempo = new Date().toISOString();
 
         // Validar parámetros requeridos
-        if (!fechaInicio) {
+        if (!v_fechaInicio) {
             return NextResponse.json(
                 {
                     error: "Parámetro requerido ausente",
                     message: "fechaInicio es requerido (formato: YYYY-MM-DD)",
-                    timestamp,
+                    timestamp: v_marcaTiempo,
                 },
                 { status: 400 },
             );
         }
 
-        if (!fechaFin) {
+        if (!v_fechaFin) {
             return NextResponse.json(
                 {
                     error: "Parámetro requerido ausente",
                     message: "fechaFin es requerido (formato: YYYY-MM-DD)",
-                    timestamp,
+                    timestamp: v_marcaTiempo,
                 },
                 { status: 400 },
             );
         }
 
-        if (!tipoReporte) {
+        if (!v_tipoReporte) {
             return NextResponse.json(
                 {
                     error: "Parámetro requerido ausente",
                     message: "tipoReporte es requerido (RECIBOS_PAGO | TICKET_PARQUEOS | PARALELO_FORMAS)",
-                    timestamp,
+                    timestamp: v_marcaTiempo,
                 },
                 { status: 400 },
             );
         }
 
         // Validar formato de fechas
-        if (!isValidDateFormat(fechaInicio)) {
+        if (!fn_esFormatoFechaValido(v_fechaInicio)) {
             return NextResponse.json(
                 {
                     error: "Formato de fecha inválido",
-                    message: `fechaInicio debe estar en formato YYYY-MM-DD (recibido: ${fechaInicio})`,
-                    timestamp,
+                    message: `fechaInicio debe estar en formato YYYY-MM-DD (recibido: ${v_fechaInicio})`,
+                    timestamp: v_marcaTiempo,
                 },
                 { status: 400 },
             );
         }
 
-        if (!isValidDateFormat(fechaFin)) {
+        if (!fn_esFormatoFechaValido(v_fechaFin)) {
             return NextResponse.json(
                 {
                     error: "Formato de fecha inválido",
-                    message: `fechaFin debe estar en formato YYYY-MM-DD (recibido: ${fechaFin})`,
-                    timestamp,
+                    message: `fechaFin debe estar en formato YYYY-MM-DD (recibido: ${v_fechaFin})`,
+                    timestamp: v_marcaTiempo,
                 },
                 { status: 400 },
             );
         }
 
         // Validar que fechaInicio <= fechaFin
-        if (fechaInicio > fechaFin) {
+        if (v_fechaInicio > v_fechaFin) {
             return NextResponse.json(
                 {
                     error: "Rango de fechas inválido",
-                    message: `fechaInicio (${fechaInicio}) debe ser menor o igual a fechaFin (${fechaFin})`,
-                    timestamp,
+                    message: `fechaInicio (${v_fechaInicio}) debe ser menor o igual a fechaFin (${v_fechaFin})`,
+                    timestamp: v_marcaTiempo,
                 },
                 { status: 400 },
             );
         }
 
         // Validar tipo de reporte
-        if (!isValidTipoReporte(tipoReporte)) {
+        if (!fn_esTipoReporteValido(v_tipoReporte)) {
             return NextResponse.json(
                 {
                     error: "Tipo de reporte inválido",
-                    message: `tipoReporte debe ser uno de: RECIBOS_PAGO, TICKET_PARQUEOS, PARALELO_FORMAS (recibido: ${tipoReporte})`,
-                    timestamp,
+                    message: `tipoReporte debe ser uno de: RECIBOS_PAGO, TICKET_PARQUEOS, PARALELO_FORMAS (recibido: ${v_tipoReporte})`,
+                    timestamp: v_marcaTiempo,
                 },
                 { status: 400 },
             );
         }
 
         // Construir input para GraphQL
-        const input: ReporteAnuladosInput = {
-            fechaInicio,
-            fechaFin,
-            tipoReporte: tipoReporte as TipoReporteAnulado,
+        const v_entrada: EntradaReporteAnulados = {
+            fechaInicio: v_fechaInicio,
+            fechaFin: v_fechaFin,
+            tipoReporte: v_tipoReporte as TipoReporteAnulado,
         };
 
-        const response = await graphqlRequest<GetReporteAnuladosExcelResponse>(
-            GET_REPORTE_ANULADOS_EXCEL_QUERY,
+        const v_respuesta = await fn_solicitarGraphql<RespuestaObtenerReporteAnuladosExcel>(
+            CONSULTA_OBTENER_REPORTE_ANULADOS_EXCEL,
             {
-                variables: { input },
+                variables: { input: v_entrada },
             },
         );
 
         return NextResponse.json(
             {
-                data: response.reporteAnuladosExportExcel,
+                data: v_respuesta.reporteAnuladosExportExcel,
             },
             { status: 200 },
         );
     } catch (error) {
-        return falloModulo(error, "MOD08/reporteAnuladosExcel");
+        return fn_responderFalloModulo(error, "MOD08/reporteAnuladosExcel");
     }
 }

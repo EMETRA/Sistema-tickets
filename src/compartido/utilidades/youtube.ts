@@ -1,8 +1,8 @@
-const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+const ID_VIDEO = /^[A-Za-z0-9_-]{11}$/;
 
-const YOUTUBE_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com"]);
+const HOSTS_YOUTUBE = new Set(["youtube.com", "www.youtube.com", "m.youtube.com"]);
 const NOCOOKIE_HOSTS = new Set(["youtube-nocookie.com", "www.youtube-nocookie.com"]);
-const SHORT_HOSTS = new Set(["youtu.be", "www.youtu.be"]);
+const HOSTS_CORTOS = new Set(["youtu.be", "www.youtu.be"]);
 
 /**
  * Devuelve el id (11 caracteres) de un video normal de YouTube, o null.
@@ -14,37 +14,37 @@ const SHORT_HOSTS = new Set(["youtu.be", "www.youtu.be"]);
  * cualquier otro dominio (decisión de COM-03/COM-04, 2026-09-30).
  * Es la misma regla que usa el Portal (portal-emetra, src/helpers/youtube.ts).
  */
-export function parseYouTubeId(url: string | null | undefined): string | null {
+export function fn_interpretarIdYoutube(url: string | null | undefined): string | null {
     if (!url) return null;
 
-    let parsed: URL;
+    let v_interpretado: URL;
     try {
-        parsed = new URL(url.trim());
+        v_interpretado = new URL(url.trim());
     } catch {
         return null;
     }
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    if (v_interpretado.protocol !== "https:" && v_interpretado.protocol !== "http:") return null;
 
-    const host = parsed.hostname.toLowerCase();
-    const segmentos = parsed.pathname.split("/").filter(Boolean);
-    let id: string | null = null;
+    const v_host = v_interpretado.hostname.toLowerCase();
+    const v_segmentos = v_interpretado.pathname.split("/").filter(Boolean);
+    let v_id: string | null = null;
 
-    if (SHORT_HOSTS.has(host)) {
-        if (segmentos.length === 1) id = segmentos[0];
-    } else if (YOUTUBE_HOSTS.has(host)) {
-        if (segmentos.length === 1 && segmentos[0] === "watch") {
-            id = parsed.searchParams.get("v");
-        } else if (segmentos.length === 2 && segmentos[0] === "embed") {
-            id = segmentos[1];
+    if (HOSTS_CORTOS.has(v_host)) {
+        if (v_segmentos.length === 1) v_id = v_segmentos[0];
+    } else if (HOSTS_YOUTUBE.has(v_host)) {
+        if (v_segmentos.length === 1 && v_segmentos[0] === "watch") {
+            v_id = v_interpretado.searchParams.get("v");
+        } else if (v_segmentos.length === 2 && v_segmentos[0] === "embed") {
+            v_id = v_segmentos[1];
         }
-    } else if (NOCOOKIE_HOSTS.has(host)) {
-        if (segmentos.length === 2 && segmentos[0] === "embed") id = segmentos[1];
+    } else if (NOCOOKIE_HOSTS.has(v_host)) {
+        if (v_segmentos.length === 2 && v_segmentos[0] === "embed") v_id = v_segmentos[1];
     }
 
-    return id && VIDEO_ID.test(id) ? id : null;
+    return v_id && ID_VIDEO.test(v_id) ? v_id : null;
 }
 
 /** URL canónica con la que backend guarda el video: https://www.youtube.com/watch?v=ID */
-export function toYouTubeWatchUrl(id: string): string {
+export function fn_convertirAUrlYoutube(id: string): string {
     return `https://www.youtube.com/watch?v=${id}`;
 }

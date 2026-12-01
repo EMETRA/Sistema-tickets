@@ -1,4 +1,4 @@
-import { falloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/respuestaModulo";
 /**
  * Route Handler: GET /api/MOD07/manual
  *
@@ -14,53 +14,53 @@ import { falloModulo } from "@/compartido/api/graphql/module-response";
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { graphqlRequest } from "@/compartido/api/graphql/client";
-import { GET_MANUAL_QUERY } from "@/features/manuales/servicios/graphql/MOD07/getManual";
-import type { GetManualResponse } from "@/features/manuales/servicios/graphql/MOD07/types";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/cliente";
+import { CONSULTA_OBTENER_MANUAL } from "@/features/manuales/servicios/graphql/MOD07/obtenerManual";
+import type { RespuestaObtenerManual } from "@/features/manuales/servicios/graphql/MOD07/tipos";
 
 export async function GET(request: NextRequest) {
     try {
-        const searchParams = request.nextUrl.searchParams;
-        const idParam = searchParams.get("id");
-        const timestamp = new Date().toISOString();
+        const v_parametrosBusqueda = request.nextUrl.searchParams;
+        const v_parametroId = v_parametrosBusqueda.get("id");
+        const v_marcaTiempo = new Date().toISOString();
 
-        if (!idParam) {
+        if (!v_parametroId) {
             return NextResponse.json(
                 {
                     error: "Parámetro requerido ausente",
                     message: "id es requerido",
-                    timestamp,
+                    timestamp: v_marcaTiempo,
                 },
                 { status: 400 },
             );
         }
 
-        const id = Number(idParam);
+        const v_id = Number(v_parametroId);
 
-        if (Number.isNaN(id) || !Number.isInteger(id) || id <= 0) {
+        if (Number.isNaN(v_id) || !Number.isInteger(v_id) || v_id <= 0) {
             return NextResponse.json(
                 {
                     error: "ID inválido",
-                    message: `id debe ser un entero positivo (recibido: ${idParam})`,
-                    timestamp,
+                    message: `id debe ser un entero positivo (recibido: ${v_parametroId})`,
+                    timestamp: v_marcaTiempo,
                 },
                 { status: 400 },
             );
         }
 
-        const response = await graphqlRequest<GetManualResponse>(GET_MANUAL_QUERY, {
+        const v_respuesta = await fn_solicitarGraphql<RespuestaObtenerManual>(CONSULTA_OBTENER_MANUAL, {
             variables: {
-                manualId: id,
+                manualId: v_id,
             },
         });
 
         return NextResponse.json(
             {
-                data: response.manual,
+                data: v_respuesta.manual,
             },
             { status: 200 },
         );
     } catch (error) {
-        return falloModulo(error, "MOD07/manual");
+        return fn_responderFalloModulo(error, "MOD07/manual");
     }
 }

@@ -12,7 +12,7 @@
  * El `estado` del input define si queda como borrador, programada, publicada o archivada.
  * Una llamada = un intento de guardado.
  */
-export const GUARDAR_NOTICIA_CMS_MUTATION = `
+export const MUTACION_GUARDAR_NOTICIA_CMS = `
   mutation GuardarNoticia($input: GuardarNoticiaCmsInput!) {
     guardarNoticiaCms(input: $input) {
       resultado

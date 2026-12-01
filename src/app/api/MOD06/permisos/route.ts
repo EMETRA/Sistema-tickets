@@ -1,45 +1,45 @@
-import { falloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/respuestaModulo";
 import { NextRequest, NextResponse } from "next/server";
-import { graphqlRequest } from "@/compartido/api/graphql/client";
-import { GET_FUNCIONES_POR_USUARIO_PERMISOS_QUERY } from "@/features/accesos/servicios/graphql/MOD06/getFuncionesPorUsuarioPermisos";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/cliente";
+import { CONSULTA_OBTENER_FUNCIONES_POR_USUARIO_PERMISOS } from "@/features/accesos/servicios/graphql/MOD06/obtenerFuncionesPorUsuarioPermisos";
 import type {
-    GetFuncionesPorUsuarioPermisosResponse,
-    FuncionesPorUsuarioConsultaInput,
-} from "@/features/accesos/servicios/graphql/MOD06/types";
+    RespuestaObtenerFuncionesPorUsuarioPermisos,
+    EntradaFuncionesPorUsuarioConsulta,
+} from "@/features/accesos/servicios/graphql/MOD06/tipos";
 
 export async function POST(request: NextRequest) {
     try {
-        const body = await request.json();
+        const v_cuerpo = await request.json();
 
-        if (!body?.empresa || !body?.asignaUsuario || !body?.aplicacion) {
-            const timestamp = new Date().toISOString();
+        if (!v_cuerpo?.empresa || !v_cuerpo?.asignaUsuario || !v_cuerpo?.aplicacion) {
+            const v_marcaTiempo = new Date().toISOString();
             return NextResponse.json(
                 {
                     error: "Missing parameters",
                     message: "empresa, asignaUsuario y aplicacion son requeridos",
-                    timestamp,
+                    timestamp: v_marcaTiempo,
                 },
                 { status: 400 },
             );
         }
 
-        const input: FuncionesPorUsuarioConsultaInput = {
-            empresa: String(body.empresa),
-            asignaUsuario: String(body.asignaUsuario),
-            aplicacion: String(body.aplicacion),
+        const v_entrada: EntradaFuncionesPorUsuarioConsulta = {
+            empresa: String(v_cuerpo.empresa),
+            asignaUsuario: String(v_cuerpo.asignaUsuario),
+            aplicacion: String(v_cuerpo.aplicacion),
         };
 
-        const response = await graphqlRequest<Record<string, unknown>>(
-            GET_FUNCIONES_POR_USUARIO_PERMISOS_QUERY,
+        const v_respuesta = await fn_solicitarGraphql<Record<string, unknown>>(
+            CONSULTA_OBTENER_FUNCIONES_POR_USUARIO_PERMISOS,
             {
-                variables: { input },
+                variables: { input: v_entrada },
             },
         );
 
-        const typedResponse = response as unknown as GetFuncionesPorUsuarioPermisosResponse;
+        const v_respuestaTipada = v_respuesta as unknown as RespuestaObtenerFuncionesPorUsuarioPermisos;
 
-        return NextResponse.json({ data: typedResponse.funcionesPorUsuarioPermisos }, { status: 200 });
+        return NextResponse.json({ data: v_respuestaTipada.funcionesPorUsuarioPermisos }, { status: 200 });
     } catch (error: unknown) {
-        return falloModulo(error, "MOD06/permisos");
+        return fn_responderFalloModulo(error, "MOD06/permisos");
     }
 }

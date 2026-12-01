@@ -1,1 +1,0 @@
-export { SpaceHeader } from "./SpaceHeader";

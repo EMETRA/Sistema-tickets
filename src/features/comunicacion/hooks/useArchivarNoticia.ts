@@ -1,9 +1,9 @@
 'use client';
 
 import { useCallback } from 'react';
-import { createIdempotencyKey } from '@/compartido/utilidades/createIdempotencyKey';
-import { cambioEstadoInput } from "@/features/comunicacion/servicios/graphql/COM03/cambioEstado";
-import { type NoticiaListItem } from "@/features/comunicacion/servicios/graphql/COM03/types";
+import { fn_crearClaveIdempotencia } from '@/compartido/utilidades/crearClaveIdempotencia';
+import { fn_obtenerEntradaCambioEstado } from "@/features/comunicacion/servicios/graphql/COM03/cambioEstado";
+import { type ElementoListaNoticia } from "@/features/comunicacion/servicios/graphql/COM03/tipos";
 import { useGuardarNoticia } from './useGuardarNoticia';
 
 /**
@@ -12,14 +12,14 @@ import { useGuardarNoticia } from './useGuardarNoticia';
  * Cada confirmación es un intento nuevo: clave nueva. Si falla, lanza NoticiaCmsError.
  */
 export function useArchivarNoticia() {
-    const { guardarNoticia, loading, error } = useGuardarNoticia();
+    const { guardarNoticia: fn_guardarNoticia, loading: v_estaCargando, error: v_error } = useGuardarNoticia();
 
-    const archivarNoticia = useCallback(
-        (noticia: NoticiaListItem) => guardarNoticia({
-            input: cambioEstadoInput(noticia, 'archivada', createIdempotencyKey()),
+    const fn_archivarNoticia = useCallback(
+        (noticia: ElementoListaNoticia) => fn_guardarNoticia({
+            input: fn_obtenerEntradaCambioEstado(noticia, 'archivada', fn_crearClaveIdempotencia()),
         }),
-        [guardarNoticia]
+        [fn_guardarNoticia]
     );
 
-    return { archivarNoticia, loading, error };
+    return { archivarNoticia: fn_archivarNoticia, loading: v_estaCargando, error: v_error };
 }

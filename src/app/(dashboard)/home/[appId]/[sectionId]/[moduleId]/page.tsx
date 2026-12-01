@@ -1,29 +1,33 @@
 import { createElement } from "react";
 import { notFound, redirect } from "next/navigation";
-import { getModule } from "@/compartido/configuracion/apps-catalog";
-import { getAppComponent } from "@/compartido/configuracion/app-registry";
-import { requireAppCatalog } from "@/compartido/configuracion/require-app-catalog";
-import { ModuleWorkspace } from "@/components/templates/ModuleWorkspace/ModuleWorkspace";
+import { fn_obtenerModulo } from "@/compartido/configuracion/catalogoApps";
+import { fn_obtenerComponenteApp } from "@/compartido/configuracion/registroApp";
+import { fn_exigirCatalogoApp } from "@/compartido/configuracion/exigirCatalogoApp";
+import { EspacioModulo } from "@/components/templates/EspacioModulo/EspacioModulo";
 
-type PageProps = {
+type PropsPagina = {
     params: Promise<{ appId: string; sectionId: string; moduleId: string }>;
 };
 
-export default async function ModuleAppPage({ params }: PageProps) {
-    const { appId, sectionId, moduleId } = await params;
-    if (moduleId === "mod06") redirect("/espacio/accesos?tab=corporate");
-    if (["mod13", "proc01"].includes(moduleId)) redirect("/aplicaciones/en-desuso");
-    const catalog = await requireAppCatalog(`/home/${appId}/${sectionId}/${moduleId}`);
+export default async function PaginaAppModulo({ params }: PropsPagina) {
+    const { appId: v_idApp, sectionId: v_idSeccion, moduleId: v_idModulo } = await params;
+    if (v_idModulo === "mod06") redirect("/espacio/accesos?tab=corporate");
+    if (["mod13", "proc01"].includes(v_idModulo)) redirect("/aplicaciones/en-desuso");
+    const v_catalogo = await fn_exigirCatalogoApp(`/home/${v_idApp}/${v_idSeccion}/${v_idModulo}`);
 
-    const moduleMeta = getModule(appId, sectionId, moduleId, catalog);
-    if (!moduleMeta) redirect("/unauthorized");
+    const v_metaModulo = fn_obtenerModulo(v_idApp, v_idSeccion, v_idModulo, v_catalogo);
+    if (!v_metaModulo) redirect("/unauthorized");
 
-    const appComponent = getAppComponent(moduleId);
-    if (!appComponent) return notFound();
+    const v_componenteApp = fn_obtenerComponenteApp(v_idModulo);
+    if (!v_componenteApp) return notFound();
 
     return (
-        <ModuleWorkspace moduleId={moduleId} title={moduleMeta.title} showHeading={moduleId !== "noticias"}>
-            {createElement(appComponent)}
-        </ModuleWorkspace>
+        <EspacioModulo
+            moduleId={v_idModulo}
+            title={v_metaModulo.title}
+            showHeading={v_idModulo !== "noticias"}
+        >
+            {createElement(v_componenteApp)}
+        </EspacioModulo>
     );
 }

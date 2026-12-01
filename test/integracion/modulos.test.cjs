@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 let payload, failure, variables;
-const load = require('./load-ts.cjs')(root, { '@/compartido/api/graphql/client': { graphqlRequest: async (query, options) => { variables = options?.variables; if (failure) throw failure; return payload; } } });
+const load = require('./load-ts.cjs')(root, { '@/compartido/api/graphql/cliente': { fn_solicitarGraphql: async (query, options) => { variables = options?.variables; if (failure) throw failure; return payload; } } });
 const cases = [
   ['MOD04/visaNominaExportExcel', '?empresa=97&tipoNomina=1&maestroNomina=1&tipoPago=1&unidadPresupuestaria=12%25', 'visaNominaExportExcel', { filename: 'ejemplo.xls', mimeType: 'application/vnd.ms-excel', contentBase64: 'ZGF0b3M=' }],
   ['MOD07/manual', '?id=1', 'manual', { id: 1, titulo: 'Manual ficticio' }],

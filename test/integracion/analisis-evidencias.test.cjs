@@ -8,15 +8,15 @@ const requireApp = createRequire(path.join(root, 'package.json'));
 const React = requireApp('react');
 const { renderToStaticMarkup } = requireApp('react-dom/server');
 const load = makeLoader(root, {
-  [path.join(root, 'src/features/juzgado/pantallas/JUZ01Detail/JUZ01Detail.module.scss')]: {},
+  [path.join(root, 'src/features/juzgado/pantallas/DetalleJUZ01/DetalleJUZ01.module.scss')]: {},
 });
-const { AnalisisEvidencias } = load('src/features/juzgado/pantallas/JUZ01Detail/AnalisisEvidencias.tsx');
+const { AnalisisEvidencias } = load('src/features/juzgado/pantallas/DetalleJUZ01/AnalisisEvidencias.tsx');
 const base = {
   disponible: true, estado: 'REVISION', modo: 'EXIGIR', esPoliticaConjunto: true,
   criterioMotivo: 'SOBRE_BANQUETA', continuoConObservaciones: true,
   archivos: [{
     idEvidencia: '81', hecho: 'NO_DETERMINABLE', placa: 'PARCIAL',
-    marca: 'NO_DETERMINABLE', indicioMarca: 'NO_RECONOCIBLE', motivo: 'INSUFICIENTE',
+    fn_obtenerMarca: 'NO_DETERMINABLE', indicioMarca: 'NO_RECONOCIBLE', motivo: 'INSUFICIENTE',
     contenidoSensible: false, posiblePantalla: false, fotogramas: 1,
     ubicacionVehiculo: 'NO_DETERMINABLE',
     verificacionBanqueta: {
@@ -54,8 +54,8 @@ test('un resultado historico no inventa verificacion ni continuacion del aviso',
 function cliente(respuestas) {
   const llamadas = [];
   const loadApi = makeLoader(root, {
-    [path.join(root, 'src/compartido/api/graphql/client.ts')]: {
-      graphqlRequestClient: async (query, options) => {
+    [path.join(root, 'src/compartido/api/graphql/cliente.ts')]: {
+      fn_obtenerClienteSolicitudGraphql: async (query, options) => {
         llamadas.push({ query, options });
         const r = respuestas.shift();
         if (r instanceof Error) throw r;
@@ -73,7 +73,7 @@ const errorCampo = field => Object.assign(new Error('Contrato anterior'), {
 });
 test('si el API aun carece del contrato ampliado consulta una vez el anterior, sin perder el caso', async () => {
   const { api, llamadas } = cliente([errorCampo('continuoConObservaciones'), { viviJuzgadoDetalle: { codigoCaso: 'QA-CASO' } }]);
-  await api.consultarCasoJuzgado('QA-CASO');
+  await api.fn_consultarCasoJuzgado('QA-CASO');
   assert.equal(llamadas.length, 2);
   assert.equal(llamadas[0].query, api.DETALLE_JUZGADO_PMT);
   assert.equal(llamadas[1].query, api.DETALLE_JUZGADO);
@@ -83,7 +83,7 @@ test('no repite solicitudes ante error de red, permiso u otros campos incompatib
   for (const error of [new Error('Red'), errorCampo('campoAjeno'),
     Object.assign(new Error('Permiso'), { graphQLErrors: [{ extensions: { code: 'FORBIDDEN' } }] })]) {
     const { api, llamadas } = cliente([error]);
-    await assert.rejects(api.consultarCasoJuzgado('QA-CASO'), e => e === error);
+    await assert.rejects(api.fn_consultarCasoJuzgado('QA-CASO'), e => e === error);
     assert.equal(llamadas.length, 1);
   }
 });

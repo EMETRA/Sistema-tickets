@@ -1,25 +1,25 @@
 "use client";
 
-import { Title } from "@/components/atoms/Title";
-import { Text } from "@/components/atoms/Text";
-import { Button } from "@/components/atoms/Button";
+import { Titulo } from "@/components/atoms/Titulo";
+import { Texto } from "@/components/atoms/Texto";
+import { Boton } from "@/components/atoms/Boton";
 import { useRouter } from "next/navigation";
 import styles from "./Unauthorized.module.scss";
 
-export default function UnauthorizedPage() {
-    const router = useRouter();
+export default function PaginaNoAutorizada() {
+    const v_enrutador = useRouter();
 
     return (
         <div className={styles.page}>
             <div className={styles.content}>
-                <Title variant="large">Acceso no autorizado</Title>
-                <Text variant="caption">
+                <Titulo variant="large">Acceso no autorizado</Titulo>
+                <Texto variant="caption">
                     No tienes permisos para visualizar esta página. Si crees que se trata de un error,
                     contacta al administrador.
-                </Text>
-                <Button type="button" color="cancel" onClick={() => router.push("/home")}>
+                </Texto>
+                <Boton type="button" color="cancel" onClick={() => v_enrutador.push("/home")}>
                     Volver al inicio
-                </Button>
+                </Boton>
             </div>
         </div>
     );

@@ -1,39 +1,39 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { graphqlRequestClient } from '@/compartido/api/graphql/client';
+import { fn_obtenerClienteSolicitudGraphql } from '@/compartido/api/graphql/cliente';
 import type {
-    ConsultaVehiculoMuniInput,
-    ConsultaVehiculoMuniResponse,
+    EntradaConsultaVehiculoMuni,
+    RespuestaConsultaVehiculoMuni,
     VehiculoMuni,
-} from '@/features/vehiculos/servicios/graphql/types';
-import { CONSULTA_VEHICULO_MUNI_QUERY } from '../servicios/graphql/consultaVehiculoMuni';
+} from '@/features/vehiculos/servicios/graphql/tipos';
+import { CONSULTA_VEHICULO_MUNI } from '../servicios/graphql/consultaVehiculoMuni';
 
 export function useConsultaVehiculoMuni() {
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<Error | null>(null);
+    const [v_estaCargando, fn_asignarEstaCargando] = useState(false);
+    const [v_error, fn_asignarError] = useState<Error | null>(null);
 
-    const consultarVehiculo = useCallback(
-        async (input: ConsultaVehiculoMuniInput): Promise<VehiculoMuni> => {
-            setLoading(true);
-            setError(null);
+    const fn_consultarVehiculo = useCallback(
+        async (input: EntradaConsultaVehiculoMuni): Promise<VehiculoMuni> => {
+            fn_asignarEstaCargando(true);
+            fn_asignarError(null);
 
             try {
-                const result = await graphqlRequestClient<ConsultaVehiculoMuniResponse>(
-                    CONSULTA_VEHICULO_MUNI_QUERY,
+                const v_resultado = await fn_obtenerClienteSolicitudGraphql<RespuestaConsultaVehiculoMuni>(
+                    CONSULTA_VEHICULO_MUNI,
                     { variables: { input } }
                 );
-                setLoading(false);
-                return result.consultaVehiculoMuni;
+                fn_asignarEstaCargando(false);
+                return v_resultado.consultaVehiculoMuni;
             } catch (err) {
-                const error = err instanceof Error ? err : new Error(String(err));
-                setError(error);
-                setLoading(false);
-                throw error;
+                const v_error = err instanceof Error ? err : new Error(String(err));
+                fn_asignarError(v_error);
+                fn_asignarEstaCargando(false);
+                throw v_error;
             }
         },
         []
     );
 
-    return { consultarVehiculo, loading, error };
+    return { consultarVehiculo: fn_consultarVehiculo, loading: v_estaCargando, error: v_error };
 }

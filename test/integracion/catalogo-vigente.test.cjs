@@ -2,8 +2,8 @@ const test = require('node:test'), assert = require('node:assert/strict'), path 
 const loader = require('./load-ts.cjs');
 const root = path.resolve(__dirname, '../..');
 const load = loader(root);
-const { publicAppsCatalog } = load('src/compartido/configuracion/apps-catalog.ts');
-const { canAccessAppPath } = load('src/compartido/configuracion/apps-access.ts');
+const { fn_obtenerCatalogoAppsPublico } = load('src/compartido/configuracion/catalogoApps.ts');
+const { fn_puedeAccederRutaApp } = load('src/compartido/configuracion/accesoApps.ts');
 const item = id => ({ id, label: id, title: id, iconName: 'clipboard-solid' });
 const app = (id, ids, section = 'reportes') => ({ meta: item(id), sections: { [section]: { meta: item(section), modules: ids.map(item) } } });
 
@@ -11,41 +11,41 @@ test('retira los reportes y dashboards incluso con catálogo antiguo, conservand
     const ids = ['proc01', 'mod13', 'mod06', 'mod01', 'exportmod01', 'save-mod01', 'dashboard-proyectos', 'dashboard-colaboradores'];
     const catalog = { informatica: app('informatica', [...ids, 'mod07']) };
     const snapshot = JSON.stringify(catalog);
-    const result = publicAppsCatalog(catalog);
+    const result = fn_obtenerCatalogoAppsPublico(catalog);
     assert.deepEqual(result.informatica.sections.reportes.modules.map(m => m.id), ['mod07']);
-    for (const id of ids) assert.equal(canAccessAppPath('/home/informatica/reportes/' + id, result), false);
+    for (const id of ids) assert.equal(fn_puedeAccederRutaApp('/home/informatica/reportes/' + id, result), false);
     assert.equal(JSON.stringify(catalog), snapshot);
-    assert.deepEqual(publicAppsCatalog({ informatica: app('informatica', ids) }), {});
+    assert.deepEqual(fn_obtenerCatalogoAppsPublico({ informatica: app('informatica', ids) }), {});
 });
 
 test('traslada únicamente Consultar caso a Juzgado y conserva Notificar documento en Jurídico', () => {
     const catalog = { juridico: { meta: item('juridico'), sections: { casos: app('', ['juz01']).sections.reportes, reportes: app('', ['mod10']).sections.reportes } } };
     const snapshot = JSON.stringify(catalog);
-    const result = publicAppsCatalog(catalog);
+    const result = fn_obtenerCatalogoAppsPublico(catalog);
     assert.equal(result.juzgado.meta.title, 'Aplicaciones Juzgado');
     assert.deepEqual(result.juzgado.sections.consultas.modules.map(m => m.id), ['juz01']);
     assert.deepEqual(result.juridico.sections.reportes.modules.map(m => m.id), ['mod10']);
     assert.equal(result.juridico.sections.casos, undefined);
-    assert.equal(canAccessAppPath('/home/juzgado/consultas/juz01/detail', result), true);
-    assert.equal(canAccessAppPath('/home/juridico/casos/juz01', result), false);
+    assert.equal(fn_puedeAccederRutaApp('/home/juzgado/consultas/juz01/detail', result), true);
+    assert.equal(fn_puedeAccederRutaApp('/home/juridico/casos/juz01', result), false);
     assert.equal(JSON.stringify(catalog), snapshot);
-    assert.deepEqual(publicAppsCatalog(result), result);
+    assert.deepEqual(fn_obtenerCatalogoAppsPublico(result), result);
 });
 
 test('no inventa acceso judicial si no figura en el catálogo autorizado', () => {
-    const result = publicAppsCatalog({ juridico: app('juridico', ['mod10']) });
+    const result = fn_obtenerCatalogoAppsPublico({ juridico: app('juridico', ['mod10']) });
     assert.equal(result.juzgado, undefined);
-    assert.equal(canAccessAppPath('/home/juzgado/consultas/juz01', result), false);
+    assert.equal(fn_puedeAccederRutaApp('/home/juzgado/consultas/juz01', result), false);
 });
 
 test('no duplica el caso durante una actualización entre API y Panel', () => {
-    const result = publicAppsCatalog({ juridico: app('juridico', ['juz01']), juzgado: app('juzgado', ['juz01', 'otro'], 'consultas') });
+    const result = fn_obtenerCatalogoAppsPublico({ juridico: app('juridico', ['juz01']), juzgado: app('juzgado', ['juz01', 'otro'], 'consultas') });
     assert.equal(result.juridico, undefined);
     assert.deepEqual(result.juzgado.sections.consultas.modules.map(m => m.id), ['otro', 'juz01']);
 });
 
 test('el catálogo de respaldo ofrece la misma ubicación y no anuncia reportes retirados', () => {
-    const result = publicAppsCatalog(load('src/compartido/api/graphql/aplicaciones/appsCatalog.dummy.ts').APPS_CATALOG_DUMMY);
+    const result = fn_obtenerCatalogoAppsPublico(load('src/compartido/api/graphql/aplicaciones/catalogoApps.ficticio.ts').CATALOGO_FICTICIO_APPS);
     assert.equal(result.juridico.sections.juz01, undefined);
     assert.deepEqual(result.informatica.sections.reportes.modules.map(m => m.id), ['vivi-reportes']);
     assert.equal(result.juzgado.sections.consultas.modules[0].id, 'juz01');

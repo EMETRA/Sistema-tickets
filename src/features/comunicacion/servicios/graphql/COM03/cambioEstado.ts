@@ -1,4 +1,4 @@
-import { VisibilidadNoticia, type GuardarNoticiaCmsInput, type NoticiaListItem } from "./types";
+import { VisibilidadNoticia, type EntradaGuardarNoticiaCms, type ElementoListaNoticia } from "./tipos";
 
 /**
  * Input de `guardarNoticiaCms` para cambiar solo el estado de una noticia ya guardada
@@ -9,11 +9,11 @@ import { VisibilidadNoticia, type GuardarNoticiaCmsInput, type NoticiaListItem }
  * TODO [COM03-BACKEND]: confirmar con backend que un update parcial conserva el resto de campos
  * y que "archivada" → "borrador" está permitido.
  */
-export function cambioEstadoInput(
-    noticia: Pick<NoticiaListItem, "id" | "slug" | "titulo" | "idioma" | "visibilidad">,
+export function fn_obtenerEntradaCambioEstado(
+    noticia: Pick<ElementoListaNoticia, "id" | "slug" | "titulo" | "idioma" | "visibilidad">,
     estado: "archivada" | "borrador",
     claveIdempotente: string,
-): GuardarNoticiaCmsInput {
+): EntradaGuardarNoticiaCms {
     return {
         claveIdempotente,
         id: Number(noticia.id),

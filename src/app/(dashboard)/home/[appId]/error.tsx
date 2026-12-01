@@ -1,17 +1,17 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { reportRuntimeIncident } from "@/compartido/observabilidad/RuntimeIncidents";
-import { ApplicationLoadError } from "@/components/organisms/ApplicationLoadError/ApplicationLoadError";
-export default function ApplicationError({ reset }: { reset: () => void }) {
-    const router = useRouter();
+import { fn_reportarIncidenteEntorno } from "@/compartido/observabilidad/IncidentesEntorno";
+import { ErrorCargaAplicacion } from "@/components/organisms/ErrorCargaAplicacion/ErrorCargaAplicacion";
+export default function ErrorAplicacion({ reset }: { reset: () => void }) {
+    const v_enrutador = useRouter();
     useEffect(() => {
-        reportRuntimeIncident("REACT_RENDER_ERROR");
+        fn_reportarIncidenteEntorno("REACT_RENDER_ERROR");
     }, []);
     return (
-        <ApplicationLoadError
+        <ErrorCargaAplicacion
             onRetry={() => {
-                router.refresh();
+                v_enrutador.refresh();
                 reset();
             }}
         />

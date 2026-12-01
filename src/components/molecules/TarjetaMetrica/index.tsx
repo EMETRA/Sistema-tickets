@@ -1,0 +1,1 @@
+export { TarjetaMetrica } from "./TarjetaMetrica";

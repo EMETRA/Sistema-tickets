@@ -1,4 +1,4 @@
-import { falloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/respuestaModulo";
 /**
  * Route Handler: GET /api/MOD08/reporteAnuladosTipos
  *
@@ -18,24 +18,24 @@ import { falloModulo } from "@/compartido/api/graphql/module-response";
  */
 
 import { NextResponse } from "next/server";
-import { graphqlRequest } from "@/compartido/api/graphql/client";
-import { GET_REPORTE_ANULADOS_TIPOS_QUERY } from "@/features/financiero/servicios/graphql/MOD08/getReporteAnuladosTipos";
-import type { GetReporteAnuladosTiposResponse } from "@/features/financiero/servicios/graphql/MOD08/types";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/cliente";
+import { CONSULTA_OBTENER_REPORTE_ANULADOS_TIPOS } from "@/features/financiero/servicios/graphql/MOD08/obtenerReporteAnuladosTipos";
+import type { RespuestaObtenerReporteAnuladosTipos } from "@/features/financiero/servicios/graphql/MOD08/tipos";
 
 export async function GET() {
     try {
-        const response = await graphqlRequest<GetReporteAnuladosTiposResponse>(
-            GET_REPORTE_ANULADOS_TIPOS_QUERY,
+        const v_respuesta = await fn_solicitarGraphql<RespuestaObtenerReporteAnuladosTipos>(
+            CONSULTA_OBTENER_REPORTE_ANULADOS_TIPOS,
             {},
         );
 
         return NextResponse.json(
             {
-                data: response.reporteAnuladosTipos,
+                data: v_respuesta.reporteAnuladosTipos,
             },
             { status: 200 },
         );
     } catch (error) {
-        return falloModulo(error, "MOD08/reporteAnuladosTipos");
+        return fn_responderFalloModulo(error, "MOD08/reporteAnuladosTipos");
     }
 }

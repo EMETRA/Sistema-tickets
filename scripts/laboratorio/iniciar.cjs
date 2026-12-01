@@ -12,7 +12,7 @@ const { page, sessionPage, banner } = require("./interfaz.cjs");
 const root = path.resolve(__dirname, "../..");
 function exampleCatalog() {
   const load = require(path.join(root, "test/integracion/load-ts.cjs"))(root);
-  return load("src/compartido/api/graphql/aplicaciones/appsCatalog.dummy.ts").APPS_CATALOG_DUMMY;
+  return load("src/compartido/api/graphql/aplicaciones/catalogoApps.ficticio.ts").CATALOGO_FICTICIO_APPS;
 }
 const listen = async (server, port) => {
   server.listen(port, "127.0.0.1");

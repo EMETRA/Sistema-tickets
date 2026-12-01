@@ -1,16 +1,16 @@
 "use client";
 
-import type { AppMeta } from "@/compartido/configuracion/apps-catalog";
-import { AreaWorkspace } from "@/components/organisms/AreaWorkspace";
+import type { MetaApp } from "@/compartido/configuracion/catalogoApps";
+import { EspacioArea } from "@/components/organisms/EspacioArea";
 
-type SectionAppsViewProps = {
+type PropsVistaAppsSeccion = {
     appId: string;
     sectionId: string;
     title: string;
-    modules: AppMeta[];
+    modules: MetaApp[];
 };
 
 /** Sección de un área: la presenta AreaWorkspace (módulos, recientes y accesos). */
-export function SectionAppsView({ appId, sectionId }: SectionAppsViewProps) {
-    return <AreaWorkspace appId={appId} sectionId={sectionId} />;
+export function VistaAppsSeccion({ appId, sectionId }: PropsVistaAppsSeccion) {
+    return <EspacioArea appId={appId} sectionId={sectionId} />;
 }

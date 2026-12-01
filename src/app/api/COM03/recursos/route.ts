@@ -1,18 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-    cmsFailure,
-    cmsJson,
-    CmsHttpError,
-    privateCmsHeaders,
-} from "@/features/comunicacion/servicios/cms/client.server";
+    fn_obtenerFalloCms,
+    fn_obtenerJsonCms,
+    ErrorHttpCms,
+    ENCABEZADOS_CMS_PRIVADOS,
+} from "@/features/comunicacion/servicios/cms/cliente.server";
 export async function POST(request: NextRequest) {
     try {
         if (!request.headers.get("content-type")?.startsWith("multipart/form-data;"))
-            throw new CmsHttpError(415, { message: "Enviar imágenes como multipart/form-data" });
-        return NextResponse.json(await cmsJson(request, "/resources", "POST"), {
-            headers: privateCmsHeaders,
+            throw new ErrorHttpCms(415, { message: "Enviar imágenes como multipart/form-data" });
+        return NextResponse.json(await fn_obtenerJsonCms(request, "/resources", "POST"), {
+            headers: ENCABEZADOS_CMS_PRIVADOS,
         });
     } catch (error) {
-        return cmsFailure(error);
+        return fn_obtenerFalloCms(error);
     }
 }

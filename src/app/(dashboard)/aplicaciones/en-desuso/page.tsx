@@ -1,6 +1,6 @@
 import Link from "next/link";
-import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
-export default function RetiredApplication() {
+import styles from "@/components/templates/PaginaPlataforma/PaginaPlataforma.module.scss";
+export default function AplicacionRetirada() {
     return (
         <section className={styles.card}>
             <h1>Aplicación en desuso</h1>

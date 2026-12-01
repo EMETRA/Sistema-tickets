@@ -1,73 +1,77 @@
 import { NextRequest } from "next/server";
-import { getGraphqlEndpoint, GRAPHQL_PROXY_TIMEOUT_MS } from "@/compartido/api/config/env";
-import { queuePanelIncident } from "@/compartido/observabilidad/server-incidents";
+import { fn_obtenerEndpointGraphql, LIMITE_TIEMPO_PROXY_GRAPHQL_MS } from "@/compartido/api/config/entorno";
+import { fn_encolarIncidentePanel } from "@/compartido/observabilidad/incidentesServidor";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** Conserva JSON y multipart GraphQL sin exponer la dirección interna al navegador. */
 export async function POST(request: NextRequest) {
-    const type = request.headers.get("content-type") || "";
-    const privateHeaders = { "Cache-Control": "private, no-store" };
-    if (!/^application\/json(?:;|$)|^multipart\/form-data(?:;|$)/i.test(type)) {
+    const v_tipo = request.headers.get("content-type") || "";
+    const v_encabezadosPrivados = { "Cache-Control": "private, no-store" };
+    if (!/^application\/json(?:;|$)|^multipart\/form-data(?:;|$)/i.test(v_tipo)) {
         return Response.json(
             { errors: [{ message: "Content-Type no permitido" }] },
-            { status: 415, headers: privateHeaders },
+            { status: 415, headers: v_encabezadosPrivados },
         );
     }
-    const headers = new Headers({ "Content-Type": type });
-    for (const name of [
+    const v_encabezados = new Headers({ "Content-Type": v_tipo });
+    for (const v_nombre of [
         "authorization",
         "apollo-require-preflight",
         "x-ticket-request-id",
         "x-ticket-confirmation",
     ]) {
-        const value = request.headers.get(name);
-        if (value) headers.set(name, value);
+        const v_valor = request.headers.get(v_nombre);
+        if (v_valor) v_encabezados.set(v_nombre, v_valor);
     }
     try {
-        const endpoint = getGraphqlEndpoint();
-        if (endpoint === request.url) throw new Error("GRAPHQL_ENDPOINT apunta al propio proxy");
-        const response = await fetch(endpoint, {
+        const v_endpoint = fn_obtenerEndpointGraphql();
+        if (v_endpoint === request.url) throw new Error("GRAPHQL_ENDPOINT apunta al propio proxy");
+        const v_respuesta = await fetch(v_endpoint, {
             method: "POST",
-            headers,
+            headers: v_encabezados,
             body: request.body,
             duplex: "half",
             cache: "no-store",
             redirect: "error",
-            signal: AbortSignal.timeout(GRAPHQL_PROXY_TIMEOUT_MS),
+            signal: AbortSignal.timeout(LIMITE_TIEMPO_PROXY_GRAPHQL_MS),
         } as RequestInit & { duplex: "half" });
-        if (response.status >= 500) {
-            const body = await response
+        if (v_respuesta.status >= 500) {
+            const v_cuerpo = await v_respuesta
                 .clone()
                 .json()
                 .catch(() => ({}));
-            await queuePanelIncident("GraphQL.Proxy", {
-                response: { status: response.status, errors: body.errors },
+            await fn_encolarIncidentePanel("GraphQL.Proxy", {
+                response: { status: v_respuesta.status, errors: v_cuerpo.errors },
             });
         }
-        return new Response(response.body, {
-            status: response.status,
+        return new Response(v_respuesta.body, {
+            status: v_respuesta.status,
             headers: {
-                ...privateHeaders,
-                "Content-Type": response.headers.get("content-type") || "application/json",
+                ...v_encabezadosPrivados,
+                "Content-Type": v_respuesta.headers.get("content-type") || "application/json",
             },
         });
     } catch (error) {
-        const referencia = await queuePanelIncident("GraphQL.Proxy", error);
-        const timeout = error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name);
+        const v_referencia = await fn_encolarIncidentePanel("GraphQL.Proxy", error);
+        const v_esLimiteTiempo =
+            error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name);
         return Response.json(
             {
                 errors: [
                     {
-                        message: timeout
+                        message: v_esLimiteTiempo
                             ? "La API tardó demasiado en responder"
                             : "No se pudo contactar api-tickets",
-                        extensions: { code: timeout ? "GATEWAY_TIMEOUT" : "BAD_GATEWAY", referencia },
+                        extensions: {
+                            code: v_esLimiteTiempo ? "GATEWAY_TIMEOUT" : "BAD_GATEWAY",
+                            referencia: v_referencia,
+                        },
                     },
                 ],
             },
-            { status: timeout ? 504 : 502, headers: privateHeaders },
+            { status: v_esLimiteTiempo ? 504 : 502, headers: v_encabezadosPrivados },
         );
     }
 }

@@ -1,4 +1,4 @@
-import { falloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/respuestaModulo";
 /**
  * Route Handler: GET /api/MOD05/reporteRhEstatusOpciones
  *
@@ -6,26 +6,26 @@ import { falloModulo } from "@/compartido/api/graphql/module-response";
  */
 
 import { NextResponse } from "next/server";
-import { graphqlRequest } from "@/compartido/api/graphql/client";
-import { GET_REPORTE_RH_ESTATUS_OPCIONES_QUERY } from "@/features/rrhh/servicios/graphql/MOD05/getReporteRhEstatusOpciones";
-import type { GetReporteRhEstatusOpcionesResponse } from "@/features/rrhh/servicios/graphql/MOD05/types";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/cliente";
+import { CONSULTA_OBTENER_REPORTE_RH_ESTATUS_OPCIONES } from "@/features/rrhh/servicios/graphql/MOD05/obtenerReporteRhEstatusOpciones";
+import type { RespuestaObtenerReporteRhEstatusOpciones } from "@/features/rrhh/servicios/graphql/MOD05/tipos";
 
 export async function GET() {
     try {
-        const response = await graphqlRequest<Record<string, unknown>>(
-            GET_REPORTE_RH_ESTATUS_OPCIONES_QUERY,
+        const v_respuesta = await fn_solicitarGraphql<Record<string, unknown>>(
+            CONSULTA_OBTENER_REPORTE_RH_ESTATUS_OPCIONES,
             {},
         );
 
-        const typedResponse = response as unknown as GetReporteRhEstatusOpcionesResponse;
+        const v_respuestaTipada = v_respuesta as unknown as RespuestaObtenerReporteRhEstatusOpciones;
 
         return NextResponse.json(
             {
-                data: typedResponse.reporteRhEstatusOpciones,
+                data: v_respuestaTipada.reporteRhEstatusOpciones,
             },
             { status: 200 },
         );
     } catch (error) {
-        return falloModulo(error, "MOD05/reporteRhEstatusOpciones");
+        return fn_responderFalloModulo(error, "MOD05/reporteRhEstatusOpciones");
     }
 }

@@ -4,12 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { mensajes, texto } from "@/compartido/plataforma/forms";
-import { Button } from "@/components/atoms/Button";
-import { graphqlRequestClient } from "@/compartido/api/graphql/client";
-import { useSendEmailNotification } from "@/features/notificaciones/hooks/useSendEmailNotification";
-import type { SendEmailNotificationInput } from "@/features/vehiculos/servicios/graphql/types";
-import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
+import { MENSAJES, fn_crearEsquemaTexto } from "@/compartido/plataforma/formularios";
+import { Boton } from "@/components/atoms/Boton";
+import { fn_obtenerClienteSolicitudGraphql } from "@/compartido/api/graphql/cliente";
+import { useEnviarNotificacionCorreo } from "@/features/notificaciones/hooks/useEnviarNotificacionCorreo";
+import type { EntradaEnviarNotificacionCorreo } from "@/features/vehiculos/servicios/graphql/tipos";
+import styles from "@/components/templates/PaginaPlataforma/PaginaPlataforma.module.scss";
 type Area = {
     codigo: string;
     etiqueta: string;
@@ -17,42 +17,48 @@ type Area = {
     modoPrueba: boolean;
 };
 /** Hoy en Guatemala (UTC−6), como `hoyGuatemalaIso` del API. */
-const hoyGuatemala = () => new Date(Date.now() - 6 * 3600000).toISOString().slice(0, 10);
+const fn_obtenerHoyGuatemala = () => new Date(Date.now() - 6 * 3600000).toISOString().slice(0, 10);
 /** Reglas de `notificacion-correo.service.ts` del API. */
-const notificacionSchema = z.object({
+const ESQUEMA_NOTIFICACION = z.object({
     area: z.string().min(1, "Selecciona el área destino."),
     fecha: z
         .string()
-        .regex(/^\d{4}-\d{2}-\d{2}$/, mensajes.requerido("Fecha del documento"))
-        .refine((v) => v <= hoyGuatemala(), "La fecha del documento no puede ser posterior a hoy."),
-    emitido: texto("Emitido por", { requerido: true, max: 250 }),
-    expediente: texto("Número de expediente", { requerido: true, max: 100 }),
+        .regex(/^\d{4}-\d{2}-\d{2}$/, MENSAJES.requerido("Fecha del documento"))
+        .refine((v) => v <= fn_obtenerHoyGuatemala(), "La fecha del documento no puede ser posterior a hoy."),
+    emitido: fn_crearEsquemaTexto("Emitido por", { requerido: true, max: 250 }),
+    expediente: fn_crearEsquemaTexto("Número de expediente", { requerido: true, max: 100 }),
     folios: z
         .string()
         .regex(/^[1-9]\d{0,8}$/, "Escribe el número de folios como un entero de 1 en adelante."),
-    nombre: texto("Nombre", { requerido: true, max: 300 }),
-    referencia: texto("Referencia", { requerido: true, max: 8000 }),
+    nombre: fn_crearEsquemaTexto("Nombre", { requerido: true, max: 300 }),
+    referencia: fn_crearEsquemaTexto("Referencia", { requerido: true, max: 8000 }),
 });
-type NotificacionValues = z.infer<typeof notificacionSchema>;
+type ValoresNotificacion = z.infer<typeof ESQUEMA_NOTIFICACION>;
 export const MOD10 = () => {
-    const [sendError, setSendError] = useState(""),
-        [fileError, setFileError] = useState(""),
-        [message, setMessage] = useState(""),
-        [file, setFile] = useState<File | null>(null),
-        [input, setInput] = useState<SendEmailNotificationInput | null>(null);
-    const dialog = useRef<HTMLDialogElement>(null),
-        busy = useRef(false);
-    const { sendNotification, loading } = useSendEmailNotification();
-    const areasQuery = useQuery({
+    const [v_errorEnvio, fn_asignarErrorEnvio] = useState(""),
+        [v_errorArchivo, fn_asignarErrorArchivo] = useState(""),
+        [v_mensaje, fn_asignarMensaje] = useState(""),
+        [v_archivo, fn_asignarArchivo] = useState<File | null>(null),
+        [v_entrada, fn_asignarEntrada] = useState<EntradaEnviarNotificacionCorreo | null>(null);
+    const v_dialogo = useRef<HTMLDialogElement>(null),
+        v_ocupado = useRef(false);
+    const { sendNotification: fn_enviarNotificacion, loading: v_estaCargando } =
+        useEnviarNotificacionCorreo();
+    const v_consultaAreas = useQuery({
         queryKey: ["graphql", "notificacionCorreoAreas"],
         queryFn: () =>
-            graphqlRequestClient<{ notificacionCorreoAreas: Area[] }>(
+            fn_obtenerClienteSolicitudGraphql<{ notificacionCorreoAreas: Area[] }>(
                 `query NotificacionAreas { notificacionCorreoAreas { codigo etiqueta correoDestino modoPrueba } }`,
             ).then((r) => r.notificacionCorreoAreas),
     });
-    const areas = areasQuery.data ?? null;
-    const { register, handleSubmit, control, formState } = useForm<NotificacionValues>({
-        resolver: zodResolver(notificacionSchema),
+    const v_areas = v_consultaAreas.data ?? null;
+    const {
+        register: fn_registrar,
+        handleSubmit: fn_manejarEnvio,
+        control: v_control,
+        formState: v_estadoFormulario,
+    } = useForm<ValoresNotificacion>({
+        resolver: zodResolver(ESQUEMA_NOTIFICACION),
         defaultValues: {
             area: "",
             fecha: "",
@@ -63,43 +69,43 @@ export const MOD10 = () => {
             referencia: "",
         },
     });
-    const errors = formState.errors;
-    const area = useWatch({ control, name: "area" });
-    const destination = areas?.find((a) => a.codigo === area);
-    const error =
-        sendError ||
-        fileError ||
-        (areasQuery.error
+    const v_errores = v_estadoFormulario.errors;
+    const v_area = useWatch({ control: v_control, name: "area" });
+    const v_destino = v_areas?.find((a) => a.codigo === v_area);
+    const v_error =
+        v_errorEnvio ||
+        v_errorArchivo ||
+        (v_consultaAreas.error
             ? "No se pudieron consultar los destinatarios. Reintenta antes de preparar el documento."
             : "");
-    const fail = (name: keyof NotificacionValues) =>
-        errors[name] ? (
+    const fn_fallar = (name: keyof ValoresNotificacion) =>
+        v_errores[name] ? (
             <span role="alert" id={"mod10-" + name + "-error"} className={styles.error}>
-                {errors[name]?.message}
+                {v_errores[name]?.message}
             </span>
         ) : null;
-    const field = (name: keyof NotificacionValues) => ({
-        ...register(name),
+    const fn_obtenerCampo = (name: keyof ValoresNotificacion) => ({
+        ...fn_registrar(name),
         id: "mod10-" + name,
-        "aria-invalid": !!errors[name],
-        "aria-describedby": errors[name] ? "mod10-" + name + "-error" : undefined,
+        "aria-invalid": !!v_errores[name],
+        "aria-describedby": v_errores[name] ? "mod10-" + name + "-error" : undefined,
     });
-    async function send() {
-        if (!input || !file || busy.current) return;
-        busy.current = true;
-        setSendError("");
+    async function fn_enviar() {
+        if (!v_entrada || !v_archivo || v_ocupado.current) return;
+        v_ocupado.current = true;
+        fn_asignarErrorEnvio("");
         try {
-            const r = await sendNotification(input, file);
-            if (!r.success) throw Error();
-            setMessage(`Notificación enviada a ${r.correoDestino}.`);
-            dialog.current?.close();
-            setInput(null);
+            const v_r = await fn_enviarNotificacion(v_entrada, v_archivo);
+            if (!v_r.success) throw Error();
+            fn_asignarMensaje(`Notificación enviada a ${v_r.correoDestino}.`);
+            v_dialogo.current?.close();
+            fn_asignarEntrada(null);
         } catch {
-            setSendError(
+            fn_asignarErrorEnvio(
                 "No se pudo confirmar el envío. Conservamos el documento y los datos; consulta el historial antes de reenviar.",
             );
         } finally {
-            busy.current = false;
+            v_ocupado.current = false;
         }
     }
     return (
@@ -110,34 +116,34 @@ export const MOD10 = () => {
                     Prepara el PDF y revisa el destinatario antes de autorizar el envío.
                 </p>
             </header>
-            {error && (
+            {v_error && (
                 <p role="alert" className={styles.error}>
-                    {error}
+                    {v_error}
                 </p>
             )}
-            {message && <p role="status">{message}</p>}
-            {areas && (
-                <Button variant="outlined" onClick={() => void areasQuery.refetch()}>
+            {v_mensaje && <p role="status">{v_mensaje}</p>}
+            {v_areas && (
+                <Boton variant="outlined" onClick={() => void v_consultaAreas.refetch()}>
                     Actualizar destinatarios
-                </Button>
+                </Boton>
             )}
-            {!areas ? (
-                <Button variant="outlined" onClick={() => void areasQuery.refetch()}>
+            {!v_areas ? (
+                <Boton variant="outlined" onClick={() => void v_consultaAreas.refetch()}>
                     Reintentar destinatarios
-                </Button>
+                </Boton>
             ) : (
                 <form
                     className={styles.card}
                     noValidate
-                    onSubmit={handleSubmit((v) => {
-                        if (!file || !destination) {
-                            setFileError("Selecciona el documento PDF.");
+                    onSubmit={fn_manejarEnvio((v) => {
+                        if (!v_archivo || !v_destino) {
+                            fn_asignarErrorArchivo("Selecciona el documento PDF.");
                             return;
                         }
-                        setSendError("");
-                        setInput({
-                            destinatarioEsperado: destination.correoDestino,
-                            pruebaEsperada: destination.modoPrueba,
+                        fn_asignarErrorEnvio("");
+                        fn_asignarEntrada({
+                            destinatarioEsperado: v_destino.correoDestino,
+                            pruebaEsperada: v_destino.modoPrueba,
                             areaDestino: v.area,
                             fechaDocumento: v.fecha,
                             emitidoPor: v.emitido,
@@ -146,129 +152,148 @@ export const MOD10 = () => {
                             nombre: v.nombre,
                             referencia: v.referencia,
                         });
-                        dialog.current?.showModal();
+                        v_dialogo.current?.showModal();
                     })}
                 >
-                    {destination?.modoPrueba && (
+                    {v_destino?.modoPrueba && (
                         <p role="status">
                             Prueba controlada: todos los documentos se enviarán únicamente a{" "}
-                            {destination.correoDestino}. Los destinatarios habituales se conservan.
+                            {v_destino.correoDestino}. Los destinatarios habituales se conservan.
                         </p>
                     )}
                     <div className={styles.formGrid}>
                         <label className={styles.field}>
                             Área destino
-                            <select className={styles.control} aria-label="Área destino" {...field("area")}>
+                            <select
+                                className={styles.control}
+                                aria-label="Área destino"
+                                {...fn_obtenerCampo("area")}
+                            >
                                 <option value="">Seleccionar área</option>
-                                {areas.map((a) => (
+                                {v_areas.map((a) => (
                                     <option key={a.codigo} value={a.codigo}>
                                         {a.etiqueta}
                                     </option>
                                 ))}
                             </select>
-                            {fail("area")}
+                            {fn_fallar("area")}
                         </label>
                         <label className={styles.field}>
                             Fecha del documento
                             <input
                                 className={styles.control}
                                 type="date"
-                                max={hoyGuatemala()}
-                                {...field("fecha")}
+                                max={fn_obtenerHoyGuatemala()}
+                                {...fn_obtenerCampo("fecha")}
                             />
-                            {fail("fecha")}
+                            {fn_fallar("fecha")}
                         </label>
                         <label className={styles.field}>
                             Emitido por
-                            <input className={styles.control} maxLength={250} {...field("emitido")} />
-                            {fail("emitido")}
+                            <input
+                                className={styles.control}
+                                maxLength={250}
+                                {...fn_obtenerCampo("emitido")}
+                            />
+                            {fn_fallar("emitido")}
                         </label>
                         <label className={styles.field}>
                             Número de expediente
-                            <input className={styles.control} maxLength={100} {...field("expediente")} />
-                            {fail("expediente")}
+                            <input
+                                className={styles.control}
+                                maxLength={100}
+                                {...fn_obtenerCampo("expediente")}
+                            />
+                            {fn_fallar("expediente")}
                         </label>
                         <label className={styles.field}>
                             Número de folios
-                            <input className={styles.control} inputMode="numeric" {...field("folios")} />
-                            {fail("folios")}
+                            <input
+                                className={styles.control}
+                                inputMode="numeric"
+                                {...fn_obtenerCampo("folios")}
+                            />
+                            {fn_fallar("folios")}
                         </label>
                         <label className={styles.field}>
                             Nombre
-                            <input className={styles.control} maxLength={300} {...field("nombre")} />
-                            {fail("nombre")}
+                            <input
+                                className={styles.control}
+                                maxLength={300}
+                                {...fn_obtenerCampo("nombre")}
+                            />
+                            {fn_fallar("nombre")}
                         </label>
                         <label className={styles.field}>
                             Referencia
-                            <textarea className={styles.control} {...field("referencia")} />
-                            {fail("referencia")}
+                            <textarea className={styles.control} {...fn_obtenerCampo("referencia")} />
+                            {fn_fallar("referencia")}
                         </label>
                         <label className={styles.field}>
                             Documento PDF
                             <input
                                 type="file"
                                 accept=".pdf,application/pdf"
-                                aria-invalid={!!fileError}
+                                aria-invalid={!!v_errorArchivo}
                                 onChange={(e) => {
-                                    setFileError("");
-                                    const f = e.target.files?.[0];
+                                    fn_asignarErrorArchivo("");
+                                    const v_f = e.target.files?.[0];
                                     if (
-                                        f &&
-                                        (f.size > 10 * 1024 * 1024 || !f.name.toLowerCase().endsWith(".pdf"))
+                                        v_f &&
+                                        (v_f.size > 10 * 1024 * 1024 ||
+                                            !v_f.name.toLowerCase().endsWith(".pdf"))
                                     ) {
-                                        setFileError("Selecciona un PDF de hasta 10 MB.");
-                                        setFile(null);
+                                        fn_asignarErrorArchivo("Selecciona un PDF de hasta 10 MB.");
+                                        fn_asignarArchivo(null);
                                         e.target.value = "";
-                                    } else setFile(f || null);
+                                    } else fn_asignarArchivo(v_f || null);
                                 }}
                             />
                         </label>
                     </div>
                     <p>
                         Destinatario efectivo:{" "}
-                        <strong>{destination?.correoDestino || "Selecciona un área"}</strong>
+                        <strong>{v_destino?.correoDestino || "Selecciona un área"}</strong>
                     </p>
-                    <Button type="submit">Revisar documento</Button>
+                    <Boton type="submit">Revisar documento</Boton>
                 </form>
             )}
             <dialog
-                ref={dialog}
+                ref={v_dialogo}
                 className={styles.dialog}
                 onCancel={(e) => {
-                    if (loading) e.preventDefault();
+                    if (v_estaCargando) e.preventDefault();
                 }}
             >
                 <div className={styles.dialogHeader}>
-                    <h2>
-                        {destination?.modoPrueba ? "Confirmar prueba de correo" : "Confirmar notificación"}
-                    </h2>
+                    <h2>{v_destino?.modoPrueba ? "Confirmar prueba de correo" : "Confirmar notificación"}</h2>
                 </div>
                 <div className={styles.dialogBody}>
                     <p>
-                        Destinatario: <strong>{destination?.correoDestino}</strong>
+                        Destinatario: <strong>{v_destino?.correoDestino}</strong>
                     </p>
                     <p>
-                        Expediente: {input?.numeroExpediente} · Archivo: {file?.name}
+                        Expediente: {v_entrada?.numeroExpediente} · Archivo: {v_archivo?.name}
                     </p>
                     <p>
                         El envío queda registrado en el historial. Revisa que el documento corresponda al
                         expediente.
                     </p>
-                    {error && (
+                    {v_error && (
                         <p role="alert" className={styles.error}>
-                            {error}
+                            {v_error}
                         </p>
                     )}
-                    <Button
+                    <Boton
                         variant="outlined"
-                        state={loading ? "disabled" : "default"}
-                        onClick={() => dialog.current?.close()}
+                        state={v_estaCargando ? "disabled" : "default"}
+                        onClick={() => v_dialogo.current?.close()}
                     >
                         Volver al documento
-                    </Button>
-                    <Button state={loading ? "loading" : "default"} onClick={() => void send()}>
-                        {destination?.modoPrueba ? "Enviar prueba" : "Enviar notificación"}
-                    </Button>
+                    </Boton>
+                    <Boton state={v_estaCargando ? "loading" : "default"} onClick={() => void fn_enviar()}>
+                        {v_destino?.modoPrueba ? "Enviar prueba" : "Enviar notificación"}
+                    </Boton>
                 </div>
             </dialog>
         </section>

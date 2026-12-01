@@ -1,4 +1,4 @@
-import { falloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/respuestaModulo";
 /**
  * Route Handler: GET /api/MOD05/reporteRhExportExcel
  *
@@ -6,125 +6,128 @@ import { falloModulo } from "@/compartido/api/graphql/module-response";
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { graphqlRequest } from "@/compartido/api/graphql/client";
-import { GET_REPORTE_RH_EXPORT_EXCEL_QUERY } from "@/features/rrhh/servicios/graphql/MOD05/getReporteRhExportExcel";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/cliente";
+import { CONSULTA_OBTENER_EXPORTACION_REPORTE_RH_EXCEL } from "@/features/rrhh/servicios/graphql/MOD05/obtenerExportacionReporteRhExcel";
 import {
     EstatusEmpleadoRh,
     EstatusEmpleadoRh as EstatusEmpleadoRhEnum,
     CampoEmpleadoRh,
-} from "@/features/rrhh/servicios/graphql/MOD05/types";
+} from "@/features/rrhh/servicios/graphql/MOD05/tipos";
 import type {
-    GetReporteRhExportExcelResponse,
-    ReporteRhInput,
-} from "@/features/rrhh/servicios/graphql/MOD05/types";
+    RespuestaObtenerExportacionReporteRhExcel,
+    EntradaReporteRh,
+} from "@/features/rrhh/servicios/graphql/MOD05/tipos";
 
-function isValidDateFormat(dateString: string): boolean {
-    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-    if (!dateRegex.test(dateString)) {
+function fn_esFormatoFechaValido(dateString: string): boolean {
+    const v_regexFecha = /^\d{4}-\d{2}-\d{2}$/;
+    if (!v_regexFecha.test(dateString)) {
         return false;
     }
 
-    const date = new Date(dateString);
-    const timestamp = date.getTime();
+    const v_fecha = new Date(dateString);
+    const v_marcaTiempo = v_fecha.getTime();
 
-    if (typeof timestamp !== "number" || Number.isNaN(timestamp)) {
+    if (typeof v_marcaTiempo !== "number" || Number.isNaN(v_marcaTiempo)) {
         return false;
     }
 
-    const isoDate = date.toISOString().split("T")[0];
-    return isoDate === dateString;
+    const v_fechaIso = v_fecha.toISOString().split("T")[0];
+    return v_fechaIso === dateString;
 }
 
-function isValidEstatus(estatus: string): estatus is EstatusEmpleadoRh {
+function fn_esEstatusValido(estatus: string): estatus is EstatusEmpleadoRh {
     return Object.values(EstatusEmpleadoRhEnum).includes(estatus as EstatusEmpleadoRh);
 }
 
 export async function GET(request: NextRequest) {
     try {
-        const searchParams = request.nextUrl.searchParams;
-        const estatus = searchParams.get("estatus");
-        const fechaIngresoDesde = searchParams.get("fechaIngresoDesde");
-        const fechaIngresoHasta = searchParams.get("fechaIngresoHasta");
-        const campos = searchParams.getAll("campos");
-        const timestamp = new Date().toISOString();
+        const v_parametrosBusqueda = request.nextUrl.searchParams;
+        const v_estatus = v_parametrosBusqueda.get("estatus");
+        const v_fechaIngresoDesde = v_parametrosBusqueda.get("fechaIngresoDesde");
+        const v_fechaIngresoHasta = v_parametrosBusqueda.get("fechaIngresoHasta");
+        const v_campos = v_parametrosBusqueda.getAll("campos");
+        const v_marcaTiempo = new Date().toISOString();
 
-        if (!estatus) {
+        if (!v_estatus) {
             return NextResponse.json(
                 {
                     error: "Parámetro requerido ausente",
                     message: "estatus es requerido",
-                    timestamp,
+                    timestamp: v_marcaTiempo,
                 },
                 { status: 400 },
             );
         }
 
-        if (!isValidEstatus(estatus)) {
+        if (!fn_esEstatusValido(v_estatus)) {
             return NextResponse.json(
                 {
                     error: "Estatus inválido",
-                    message: `estatus debe ser uno de: ${Object.values(EstatusEmpleadoRhEnum).join(", ")} (recibido: ${estatus})`,
-                    timestamp,
+                    message: `estatus debe ser uno de: ${Object.values(EstatusEmpleadoRhEnum).join(", ")} (recibido: ${v_estatus})`,
+                    timestamp: v_marcaTiempo,
                 },
                 { status: 400 },
             );
         }
 
-        if (fechaIngresoDesde && !isValidDateFormat(fechaIngresoDesde)) {
+        if (v_fechaIngresoDesde && !fn_esFormatoFechaValido(v_fechaIngresoDesde)) {
             return NextResponse.json(
                 {
                     error: "Formato de fecha inválido",
-                    message: `fechaIngresoDesde debe estar en formato YYYY-MM-DD (recibido: ${fechaIngresoDesde})`,
-                    timestamp,
+                    message: `fechaIngresoDesde debe estar en formato YYYY-MM-DD (recibido: ${v_fechaIngresoDesde})`,
+                    timestamp: v_marcaTiempo,
                 },
                 { status: 400 },
             );
         }
 
-        if (fechaIngresoHasta && !isValidDateFormat(fechaIngresoHasta)) {
+        if (v_fechaIngresoHasta && !fn_esFormatoFechaValido(v_fechaIngresoHasta)) {
             return NextResponse.json(
                 {
                     error: "Formato de fecha inválido",
-                    message: `fechaIngresoHasta debe estar en formato YYYY-MM-DD (recibido: ${fechaIngresoHasta})`,
-                    timestamp,
+                    message: `fechaIngresoHasta debe estar en formato YYYY-MM-DD (recibido: ${v_fechaIngresoHasta})`,
+                    timestamp: v_marcaTiempo,
                 },
                 { status: 400 },
             );
         }
 
-        const parsedCampos = campos.filter(Boolean) as string[];
+        const v_camposInterpretados = v_campos.filter(Boolean) as string[];
 
-        if (parsedCampos.length === 0) {
+        if (v_camposInterpretados.length === 0) {
             return NextResponse.json(
                 {
                     error: "Campos requeridos ausentes",
                     message: "Debe enviar al menos un valor de campos",
-                    timestamp,
+                    timestamp: v_marcaTiempo,
                 },
                 { status: 400 },
             );
         }
 
-        const input: ReporteRhInput = {
-            estatus: estatus as EstatusEmpleadoRh,
-            fechaIngresoDesde: fechaIngresoDesde || null,
-            fechaIngresoHasta: fechaIngresoHasta || null,
-            campos: parsedCampos as unknown as CampoEmpleadoRh[],
+        const v_entrada: EntradaReporteRh = {
+            estatus: v_estatus as EstatusEmpleadoRh,
+            fechaIngresoDesde: v_fechaIngresoDesde || null,
+            fechaIngresoHasta: v_fechaIngresoHasta || null,
+            campos: v_camposInterpretados as unknown as CampoEmpleadoRh[],
         };
 
-        const response = await graphqlRequest<Record<string, unknown>>(GET_REPORTE_RH_EXPORT_EXCEL_QUERY, {
-            variables: { input },
-        });
+        const v_respuesta = await fn_solicitarGraphql<Record<string, unknown>>(
+            CONSULTA_OBTENER_EXPORTACION_REPORTE_RH_EXCEL,
+            {
+                variables: { input: v_entrada },
+            },
+        );
 
-        const typedResponse = response as unknown as GetReporteRhExportExcelResponse;
+        const v_respuestaTipada = v_respuesta as unknown as RespuestaObtenerExportacionReporteRhExcel;
 
         return NextResponse.json(
             {
-                data: typedResponse.reporteRhExportExcel,
+                data: v_respuestaTipada.reporteRhExportExcel,
             },
             { status: 200 },
         );
     } catch (error) {
-        return falloModulo(error, "MOD05/reporteRhExportExcel");
+        return fn_responderFalloModulo(error, "MOD05/reporteRhExportExcel");
     }
 }

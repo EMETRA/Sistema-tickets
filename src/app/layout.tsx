@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import { THEME_BOOT_SCRIPT } from "@/compartido/plataforma/theme";
-import { ThemeAttributes } from "@/compartido/plataforma/theme-attributes";
+import { SCRIPT_ARRANQUE_TEMA } from "@/compartido/plataforma/tema";
+import { AtributosTema } from "@/compartido/plataforma/atributosTema";
 
 // const geistSans = Geist({
 //     variable: "--font-geist-sans",
@@ -20,7 +20,7 @@ import { ThemeAttributes } from "@/compartido/plataforma/theme-attributes";
 //     variable: '--font-montserrat',
 // });
 
-const montserrat = localFont({
+const MONTSERRAT = localFont({
     src: [
         { path: "../compartido/fuentes/Montserrat-Regular.woff2", weight: "400", style: "normal" },
         { path: "../compartido/fuentes/Montserrat-Medium.woff2", weight: "500", style: "normal" },
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     description: "Portal administrativo para la gestión de tickets del departamento de informática de EMETRA",
 };
 
-export default function RootLayout({
+export default function PlantillaRaiz({
     children,
 }: Readonly<{
     children: React.ReactNode;
@@ -44,10 +44,10 @@ export default function RootLayout({
         <html lang="es" suppressHydrationWarning>
             <head>
                 {/* Aplica el tema guardado antes del primer pintado. */}
-                <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+                <script dangerouslySetInnerHTML={{ __html: SCRIPT_ARRANQUE_TEMA }} />
             </head>
-            <body className={montserrat.variable}>
-                <ThemeAttributes />
+            <body className={MONTSERRAT.variable}>
+                <AtributosTema />
                 {children}
             </body>
         </html>

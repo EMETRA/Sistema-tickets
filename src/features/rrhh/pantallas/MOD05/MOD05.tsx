@@ -1,207 +1,213 @@
 "use client";
 
 import React, { useState } from "react";
-import { Title } from "../../../../components/atoms/Title";
-import { FormField } from "../../../../components/molecules/FormField";
-import { Checkbox } from "../../../../components/atoms/Checkbox";
-import { Input } from "../../../../components/atoms/Input";
-import { Select } from "../../../../components/atoms/Select";
-import { Button } from "../../../../components/atoms/Button";
-import { Text } from "../../../../components/atoms/Text";
+import { Titulo } from "../../../../components/atoms/Titulo";
+import { CampoFormulario } from "../../../../components/molecules/CampoFormulario";
+import { Casilla } from "../../../../components/atoms/Casilla";
+import { Entrada } from "../../../../components/atoms/Entrada";
+import { Selector } from "../../../../components/atoms/Selector";
+import { Boton } from "../../../../components/atoms/Boton";
+import { Texto } from "../../../../components/atoms/Texto";
 
-import { ModalContent } from "@/components/molecules/ModalContent";
+import { ContenidoModal } from "@/components/molecules/ContenidoModal";
 
 import styles from "./MOD05.module.scss";
 
-import { useGetReporteRhEstatusOpciones } from "@/features/rrhh/hooks/useGetReporteRhEstatusOpciones";
-import { useGetReporteRhCamposDisponibles } from "@/features/rrhh/hooks/useGetReporteRhCamposDisponibles";
-import { useGetReporteRhExportExcel } from "@/features/rrhh/hooks/useGetReporteRhExportExcel";
-import { Skeleton } from "@/components/atoms/Skeleton";
+import { useObtenerReporteRhEstatusOpciones } from "@/features/rrhh/hooks/useObtenerReporteRhEstatusOpciones";
+import { useObtenerReporteRhCamposDisponibles } from "@/features/rrhh/hooks/useObtenerReporteRhCamposDisponibles";
+import { useObtenerExportacionReporteRhExcel } from "@/features/rrhh/hooks/useObtenerExportacionReporteRhExcel";
+import { Esqueleto } from "@/components/atoms/Esqueleto";
 
 const MOD05: React.FC = () => {
-    const [status, setStatus] = useState<string>("");
-    const [startDate, setStartDate] = useState<string>("");
-    const [endDate, setEndDate] = useState<string>("");
-    const [selectedFields, setSelectedFields] = useState<Set<string>>(new Set());
+    const [v_estado, fn_asignarEstado] = useState<string>("");
+    const [v_fechaInicio, fn_asignarFechaInicio] = useState<string>("");
+    const [v_fechaFin, fn_asignarFechaFin] = useState<string>("");
+    const [v_camposSeleccionados, fn_asignarCamposSeleccionados] = useState<Set<string>>(new Set());
 
-    const [validation, setValidation] = useState("");
-    const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+    const [v_validacion, fn_asignarValidacion] = useState("");
+    const [v_estaModalAbierto, fn_asignarEstaModalAbierto] = useState<boolean>(false);
 
     // Hooks para obtener datos del servidor
     const {
-        data: estatusOpciones,
-        loading: loadingEstatus,
-        error: errorEstatus,
-        refetch: refetchEstatus,
-    } = useGetReporteRhEstatusOpciones();
+        data: v_estatusOpciones,
+        loading: v_estaCargandoEstatus,
+        error: v_errorEstatus,
+        refetch: fn_recargarEstatus,
+    } = useObtenerReporteRhEstatusOpciones();
 
     const {
-        data: camposDisponibles,
-        loading: loadingCampos,
-        error: errorCampos,
-        refetch: refetchCampos,
-    } = useGetReporteRhCamposDisponibles();
+        data: v_camposDisponibles,
+        loading: v_estaCargandoCampos,
+        error: v_errorCampos,
+        refetch: fn_recargarCampos,
+    } = useObtenerReporteRhCamposDisponibles();
 
-    const { loading: exportLoading, error: exportError, exportar } = useGetReporteRhExportExcel();
+    const {
+        loading: v_estaCargandoExportacion,
+        error: v_errorExportacion,
+        exportar: fn_exportar,
+    } = useObtenerExportacionReporteRhExcel();
 
-    const handleFieldToggle = (value: string) => {
-        setSelectedFields((prevState) => {
-            const newSet = new Set(prevState);
-            if (newSet.has(value)) {
-                newSet.delete(value);
+    const fn_manejarAlternanciaCampo = (value: string) => {
+        fn_asignarCamposSeleccionados((prevState) => {
+            const v_nuevoConjunto = new Set(prevState);
+            if (v_nuevoConjunto.has(value)) {
+                v_nuevoConjunto.delete(value);
             } else {
-                newSet.add(value);
+                v_nuevoConjunto.add(value);
             }
-            return newSet;
+            return v_nuevoConjunto;
         });
     };
 
-    const handleExecute = async () => {
-        if (exportLoading) return;
-        setValidation("");
-        if (!status) {
-            setValidation("Por favor, selecciona un estatus antes de ejecutar el proceso.");
+    const fn_manejarEjecucion = async () => {
+        if (v_estaCargandoExportacion) return;
+        fn_asignarValidacion("");
+        if (!v_estado) {
+            fn_asignarValidacion("Por favor, selecciona un estatus antes de ejecutar el proceso.");
             return;
         }
 
-        if (Boolean(startDate) !== Boolean(endDate)) {
-            setValidation("Por favor, completa ambas fechas antes de ejecutar el proceso.");
+        if (Boolean(v_fechaInicio) !== Boolean(v_fechaFin)) {
+            fn_asignarValidacion("Por favor, completa ambas fechas antes de ejecutar el proceso.");
             return;
         }
 
-        if (selectedFields.size === 0) {
-            setValidation("Por favor, selecciona al menos un campo para mostrar.");
+        if (v_camposSeleccionados.size === 0) {
+            fn_asignarValidacion("Por favor, selecciona al menos un campo para mostrar.");
             return;
         }
 
-        if (new Date(startDate) > new Date(endDate)) {
-            setValidation("La fecha de inicio no puede ser posterior a la fecha de fin.");
+        if (new Date(v_fechaInicio) > new Date(v_fechaFin)) {
+            fn_asignarValidacion("La fecha de inicio no puede ser posterior a la fecha de fin.");
             return;
         }
 
-        const selectedFieldsArray = Array.from(selectedFields);
+        const v_arregloCamposSeleccionados = Array.from(v_camposSeleccionados);
 
-        const result = await exportar({
-            estatus: status,
-            fechaIngresoDesde: startDate,
-            fechaIngresoHasta: endDate,
-            campos: selectedFieldsArray,
+        const v_resultado = await fn_exportar({
+            estatus: v_estado,
+            fechaIngresoDesde: v_fechaInicio,
+            fechaIngresoHasta: v_fechaFin,
+            campos: v_arregloCamposSeleccionados,
         });
 
-        if (result) {
-            setIsModalOpen(true);
+        if (v_resultado) {
+            fn_asignarEstaModalAbierto(true);
         }
     };
 
     return (
         <div className={styles.mainContainer}>
             <div className={styles.formContainer}>
-                <Title variant="mid" tag="h3" className={styles.title}>
+                <Titulo variant="mid" tag="h3" className={styles.title}>
                     Filtros del reporte
-                </Title>
-                {validation && <p role="alert">{validation}</p>}
-                {(errorEstatus || errorCampos) && (
+                </Titulo>
+                {v_validacion && <p role="alert">{v_validacion}</p>}
+                {(v_errorEstatus || v_errorCampos) && (
                     <p role="alert">
                         No se pudieron cargar los catálogos.{" "}
-                        <button onClick={() => void Promise.all([refetchEstatus(), refetchCampos()])}>
+                        <button onClick={() => void Promise.all([fn_recargarEstatus(), fn_recargarCampos()])}>
                             Reintentar catálogos
                         </button>
                     </p>
                 )}
                 <div className={styles.completedTasksFilters}>
                     {/* Estatus */}
-                    <FormField label="Estatus" htmlFor="status" required className={styles.fieldStatus}>
-                        {errorEstatus && (
-                            <Text variant="caption" className={styles.errorText}>
+                    <CampoFormulario label="Estatus" htmlFor="status" required className={styles.fieldStatus}>
+                        {v_errorEstatus && (
+                            <Texto variant="caption" className={styles.errorText}>
                                 No se pudo cargar el catálogo de estatus.
-                            </Text>
+                            </Texto>
                         )}
-                        <Select
+                        <Selector
                             id="status"
-                            value={status}
-                            onChange={(e) => setStatus(e.target.value)}
-                            options={estatusOpciones.map((opt) => ({
+                            value={v_estado}
+                            onChange={(e) => fn_asignarEstado(e.target.value)}
+                            options={v_estatusOpciones.map((opt) => ({
                                 label: opt.etiqueta,
                                 value: opt.codigo,
                             }))}
                             placeholder="Selecciona un estatus"
-                            disabled={loadingEstatus}
+                            disabled={v_estaCargandoEstatus}
                             required
                         />
-                    </FormField>
+                    </CampoFormulario>
 
                     {/* Fecha ingreso desde */}
-                    <FormField
+                    <CampoFormulario
                         label="Fecha ingreso desde (opcional)"
                         htmlFor="startDate"
                         className={styles.fieldStartDate}
                     >
-                        <Input
+                        <Entrada
                             id="startDate"
                             type="date"
-                            value={startDate}
-                            onChange={(e) => setStartDate(e.target.value)}
+                            value={v_fechaInicio}
+                            onChange={(e) => fn_asignarFechaInicio(e.target.value)}
                             placeholder="Ingresa la fecha de inicio"
                         />
-                    </FormField>
+                    </CampoFormulario>
 
                     {/* Fecha ingreso hasta */}
-                    <FormField
+                    <CampoFormulario
                         label="Fecha ingreso hasta (opcional)"
                         htmlFor="endDate"
                         className={styles.fieldEndDate}
                     >
-                        <Input
+                        <Entrada
                             id="endDate"
                             type="date"
-                            value={endDate}
-                            onChange={(e) => setEndDate(e.target.value)}
+                            value={v_fechaFin}
+                            onChange={(e) => fn_asignarFechaFin(e.target.value)}
                             placeholder="Ingresa la fecha de fin"
                         />
-                    </FormField>
+                    </CampoFormulario>
                 </div>
 
-                <Title variant="mid" tag="h3" className={styles.title}>
+                <Titulo variant="mid" tag="h3" className={styles.title}>
                     Seleccione los campos a mostrar
-                </Title>
-                {errorCampos && (
-                    <Text variant="caption" className={styles.errorText}>
+                </Titulo>
+                {v_errorCampos && (
+                    <Texto variant="caption" className={styles.errorText}>
                         No se pudo cargar el catálogo de campos.
-                    </Text>
+                    </Texto>
                 )}
-                {loadingCampos && <Skeleton variant="lines" rows={4} label="Cargando campos disponibles…" />}
+                {v_estaCargandoCampos && (
+                    <Esqueleto variant="lines" rows={4} label="Cargando campos disponibles…" />
+                )}
                 <div className={styles.fieldsSelection}>
-                    {camposDisponibles.map((campo) => (
-                        <Checkbox
+                    {v_camposDisponibles.map((campo) => (
+                        <Casilla
                             key={campo.codigo}
                             id={campo.codigo}
                             label={campo.etiqueta}
-                            checked={selectedFields.has(campo.codigo)}
-                            onChange={() => handleFieldToggle(campo.codigo)}
+                            checked={v_camposSeleccionados.has(campo.codigo)}
+                            onChange={() => fn_manejarAlternanciaCampo(campo.codigo)}
                         />
                     ))}
                 </div>
 
-                <Button
+                <Boton
                     variant="contained"
                     color="success"
-                    onClick={handleExecute}
+                    onClick={fn_manejarEjecucion}
                     className={styles.executeButton}
-                    state={exportLoading ? "loading" : "default"}
+                    state={v_estaCargandoExportacion ? "loading" : "default"}
                 >
-                    {exportLoading ? "Generando Excel..." : "Generar Excel"}
-                </Button>
+                    {v_estaCargandoExportacion ? "Generando Excel..." : "Generar Excel"}
+                </Boton>
 
-                {exportError && (
-                    <Text variant="caption" className={styles.errorText}>
-                        {exportError.message}
-                    </Text>
+                {v_errorExportacion && (
+                    <Texto variant="caption" className={styles.errorText}>
+                        {v_errorExportacion.message}
+                    </Texto>
                 )}
             </div>
-            <ModalContent
-                isOpen={isModalOpen}
+            <ContenidoModal
+                isOpen={v_estaModalAbierto}
                 onClose={() => {
-                    setIsModalOpen(false);
+                    fn_asignarEstaModalAbierto(false);
                 }}
                 title="Excel generado correctamente"
                 description="El excel ha sido generado correctamente"

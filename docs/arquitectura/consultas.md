@@ -1,21 +1,21 @@
 # Consultas al API con TanStack Query
 
 Las lecturas del API del Panel usan **TanStack Query** (`@tanstack/react-query`), con
-`QueryProvider` montado en `src/app/(dashboard)/layout.tsx`.
+`ProveedorConsulta` montado en `src/app/(dashboard)/layout.tsx`.
 
 ## Cómo leer datos
 
 ```tsx
-import { usePlatformQuery, queryErrorMessage } from "@/platform/query";
+import { useConsultaPlataforma, fn_obtenerMensajeErrorConsulta } from "@/compartido/plataforma/consulta";
 
-const query = usePlatformQuery<MiTipo>("/records/activos?limit=50");
-const datos = query.data ?? null;              // undefined mientras carga
-const error = queryErrorMessage(query.error);  // texto con «Referencia: …» si existe
-<Button onClick={() => void query.refetch()}>Reintentar</Button>
+const v_consulta = useConsultaPlataforma<MiTipo>("/records/activos?limit=50");
+const v_datos = v_consulta.data ?? null;                         // undefined mientras carga
+const v_error = fn_obtenerMensajeErrorConsulta(v_consulta.error); // texto con «Referencia: …» si existe
+<Boton onClick={() => void v_consulta.refetch()}>Reintentar</Boton>
 ```
 
 - `path = null` deja la consulta en espera (por ejemplo, hasta abrir un panel o elegir un registro).
-- La clave es `["platform", path]` (`platformKey(path)`): dos pantallas que piden la misma ruta comparten caché.
+- La clave es `["platform", path]` (`fn_obtenerClavePlataforma(path)`): dos pantallas que piden la misma ruta comparten caché.
 - Se cancela sola al desmontar o al cambiar la ruta (sin `AbortController` manual) y tiene tope de 45 s.
 - Reintenta solo fallas temporales (sin conexión, tiempo agotado, 502/503/504). Los errores de permisos,
   validación o «no implementado» se muestran de inmediato.
@@ -28,27 +28,27 @@ const error = queryErrorMessage(query.error);  // texto con «Referencia: …» 
 Actualiza la ficha y refresca las listas:
 
 ```ts
-const queryClient = useQueryClient();
-queryClient.setQueryData(platformKey("/records/" + type + "/" + saved.id), saved);
-void queryClient.invalidateQueries({ queryKey: ["platform"] });
+const v_clienteConsulta = useQueryClient();
+v_clienteConsulta.setQueryData(fn_obtenerClavePlataforma("/records/" + v_tipo + "/" + v_guardado.id), v_guardado);
+void v_clienteConsulta.invalidateQueries({ queryKey: ["platform"] });
 ```
 
 ## Varias rutas a la vez
 
-`usePlatformQueries(paths, { revision, enabled })` consulta en paralelo; cada lista falla por separado
+`useConsultasPlataforma(paths, { revision, enabled })` consulta en paralelo; cada lista falla por separado
 (su dato queda en `null`) y las demás se muestran. Se usa en los resúmenes (Activos, Red, Operaciones),
 el portafolio de Sistemas, la Mesa de servicio y el Inicio.
 
 ## Después de guardar
 
-Cualquier `platformCommand` correcto invalida las consultas bajo `["platform"]`: las pantallas visibles
+Cualquier `fn_ejecutarComandoPlataforma` correcto invalida las consultas bajo `["platform"]`: las pantallas visibles
 se actualizan solas. El arranque del espacio (`/bootstrap`) y los avisos de RRHH usan claves de sesión
 (`["sesion", …]`) y no se repiten en cada guardado; se actualizan con `refresh()`.
 
 Para reflejar el resultado al instante (sin esperar la nueva consulta):
 
 ```ts
-queryClient.setQueryData(platformKey("/records/" + type + "/" + saved.id), saved);
+v_clienteConsulta.setQueryData(fn_obtenerClavePlataforma("/records/" + v_tipo + "/" + v_guardado.id), v_guardado);
 ```
 
 ## Cargas imperativas (a propósito)
@@ -65,7 +65,7 @@ conviene `useQuery` con la selección aplicada en la clave o `useInfiniteQuery` 
 
 ## Migradas
 
-Toda lectura que dependía de `useEffect` + `platformFetch`: resúmenes, listas y fichas de registros,
+Toda lectura que dependía de `useEffect` + `fn_consultarPlataforma`: resúmenes, listas y fichas de registros,
 búsqueda, archivos y visor, inventario, monitor y flota de servidores, repositorios, fuentes, sistemas,
 red, accesos, nómina (opciones y envíos), campañas y perfil de RRHH, Mesa de servicio, Inicio,
 avisos del personal, buscador global, control de acceso a formularios, opciones de campos, arranque del

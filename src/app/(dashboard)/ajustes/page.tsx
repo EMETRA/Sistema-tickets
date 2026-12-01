@@ -1,5 +1,5 @@
-import { SettingsView } from "@/features/ajustes/pantallas/Settings/SettingsView";
+import { VistaAjustes } from "@/features/ajustes/pantallas/Ajustes/VistaAjustes";
 
-export default function SettingsPage() {
-    return <SettingsView />;
+export default function PaginaAjustes() {
+    return <VistaAjustes />;
 }

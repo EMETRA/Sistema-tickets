@@ -1,5 +1,5 @@
-import TicketsCreation from "@/features/tickets/pantallas/TicketsCreation/TicketsCreation";
+import TicketsCreation from "@/features/tickets/pantallas/CreacionTickets/CreacionTickets";
 
-export default function TicketsCreationPage() {
+export default function PaginaCreacionTickets() {
     return <TicketsCreation />;
 }

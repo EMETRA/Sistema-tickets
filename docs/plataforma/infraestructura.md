@@ -2,7 +2,7 @@
 
 La ruta `/espacio/infraestructura` mantiene la línea visual del Panel: superficies blancas, bordes suaves y acentos azules. La vista **Monitoreo** separa la selección de servidor y vigencia de la observación, cuatro indicadores de recursos, contenedores y extractos de logs. **Servidores y contenedores** conserva los formularios y fichas del catálogo con las confirmaciones administrativas existentes.
 
-`ServerMonitor` es un organismo reutilizable. Las etiquetas, filtros y mensajes de observaciones están en `src/features/infraestructura/servicios/monitoring.ts`. Los datos provienen exclusivamente del API; no se simulan tendencias ni se presenta `running` como sinónimo de `healthy`. CPU, memoria y disco muestran la última medición, no una serie histórica; tiempo activo se refiere al servidor. Las mediciones vencidas quedan señaladas. Si falla una actualización se conserva la observación anterior con el aviso de que no confirma el estado actual.
+`MonitorServidor` es un organismo reutilizable. Las etiquetas, filtros y mensajes de observaciones están en `src/features/infraestructura/servicios/monitoreo.ts`. Los datos provienen exclusivamente del API; no se simulan tendencias ni se presenta `running` como sinónimo de `healthy`. CPU, memoria y disco muestran la última medición, no una serie histórica; tiempo activo se refiere al servidor. Las mediciones vencidas quedan señaladas. Si falla una actualización se conserva la observación anterior con el aviso de que no confirma el estado actual.
 
 La búsqueda filtra nombre, imagen o versión y puede combinarse con ejecución, atención o detención. **Requieren atención** incluye healthcheck fallido, reinicio y estado `dead`; un contenedor detenido no se considera automáticamente averiado.
 

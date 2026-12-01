@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { Avatar } from "./index";
 
-const meta: Meta<typeof Avatar> = {
+const META: Meta<typeof Avatar> = {
     title: "Atoms/Avatar", // Jerarquía de tu proyecto
     component: Avatar,
     parameters: {
@@ -20,10 +20,10 @@ const meta: Meta<typeof Avatar> = {
     },
 };
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default META;
+type Historia = StoryObj<typeof META>;
 
-export const Initials: Story = {
+export const Iniciales: Historia = {
     args: {
         initials: "G",
         size: "lg",
@@ -31,7 +31,7 @@ export const Initials: Story = {
     },
 };
 
-export const WithImage: Story = {
+export const ConImagen: Historia = {
     args: {
         src: "/images/image.png",
         size: "lg",
@@ -39,7 +39,7 @@ export const WithImage: Story = {
     },
 };
 
-export const WithStatus: Story = {
+export const ConEstado: Historia = {
     args: {
         initials: "F",
         size: "md",
@@ -48,7 +48,7 @@ export const WithStatus: Story = {
     },
 };
 
-export const Small: Story = {
+export const Pequeno: Historia = {
     args: {
         initials: "M",
         size: "sm",
@@ -56,7 +56,7 @@ export const Small: Story = {
     },
 };
 
-export const GildderFull: Story = {
+export const GildderCompleto: Historia = {
     args: {
         src: "/images/image.png",
         size: "lg",

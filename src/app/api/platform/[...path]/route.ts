@@ -1,9 +1,9 @@
-import { queuePanelIncident } from "@/compartido/observabilidad/server-incidents";
+import { fn_encolarIncidentePanel } from "@/compartido/observabilidad/incidentesServidor";
 import { NextRequest } from "next/server";
-import { getGraphqlEndpoint } from "@/compartido/api/config/env";
+import { fn_obtenerEndpointGraphql } from "@/compartido/api/config/entorno";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-async function proxy(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
+async function fn_obtenerProxy(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
     if (process.env.TICKETS_PLATFORM_ENABLED !== "true")
         return Response.json(
             {
@@ -12,7 +12,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
             },
             { status: 503, headers: { "Cache-Control": "private, no-store" } },
         );
-    const { path } = await context.params;
+    const { path: v_ruta } = await context.params;
     if (
         ![
             "bootstrap",
@@ -44,58 +44,58 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
             "cct",
             "transit-reprints",
             "hr",
-        ].includes(path[0])
+        ].includes(v_ruta[0])
     )
         return Response.json({ message: "Ruta no disponible" }, { status: 404 });
-    if (path.length > 6 || path.some((x) => !/^[-a-zA-Z0-9]+$/.test(x)))
+    if (v_ruta.length > 6 || v_ruta.some((x) => !/^[-a-zA-Z0-9]+$/.test(x)))
         return Response.json({ message: "Ruta inválida" }, { status: 400 });
     if (
-        path[0] === "worker-notifications" &&
+        v_ruta[0] === "worker-notifications" &&
         (request.method !== "GET" ||
-            path.length !== 2 ||
-            !["summary", "results", "pending", "fine"].includes(path[1]))
+            v_ruta.length !== 2 ||
+            !["summary", "results", "pending", "fine"].includes(v_ruta[1]))
     )
         return Response.json({ message: "Ruta no disponible" }, { status: 404 });
-    const authorization = request.headers.get("authorization");
-    if (!authorization || !/^Bearer \S+$/.test(authorization))
+    const v_autorizacion = request.headers.get("authorization");
+    if (!v_autorizacion || !/^Bearer \S+$/.test(v_autorizacion))
         return Response.json({ message: "Inicia sesión para continuar." }, { status: 401 });
-    const endpoint = new URL(getGraphqlEndpoint());
-    endpoint.pathname = endpoint.pathname.replace(/\/graphql\/?$/, "") + "/platform/" + path.join("/");
-    endpoint.search = request.nextUrl.search;
-    const headers = new Headers({ Authorization: authorization });
-    const confirmation = request.headers.get("x-ticket-confirmation");
-    if (confirmation) headers.set("x-ticket-confirmation", confirmation);
-    const mime = request.headers.get("content-type") || "";
-    let body: BodyInit | undefined;
+    const v_endpoint = new URL(fn_obtenerEndpointGraphql());
+    v_endpoint.pathname = v_endpoint.pathname.replace(/\/graphql\/?$/, "") + "/platform/" + v_ruta.join("/");
+    v_endpoint.search = request.nextUrl.search;
+    const v_encabezados = new Headers({ Authorization: v_autorizacion });
+    const v_confirmacion = request.headers.get("x-ticket-confirmation");
+    if (v_confirmacion) v_encabezados.set("x-ticket-confirmation", v_confirmacion);
+    const v_mime = request.headers.get("content-type") || "";
+    let v_cuerpo: BodyInit | undefined;
     try {
         if (!["GET", "HEAD"].includes(request.method)) {
-            if (mime.includes("multipart/form-data")) {
-                if (!/^records\/[-a-z]+\/[-a-f0-9]{36}\/files$/.test(path.join("/")))
+            if (v_mime.includes("multipart/form-data")) {
+                if (!/^records\/[-a-z]+\/[-a-f0-9]{36}\/files$/.test(v_ruta.join("/")))
                     return Response.json({ message: "Subida no permitida" }, { status: 400 });
                 if (Number(request.headers.get("content-length") || 0) > 21 * 1024 * 1024)
                     return Response.json({ message: "El archivo es demasiado grande." }, { status: 413 });
-                const form = await request.formData(),
-                    file = form.get("file"),
-                    command = form.get("command");
+                const v_formulario = await request.formData(),
+                    v_archivo = v_formulario.get("file"),
+                    v_comando = v_formulario.get("command");
                 if (
-                    !(file instanceof File) ||
-                    file.size > 20 * 1024 * 1024 ||
-                    typeof command !== "string" ||
-                    command.length > 5000
+                    !(v_archivo instanceof File) ||
+                    v_archivo.size > 20 * 1024 * 1024 ||
+                    typeof v_comando !== "string" ||
+                    v_comando.length > 5000
                 )
                     return Response.json({ message: "Archivo inválido." }, { status: 400 });
-                body = form;
+                v_cuerpo = v_formulario;
             } else {
-                const reader = request.body?.getReader();
-                const chunks: Uint8Array[] = [];
-                let size = 0;
-                if (reader)
+                const v_lector = request.body?.getReader();
+                const v_fragmentos: Uint8Array[] = [];
+                let v_tamano = 0;
+                if (v_lector)
                     for (;;) {
-                        const part = await reader.read();
-                        if (part.done) break;
-                        size += part.value.byteLength;
-                        if (size > 60000) {
-                            await reader.cancel();
+                        const v_parte = await v_lector.read();
+                        if (v_parte.done) break;
+                        v_tamano += v_parte.value.byteLength;
+                        if (v_tamano > 60000) {
+                            await v_lector.cancel();
                             return Response.json(
                                 {
                                     message: "La solicitud es demasiado grande.",
@@ -103,42 +103,50 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
                                 { status: 413 },
                             );
                         }
-                        chunks.push(part.value);
+                        v_fragmentos.push(v_parte.value);
                     }
-                body = Buffer.concat(chunks);
-                headers.set("Content-Type", "application/json");
+                v_cuerpo = Buffer.concat(v_fragmentos);
+                v_encabezados.set("Content-Type", "application/json");
             }
         }
-        const upstream = await fetch(endpoint, {
+        const v_origen = await fetch(v_endpoint, {
             method: request.method,
-            headers,
-            body,
+            headers: v_encabezados,
+            body: v_cuerpo,
             cache: "no-store",
             redirect: "error",
             signal: AbortSignal.timeout(40000),
         });
-        const resultHeaders = new Headers({
+        const v_encabezadosResultado = new Headers({
             "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",
         });
-        for (const key of ["content-type", "content-disposition"]) {
-            const value = upstream.headers.get(key);
-            if (value) resultHeaders.set(key, value);
+        for (const v_clave of ["content-type", "content-disposition"]) {
+            const v_valor = v_origen.headers.get(v_clave);
+            if (v_valor) v_encabezadosResultado.set(v_clave, v_valor);
         }
-        return new Response(upstream.body, {
-            status: upstream.status,
-            headers: resultHeaders,
+        return new Response(v_origen.body, {
+            status: v_origen.status,
+            headers: v_encabezadosResultado,
         });
     } catch (error) {
-        const referencia =
-            path[0] === "client-errors" ? undefined : await queuePanelIncident("Platform." + path[0], error);
+        const v_referencia =
+            v_ruta[0] === "client-errors"
+                ? undefined
+                : await fn_encolarIncidentePanel("Platform." + v_ruta[0], error);
         return Response.json(
             {
                 message: "No se pudo comunicar con Tickets. Conserva los datos y reintenta.",
-                referencia,
+                referencia: v_referencia,
             },
             { status: 503, headers: { "Cache-Control": "no-store" } },
         );
     }
 }
-export { proxy as GET, proxy as POST, proxy as PATCH, proxy as PUT, proxy as DELETE };
+export {
+    fn_obtenerProxy as GET,
+    fn_obtenerProxy as POST,
+    fn_obtenerProxy as PATCH,
+    fn_obtenerProxy as PUT,
+    fn_obtenerProxy as DELETE,
+};

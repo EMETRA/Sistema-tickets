@@ -1,135 +1,148 @@
 "use client";
 
 import React, { useState } from "react";
-import { Title } from "../../../../components/atoms/Title";
-import { FormField } from "../../../../components/molecules/FormField";
-import { Input } from "../../../../components/atoms/Input";
-import { Button } from "../../../../components/atoms/Button";
-import { Select } from "../../../../components/atoms/Select";
-import { Text } from "../../../../components/atoms/Text";
+import { Titulo } from "../../../../components/atoms/Titulo";
+import { CampoFormulario } from "../../../../components/molecules/CampoFormulario";
+import { Entrada } from "../../../../components/atoms/Entrada";
+import { Boton } from "../../../../components/atoms/Boton";
+import { Selector } from "../../../../components/atoms/Selector";
+import { Texto } from "../../../../components/atoms/Texto";
 
-import { ModalContent } from "@/components/molecules/ModalContent";
-import { useGetReporteAnuladosExcel } from "@/features/financiero/hooks/useGetReporteAnuladosExcel";
+import { ContenidoModal } from "@/components/molecules/ContenidoModal";
+import { useObtenerReporteAnuladosExcel } from "@/features/financiero/hooks/useObtenerReporteAnuladosExcel";
 
 import styles from "./MOD08.module.scss";
 
-import type { TipoReporteAnulado } from "@/features/financiero/servicios/graphql/MOD08/types";
+import type { TipoReporteAnulado } from "@/features/financiero/servicios/graphql/MOD08/tipos";
 
-const reportTypes = [
+const TIPOS_REPORTE = [
     { label: "Recibos de Pago", value: "RECIBOS_PAGO" },
     { label: "Ticket Parqueos", value: "TICKET_PARQUEOS" },
     { label: "Paralelo Formas", value: "PARALELO_FORMAS" },
 ];
 
 const MOD08: React.FC = () => {
-    const [startDate, setStartDate] = useState<string>("");
-    const [endDate, setEndDate] = useState<string>("");
-    const [selectedReportType, setSelectedReportType] = useState<TipoReporteAnulado | "">("");
+    const [v_fechaInicio, fn_asignarFechaInicio] = useState<string>("");
+    const [v_fechaFin, fn_asignarFechaFin] = useState<string>("");
+    const [v_tipoReporteSeleccionado, fn_asignarTipoReporteSeleccionado] = useState<TipoReporteAnulado | "">(
+        "",
+    );
 
-    const [validation, setValidation] = useState("");
-    const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-    const { exportar, loading, error } = useGetReporteAnuladosExcel();
+    const [v_validacion, fn_asignarValidacion] = useState("");
+    const [v_estaModalAbierto, fn_asignarEstaModalAbierto] = useState<boolean>(false);
+    const {
+        exportar: fn_exportar,
+        loading: v_estaCargando,
+        error: v_error,
+    } = useObtenerReporteAnuladosExcel();
 
-    const handleExecute = async () => {
-        if (loading) return;
-        setValidation("");
-        if (startDate === "" || endDate === "" || selectedReportType === "") {
-            setValidation("Por favor, complete todos los campos antes de ejecutar el proceso.");
+    const fn_manejarEjecucion = async () => {
+        if (v_estaCargando) return;
+        fn_asignarValidacion("");
+        if (v_fechaInicio === "" || v_fechaFin === "" || v_tipoReporteSeleccionado === "") {
+            fn_asignarValidacion("Por favor, complete todos los campos antes de ejecutar el proceso.");
             return;
         }
 
-        if (startDate > endDate) {
-            setValidation("La fecha de inicio no puede ser posterior a la fecha de fin.");
+        if (v_fechaInicio > v_fechaFin) {
+            fn_asignarValidacion("La fecha de inicio no puede ser posterior a la fecha de fin.");
             return;
         }
-        const success = await exportar({
-            fechaInicio: startDate,
-            fechaFin: endDate,
-            tipoReporte: selectedReportType as TipoReporteAnulado,
+        const v_esExito = await fn_exportar({
+            fechaInicio: v_fechaInicio,
+            fechaFin: v_fechaFin,
+            tipoReporte: v_tipoReporteSeleccionado as TipoReporteAnulado,
         });
 
-        if (success) {
-            setIsModalOpen(true);
+        if (v_esExito) {
+            fn_asignarEstaModalAbierto(true);
         }
     };
 
     return (
         <div className={styles.mainContainer}>
             <div className={styles.formContainer}>
-                <Title variant="mid" tag="h3" className={styles.title}>
+                <Titulo variant="mid" tag="h3" className={styles.title}>
                     Parámetros de exportación
-                </Title>
-                {validation && <p role="alert">{validation}</p>}
+                </Titulo>
+                {v_validacion && <p role="alert">{v_validacion}</p>}
 
                 {/* Fecha de inicio */}
-                <FormField
+                <CampoFormulario
                     label="Fecha de inicio"
                     htmlFor="startDate"
                     required
                     className={styles.fieldStartDate}
                 >
-                    <Input
+                    <Entrada
                         id="startDate"
                         type="date"
-                        value={startDate}
-                        onChange={(e) => setStartDate(e.target.value)}
+                        value={v_fechaInicio}
+                        onChange={(e) => fn_asignarFechaInicio(e.target.value)}
                         placeholder="Ingresa la fecha de inicio"
                         // state={loading ? "disabled" : "default"}
                         required
                     />
-                </FormField>
+                </CampoFormulario>
 
                 {/* Fecha de fin */}
-                <FormField label="Fecha de fin" htmlFor="endDate" required className={styles.fieldEndDate}>
-                    <Input
+                <CampoFormulario
+                    label="Fecha de fin"
+                    htmlFor="endDate"
+                    required
+                    className={styles.fieldEndDate}
+                >
+                    <Entrada
                         id="endDate"
                         type="date"
-                        value={endDate}
-                        onChange={(e) => setEndDate(e.target.value)}
+                        value={v_fechaFin}
+                        onChange={(e) => fn_asignarFechaFin(e.target.value)}
                         placeholder="Ingresa la fecha de fin"
                         // state={loading ? "disabled" : "default"}
                         required
                     />
-                </FormField>
+                </CampoFormulario>
 
-                <FormField
+                <CampoFormulario
                     label="Tipo de Reporte"
                     htmlFor="reportType"
                     required
                     className={styles.fieldReportType}
                 >
-                    <Select
+                    <Selector
                         id="reportType"
-                        value={selectedReportType}
-                        onChange={(e) => setSelectedReportType(e.target.value as TipoReporteAnulado)}
-                        options={reportTypes}
+                        value={v_tipoReporteSeleccionado}
+                        onChange={(e) =>
+                            fn_asignarTipoReporteSeleccionado(e.target.value as TipoReporteAnulado)
+                        }
+                        options={TIPOS_REPORTE}
                         placeholder="Seleccionar tipo de reporte"
                     />
-                </FormField>
+                </CampoFormulario>
 
-                <Button
+                <Boton
                     variant="contained"
                     color="default"
-                    onClick={handleExecute}
+                    onClick={fn_manejarEjecucion}
                     className={styles.executeButton}
-                    state={loading ? "loading" : "default"}
+                    state={v_estaCargando ? "loading" : "default"}
                 >
-                    {loading ? "Generando..." : "Generar Reporte en Excel"}
-                </Button>
+                    {v_estaCargando ? "Generando..." : "Generar Reporte en Excel"}
+                </Boton>
 
-                {error && (
-                    <Text variant="caption" className={styles.errorText}>
-                        {error.message}
-                    </Text>
+                {v_error && (
+                    <Texto variant="caption" className={styles.errorText}>
+                        {v_error.message}
+                    </Texto>
                 )}
 
-                <Text variant="caption" className={styles.footerText}>
+                <Texto variant="caption" className={styles.footerText}>
                     Dirección de Informática · Municipalidad de Guatemala
-                </Text>
+                </Texto>
             </div>
-            <ModalContent
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
+            <ContenidoModal
+                isOpen={v_estaModalAbierto}
+                onClose={() => fn_asignarEstaModalAbierto(false)}
                 title="Excel generado correctamente"
                 description="El excel ha sido generado correctamente"
                 tone="success"

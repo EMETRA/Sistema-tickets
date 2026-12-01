@@ -1,6 +1,6 @@
 "use client";
-import { PlatformRoute } from "@/features/espacio/pantallas/PlatformRoute";
+import { RutaPlataforma } from "@/features/espacio/pantallas/RutaPlataforma";
 
-export default function ConfigPage() {
-    return <PlatformRoute section="accesos" />;
+export default function PaginaConfiguracion() {
+    return <RutaPlataforma section="accesos" />;
 }

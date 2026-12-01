@@ -81,7 +81,7 @@ las APIs. Las capturas de validación usan datos ficticios del laboratorio.
 pnpm typecheck
 pnpm test:integracion
 pnpm exec next build --webpack
-node scripts/verificar-cobertura-redisenio.cjs
+node scripts/verificar-rutas-catalogo.cjs
 node test/integracion/redisenio-browser.cjs
 node test/integracion/plataforma-browser.cjs
 node test/integracion/tickets-aplicaciones-browser.cjs

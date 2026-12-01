@@ -15,29 +15,29 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
-const panel = path.resolve(__dirname, "../..");
-const candidatos = process.env.TICKETS_API_DIR
+const PANEL = path.resolve(__dirname, "../..");
+const CANDIDATOS = process.env.TICKETS_API_DIR
     ? [process.env.TICKETS_API_DIR]
     : ["../../apis/api-tickets", "../api-tickets", "../apis/api-tickets"];
-const api = candidatos
-    .map((d) => path.resolve(panel, d))
+const API = CANDIDATOS
+    .map((d) => path.resolve(PANEL, d))
     .find((d) => fs.existsSync(path.join(d, "laboratorio/oracle/lab.cjs")));
-if (!api) {
+if (!API) {
     console.error(
         "No se encontró api-tickets con laboratorio/oracle/lab.cjs.\n" +
             "Buscado en: " +
-            candidatos.map((d) => path.resolve(panel, d)).join(", ") +
+            CANDIDATOS.map((d) => path.resolve(PANEL, d)).join(", ") +
             "\nClona api-tickets (rama QA) junto a este repositorio o define TICKETS_API_DIR.",
     );
     process.exit(1);
 }
-const lab = path.join(api, "laboratorio/oracle/lab.cjs");
-const env = { ...process.env, TICKETS_ORACLE_PANEL_DIR: panel };
-const ejecutar = (...args) => spawnSync(process.execPath, [lab, ...args], { stdio: "inherit", env }).status ?? 1;
+const LAB = path.join(API, "laboratorio/oracle/lab.cjs");
+const ENTORNO = { ...process.env, TICKETS_ORACLE_PANEL_DIR: PANEL };
+const fn_ejecutar = (...args) => spawnSync(process.execPath, [LAB, ...args], { stdio: "inherit", env: ENTORNO }).status ?? 1;
 
-const [comando, ...resto] = process.argv.slice(2);
-if (comando && !comando.startsWith("-")) process.exit(ejecutar(comando, ...resto));
+const [COMANDO, ...ARGUMENTOS_RESTANTES] = process.argv.slice(2);
+if (COMANDO && !COMANDO.startsWith("-")) process.exit(fn_ejecutar(COMANDO, ...ARGUMENTOS_RESTANTES));
 // Sin comando: levantar (idempotente) e iniciar.
-const levantado = ejecutar("levantar");
-if (levantado !== 0) process.exit(levantado);
-process.exit(ejecutar("iniciar", ...process.argv.slice(2)));
+const LEVANTADO = fn_ejecutar("levantar");
+if (LEVANTADO !== 0) process.exit(LEVANTADO);
+process.exit(fn_ejecutar("iniciar", ...process.argv.slice(2)));

@@ -6,7 +6,7 @@ test('la habilitación de incidencias solo agrega su volumen y rechaza alterar m
   const script=path.resolve(__dirname,'../../scripts/actualizar-servicio-preservando.py');
   const py=`import runpy,sys
 m=runpy.run_path(sys.argv[1])
-v=m['validar_montajes']
+v=m['fn_validar_montajes']
 old=[dict(Type='bind',Destination='/app/uploads',Source='/tmp/archivos-existentes',RW=True)]
 base=dict(services={'sistema-tickets-web':dict(volumes=[dict(type='bind',source='/tmp/archivos-existentes',target='/app/uploads')])},volumes={'tickets-incidencias':dict(name='proyecto_tickets-incidencias')})
 v(base,'sistema-tickets-web',old)

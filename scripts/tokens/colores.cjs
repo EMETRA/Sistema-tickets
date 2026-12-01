@@ -13,44 +13,44 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const root = path.resolve(__dirname, "../..");
-const baseFile = path.join(__dirname, "colores-base.json");
+const RAIZ = path.resolve(__dirname, "../..");
+const ARCHIVO_BASE = path.join(__dirname, "colores-base.json");
 const HEX = /(?<![\w-])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/g;
 
-function walk(dir, out = []) {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) walk(full, out);
-        else if (entry.name.endsWith(".scss")) out.push(full);
+function fn_recorrer(dir, out = []) {
+    for (const v_entrada of fs.readdirSync(dir, { withFileTypes: true })) {
+        const v_completo = path.join(dir, v_entrada.name);
+        if (v_entrada.isDirectory()) fn_recorrer(v_completo, out);
+        else if (v_entrada.name.endsWith(".scss")) out.push(v_completo);
     }
     return out;
 }
 
-const counts = {};
-for (const file of walk(path.join(root, "src"))) {
-    const rel = path.relative(root, file).split(path.sep).join("/");
-    if (rel.startsWith("src/compartido/tema/")) continue;
-    const text = fs.readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "");
-    const n = (text.match(HEX) || []).length;
-    if (n) counts[rel] = n;
+const CONTEOS = {};
+for (const v_archivo of fn_recorrer(path.join(RAIZ, "src"))) {
+    const v_rel = path.relative(RAIZ, v_archivo).split(path.sep).join("/");
+    if (v_rel.startsWith("src/compartido/tema/")) continue;
+    const v_texto = fs.readFileSync(v_archivo, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "");
+    const v_n = (v_texto.match(HEX) || []).length;
+    if (v_n) CONTEOS[v_rel] = v_n;
 }
-const total = Object.values(counts).reduce((a, b) => a + b, 0);
+const TOTAL = Object.values(CONTEOS).reduce((a, b) => a + b, 0);
 
 if (process.argv.includes("--base")) {
-    fs.writeFileSync(baseFile, JSON.stringify(Object.fromEntries(Object.entries(counts).sort()), null, 2) + "\n");
-    console.log(`Base actualizada: ${total} colores en ${Object.keys(counts).length} archivos.`);
+    fs.writeFileSync(ARCHIVO_BASE, JSON.stringify(Object.fromEntries(Object.entries(CONTEOS).sort()), null, 2) + "\n");
+    console.log(`Base actualizada: ${TOTAL} colores en ${Object.keys(CONTEOS).length} archivos.`);
 } else if (process.argv.includes("--check")) {
-    const base = JSON.parse(fs.readFileSync(baseFile, "utf8"));
-    const over = Object.entries(counts).filter(([f, n]) => n > (base[f] || 0));
-    if (over.length) {
-        for (const [f, n] of over) console.error(`${f}: ${n} colores escritos a mano (base ${base[f] || 0}).`);
+    const v_base = JSON.parse(fs.readFileSync(ARCHIVO_BASE, "utf8"));
+    const v_sobre = Object.entries(CONTEOS).filter(([f, n]) => n > (v_base[f] || 0));
+    if (v_sobre.length) {
+        for (const [v_f, v_n] of v_sobre) console.error(`${v_f}: ${v_n} colores escritos a mano (base ${v_base[v_f] || 0}).`);
         console.error("Usa un token del tema (var(--tickets-…)); ver docs/02-arquitectura/linea-visual.md.");
         process.exit(1);
     }
-    const baseTotal = Object.values(base).reduce((a, b) => a + b, 0);
-    console.log(`Colores escritos a mano: ${total} (base ${baseTotal}).`);
-    if (total < baseTotal) console.log("Bajaron: ejecuta `node scripts/tokens/colores.cjs --base` para fijar la nueva base.");
+    const v_totalBase = Object.values(v_base).reduce((a, b) => a + b, 0);
+    console.log(`Colores escritos a mano: ${TOTAL} (base ${v_totalBase}).`);
+    if (TOTAL < v_totalBase) console.log("Bajaron: ejecuta `node scripts/tokens/colores.cjs --base` para fijar la nueva base.");
 } else {
-    for (const [f, n] of Object.entries(counts).sort((a, b) => b[1] - a[1])) console.log(String(n).padStart(4), f);
-    console.log(`Total: ${total}`);
+    for (const [v_f, v_n] of Object.entries(CONTEOS).sort((a, b) => b[1] - a[1])) console.log(String(v_n).padStart(4), v_f);
+    console.log(`Total: ${TOTAL}`);
 }

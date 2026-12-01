@@ -2,36 +2,36 @@
 const http = require("node:http");
 const { randomUUID, createHash } = require("node:crypto");
 const { parse, getOperationAST, valueFromASTUntyped } = require("graphql");
-const { State, definitions, clone, now } = require("./estado.cjs");
-const ticketLabels = require('./ticket-labels.cjs');
-const assets = require('./activos-ejemplo.cjs');
-const fail = (status, message) => {
+const { State: Estado, definitions: DEFINICIONES, clone: fn_clonar, now: fn_obtenerAhora } = require("./estado.cjs");
+const ETIQUETAS_TICKET = require('./etiquetas-ticket.cjs');
+const ACTIVOS = require('./activos-ejemplo.cjs');
+const fn_fallar = (status, message) => {
   throw Object.assign(new Error(message), { status });
 };
-const stable = (v) =>
+const fn_obtenerEstable = (v) =>
   JSON.stringify(
     v && typeof v === "object"
       ? Array.isArray(v)
-        ? v.map((x) => JSON.parse(stable(x)))
+        ? v.map((x) => JSON.parse(fn_obtenerEstable(x)))
         : Object.fromEntries(
             Object.keys(v)
               .sort()
-              .map((k) => [k, JSON.parse(stable(v[k] ?? null))]),
+              .map((k) => [k, JSON.parse(fn_obtenerEstable(v[k] ?? null))]),
           )
       : (v ?? null),
   );
-const hash = (v) => createHash("sha256").update(stable(v)).digest("hex");
-const page = (items, q) => {
-  const offset = Math.max(0, Math.min(1000000, Number(q.get("offset")) || 0)),
-    limit = Math.max(1, Math.min(100, Number(q.get("limit")) || 25));
+const fn_obtenerHash = (v) => createHash("sha256").update(fn_obtenerEstable(v)).digest("hex");
+const fn_obtenerPagina = (items, q) => {
+  const v_desplazamiento = Math.max(0, Math.min(1000000, Number(q.get("offset")) || 0)),
+    v_limite = Math.max(1, Math.min(100, Number(q.get("limit")) || 25));
   return {
-    items: items.slice(offset, offset + limit),
+    items: items.slice(v_desplazamiento, v_desplazamiento + v_limite),
     total: items.length,
-    offset,
-    limit,
+    offset: v_desplazamiento,
+    limit: v_limite,
   };
 };
-const statuses = [
+const ESTADOS = [
   "",
   "Sin asignar",
   "Asignado",
@@ -39,56 +39,56 @@ const statuses = [
   "Cancelado",
   "Resuelto",
 ];
-function effective(s, id) {
-  const u = s.users.find((u) => u.id === Number(id));
-  if (!u) fail(404, "Usuario ficticio no encontrado.");
-  const roles = [
+function fn_obtenerEfectivo(s, id) {
+  const v_u = s.users.find((u) => u.id === Number(id));
+  if (!v_u) fn_fallar(404, "Usuario ficticio no encontrado.");
+  const v_roles = [
     ...new Set([
       ...s.catalog.profileRoles
-        .filter((x) => x.perfilId === u.perfilId)
+        .filter((x) => x.perfilId === v_u.perfilId)
         .map((x) => x.rolId),
-      ...u.roles,
+      ...v_u.roles,
     ]),
   ];
-  const ids = new Set([
+  const v_ids = new Set([
     ...s.catalog.rolePermissions
-      .filter((x) => roles.includes(x.rolId))
+      .filter((x) => v_roles.includes(x.rolId))
       .map((x) => x.permisoId),
-    ...u.permisos,
+    ...v_u.permisos,
   ]);
   return {
-    usuarioId: u.id,
-    perfilId: u.perfilId,
-    roles,
-    rolesAdicionales: u.roles,
-    permisosAdicionales: u.permisos,
-    permisos: s.catalog.permissions.filter((p) => ids.has(p.id)),
+    usuarioId: v_u.id,
+    perfilId: v_u.perfilId,
+    roles: v_roles,
+    rolesAdicionales: v_u.roles,
+    permisosAdicionales: v_u.permisos,
+    permisos: s.catalog.permissions.filter((p) => v_ids.has(p.id)),
   };
 }
-function actor(s, id) {
-  const u = s.users.find((x) => x.id === Number(id));
-  if (!u) fail(401, "Elige un perfil en el laboratorio.");
-  const access = effective(s, u.id);
+function fn_obtenerActor(s, id) {
+  const v_u = s.users.find((x) => x.id === Number(id));
+  if (!v_u) fn_fallar(401, "Elige un perfil en el laboratorio.");
+  const v_tieneAcceso = fn_obtenerEfectivo(s, v_u.id);
   return {
-    ...u,
-    permissions: new Set(access.permisos.map((p) => p.nombre)),
-    admin: access.permisos.some((p) => p.nombre === "TICKETS_ADMINISTRAR"),
+    ...v_u,
+    permissions: new Set(v_tieneAcceso.permisos.map((p) => p.nombre)),
+    admin: v_tieneAcceso.permisos.some((p) => p.nombre === "TICKETS_ADMINISTRAR"),
   };
 }
-const has = (a, p) => a.admin || a.permissions.has(p);
-const manager = (a) => a.admin || a.mode === "JEFATURA";
-function allowed(a, type, op) {
-  const d = definitions[type];
-  if (!d) return false;
-  if (a.admin) return !(d.immutable && ["EDITAR", "ELIMINAR"].includes(op));
-  if (d.adminOnly && op !== "LEER") return false;
+const fn_tiene = (a, p) => a.admin || a.permissions.has(p);
+const fn_obtenerGestor = (a) => a.admin || a.mode === "JEFATURA";
+function fn_estaPermitido(a, type, op) {
+  const v_d = DEFINICIONES[type];
+  if (!v_d) return false;
+  if (a.admin) return !(v_d.immutable && ["EDITAR", "ELIMINAR"].includes(op));
+  if (v_d.adminOnly && op !== "LEER") return false;
   return (
-    (d.audience === "everyone" && op === "LEER") ||
-    (type === "solicitudes" && op === "INSERTAR" && manager(a)) ||
-    has(a, d.permission + "_" + op)
+    (v_d.audience === "everyone" && op === "LEER") ||
+    (type === "solicitudes" && op === "INSERTAR" && fn_obtenerGestor(a)) ||
+    fn_tiene(a, v_d.permission + "_" + op)
   );
 }
-function visible(a, r) {
+function fn_esVisible(a, r) {
   return (
     !r.eliminadoEn &&
     (a.admin ||
@@ -98,18 +98,18 @@ function visible(a, r) {
         : r.equipoId === a.equipoId))
   );
 }
-function get(s, a, type, id, op = "LEER") {
-  if (!allowed(a, type, op))
-    fail(403, "Sin permiso para esta operación en el perfil de prueba.");
-  const r = s.resources[type]?.find((x) => x.id === id);
-  if (!r || !visible(a, r))
-    fail(404, "Registro no disponible en el alcance del perfil de prueba.");
-  return r;
+function fn_obtener(s, a, type, id, op = "LEER") {
+  if (!fn_estaPermitido(a, type, op))
+    fn_fallar(403, "Sin permiso para esta operación en el perfil de prueba.");
+  const v_r = s.resources[type]?.find((x) => x.id === id);
+  if (!v_r || !fn_esVisible(a, v_r))
+    fn_fallar(404, "Registro no disponible en el alcance del perfil de prueba.");
+  return v_r;
 }
-function requireAdmin(a) {
-  if (!a.admin) fail(403, "Administración requerida.");
+function fn_exigirAdministrador(a) {
+  if (!a.admin) fn_fallar(403, "Administración requerida.");
 }
-function audit(s, a, tipo, registroId, accion, antes, despues, body, proof) {
+function fn_obtenerAuditoria(s, a, tipo, registroId, accion, antes, despues, body, proof) {
   s.audit.unshift({
     id: randomUUID(),
     actor: a.nombre,
@@ -117,136 +117,136 @@ function audit(s, a, tipo, registroId, accion, antes, despues, body, proof) {
     tipo,
     registroId,
     accion,
-    antes: clone(antes ?? null),
-    despues: clone(despues ?? null),
+    antes: fn_clonar(antes ?? null),
+    despues: fn_clonar(despues ?? null),
     resultado: "CORRECTO",
-    fecha: now(),
+    fecha: fn_obtenerAhora(),
     solicitudId: body.requestId,
     revisadoEn: proof?.revisadoEn ?? null,
     confirmadoEn: proof?.confirmadoEn ?? null,
   });
 }
-function command(s, a, req, p, body, fn) {
+function fn_obtenerComando(s, a, req, p, body, fn) {
   if (!/^[a-f0-9-]{36}$/i.test(body.requestId || ""))
-    fail(400, "La acción requiere un requestId.");
-  const digest = hash({ method: req.method, path: p, body }),
-    prior = s.commands[body.requestId];
-  if (prior) {
-    if (prior.actor !== a.id || prior.hash !== digest)
-      fail(409, "El identificador ya fue usado con otra acción.");
-    return clone(prior.result);
+    fn_fallar(400, "La acción requiere un requestId.");
+  const v_resumen = fn_obtenerHash({ method: req.method, path: p, body }),
+    v_comandoPrevio = s.commands[body.requestId];
+  if (v_comandoPrevio) {
+    if (v_comandoPrevio.actor !== a.id || v_comandoPrevio.hash !== v_resumen)
+      fn_fallar(409, "El identificador ya fue usado con otra acción.");
+    return fn_clonar(v_comandoPrevio.result);
   }
-  const proof = s.confirmations[req.headers["x-ticket-confirmation"]];
+  const v_prueba = s.confirmations[req.headers["x-ticket-confirmation"]];
   if (
     a.admin &&
-    (!proof ||
-      proof.actor !== a.id ||
-      proof.hash !== digest ||
-      proof.paso !== 2 ||
-      proof.usado ||
-      Date.now() > proof.expira)
+    (!v_prueba ||
+      v_prueba.actor !== a.id ||
+      v_prueba.hash !== v_resumen ||
+      v_prueba.paso !== 2 ||
+      v_prueba.usado ||
+      Date.now() > v_prueba.expira)
   )
-    fail(409, "Se requieren las dos confirmaciones vigentes para esta acción.");
-  const result = fn(proof);
-  if (result instanceof Promise)
-    fail(500, "Acción local asíncrona no permitida.");
-  if (proof) proof.usado = true;
+    fn_fallar(409, "Se requieren las dos confirmaciones vigentes para esta acción.");
+  const v_resultado = fn(v_prueba);
+  if (v_resultado instanceof Promise)
+    fn_fallar(500, "Acción local asíncrona no permitida.");
+  if (v_prueba) v_prueba.usado = true;
   s.commands[body.requestId] = {
     actor: a.id,
-    hash: digest,
-    result: clone(result),
+    hash: v_resumen,
+    result: fn_clonar(v_resultado),
   };
-  return result;
+  return v_resultado;
 }
-function verifyVersion(row, body) {
+function fn_verificarVersion(row, body) {
   if (Number(body.version) !== row.version)
-    fail(409, "El registro cambió. Actualiza antes de guardar.");
+    fn_fallar(409, "El registro cambió. Actualiza antes de guardar.");
 }
 // Mismas reglas que el API (api-tickets: platform.validation.ts validData y records.save),
 // para que lo que pasa en el laboratorio también pase en QA. Normaliza data en el lugar.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-function validate(type, data, { request = false } = {}) {
-  const d = definitions[type];
-  if (!d) fail(404, "Recurso no encontrado.");
-  if (!data || typeof data !== "object" || Array.isArray(data)) fail(400, "Datos inválidos");
-  const allowed = ["nombre", "equipoId", "visibilidad", "estado", "datos"];
-  if (request && Object.keys(data).some((k) => !allowed.includes(k)))
-    fail(400, "La solicitud contiene campos no permitidos");
-  const nombre = String(data.nombre || "").trim();
+function fn_validar(type, data, { request = false } = {}) {
+  const v_d = DEFINICIONES[type];
+  if (!v_d) fn_fallar(404, "Recurso no encontrado.");
+  if (!data || typeof data !== "object" || Array.isArray(data)) fn_fallar(400, "Datos inválidos");
+  const v_permitido = ["nombre", "equipoId", "visibilidad", "estado", "datos"];
+  if (request && Object.keys(data).some((k) => !v_permitido.includes(k)))
+    fn_fallar(400, "La solicitud contiene campos no permitidos");
+  const v_nombre = String(data.nombre || "").trim();
   // Como el API: NOMBRE es VARCHAR2(200 BYTE), se mide en bytes UTF-8.
-  if (!nombre || Buffer.byteLength(nombre, "utf8") > 200)
-    fail(400, "Ingresa un nombre de hasta 200 caracteres (las letras con tilde o ñ cuentan como dos)");
-  data.nombre = nombre;
+  if (!v_nombre || Buffer.byteLength(v_nombre, "utf8") > 200)
+    fn_fallar(400, "Ingresa un nombre de hasta 200 caracteres (las letras con tilde o ñ cuentan como dos)");
+  data.nombre = v_nombre;
   if (!data.equipoId && !["equipos", "modulos"].includes(type))
-    fail(400, "Selecciona el equipo de trabajo");
-  const visibilidad = String(data.visibilidad || "EQUIPO");
+    fn_fallar(400, "Selecciona el equipo de trabajo");
+  const v_visibilidad = String(data.visibilidad || "EQUIPO");
   if (
-    !["PRIVADA", "EQUIPO", "EMPRESA"].includes(visibilidad) ||
-    (visibilidad === "EMPRESA" && type !== "actividades") ||
-    (type === "solicitudes" && visibilidad !== "PRIVADA")
+    !["PRIVADA", "EQUIPO", "EMPRESA"].includes(v_visibilidad) ||
+    (v_visibilidad === "EMPRESA" && type !== "actividades") ||
+    (type === "solicitudes" && v_visibilidad !== "PRIVADA")
   )
-    fail(400, "Visibilidad no permitida para este módulo");
-  const raw = data.datos && typeof data.datos === "object" && !Array.isArray(data.datos) ? { ...data.datos } : fail(400, "Datos inválidos");
-  delete raw._rrhh;
-  delete raw._automatico;
-  delete raw._inventario;
-  const keys = d.fields.map((f) => f.key);
-  if (Object.keys(raw).some((k) => !keys.includes(k)))
-    fail(400, "La solicitud contiene campos no permitidos");
-  const out = {};
-  for (const f of d.fields) {
-    let v = raw[f.key];
-    if (v === "" || v === null || v === undefined) {
-      if (f.required) fail(400, "Completa " + f.label);
+    fn_fallar(400, "Visibilidad no permitida para este módulo");
+  const v_crudo = data.datos && typeof data.datos === "object" && !Array.isArray(data.datos) ? { ...data.datos } : fn_fallar(400, "Datos inválidos");
+  delete v_crudo._rrhh;
+  delete v_crudo._automatico;
+  delete v_crudo._inventario;
+  const v_claves = v_d.fields.map((f) => f.key);
+  if (Object.keys(v_crudo).some((k) => !v_claves.includes(k)))
+    fn_fallar(400, "La solicitud contiene campos no permitidos");
+  const v_salida = {};
+  for (const v_f of v_d.fields) {
+    let v_v = v_crudo[v_f.key];
+    if (v_v === "" || v_v === null || v_v === undefined) {
+      if (v_f.required) fn_fallar(400, "Completa " + v_f.label);
       continue;
     }
-    if (f.type === "boolean") {
-      if (typeof v !== "boolean") fail(400, "Revisa " + f.label);
-    } else if (f.type === "number" || f.type === "user") {
-      const n = Number(v);
-      if (!Number.isSafeInteger(n) || n < (f.min ?? 1) || n > (f.max ?? Number.MAX_SAFE_INTEGER))
-        fail(400, "Valor numérico inválido");
-      v = n;
-    } else if (f.type === "list") {
-      if (!Array.isArray(v) || v.length > 100 || v.some((x) => !Number.isSafeInteger(x) || x <= 0))
-        fail(400, "Revisa " + f.label);
-      v = [...new Set(v)];
+    if (v_f.type === "boolean") {
+      if (typeof v_v !== "boolean") fn_fallar(400, "Revisa " + v_f.label);
+    } else if (v_f.type === "number" || v_f.type === "user") {
+      const v_n = Number(v_v);
+      if (!Number.isSafeInteger(v_n) || v_n < (v_f.min ?? 1) || v_n > (v_f.max ?? Number.MAX_SAFE_INTEGER))
+        fn_fallar(400, "Valor numérico inválido");
+      v_v = v_n;
+    } else if (v_f.type === "list") {
+      if (!Array.isArray(v_v) || v_v.length > 100 || v_v.some((x) => !Number.isSafeInteger(x) || x <= 0))
+        fn_fallar(400, "Revisa " + v_f.label);
+      v_v = [...new Set(v_v)];
     } else {
-      if (typeof v !== "string" || v.length > (f.type === "textarea" ? 8000 : 500))
-        fail(400, "Revisa " + f.label);
-      v = v.trim();
-      if (f.required && !v) fail(400, "Completa " + f.label);
-      if (f.type === "select" && !f.options?.includes(v)) fail(400, "Opción no permitida: " + f.label);
-      if (f.type === "ref" && !UUID.test(v)) fail(400, "Identificador inválido");
-      if (f.type === "datetime") {
-        if (!/^\d{4}-\d\d-\d\dT/.test(v) || !Number.isFinite(Date.parse(v))) fail(400, "Fecha inválida");
-        v = new Date(v).toISOString();
+      if (typeof v_v !== "string" || v_v.length > (v_f.type === "textarea" ? 8000 : 500))
+        fn_fallar(400, "Revisa " + v_f.label);
+      v_v = v_v.trim();
+      if (v_f.required && !v_v) fn_fallar(400, "Completa " + v_f.label);
+      if (v_f.type === "select" && !v_f.options?.includes(v_v)) fn_fallar(400, "Opción no permitida: " + v_f.label);
+      if (v_f.type === "ref" && !UUID.test(v_v)) fn_fallar(400, "Identificador inválido");
+      if (v_f.type === "datetime") {
+        if (!/^\d{4}-\d\d-\d\dT/.test(v_v) || !Number.isFinite(Date.parse(v_v))) fn_fallar(400, "Fecha inválida");
+        v_v = new Date(v_v).toISOString();
       }
       if (
-        f.type === "date" &&
-        (!/^\d{4}-\d\d-\d\d$/.test(v) || !Number.isFinite(Date.parse(v)) || new Date(v).toISOString().slice(0, 10) !== v)
+        v_f.type === "date" &&
+        (!/^\d{4}-\d\d-\d\d$/.test(v_v) || !Number.isFinite(Date.parse(v_v)) || new Date(v_v).toISOString().slice(0, 10) !== v_v)
       )
-        fail(400, "Fecha inválida");
-      if (f.type === "url" && v) {
-        let url;
+        fn_fallar(400, "Fecha inválida");
+      if (v_f.type === "url" && v_v) {
+        let v_url;
         try {
-          url = new URL(v);
+          v_url = new URL(v_v);
         } catch {
-          fail(400, "URL inválida");
+          fn_fallar(400, "URL inválida");
         }
-        if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) fail(400, "URL inválida");
+        if (!["https:", "http:"].includes(v_url.protocol) || v_url.username || v_url.password) fn_fallar(400, "URL inválida");
       }
     }
-    out[f.key] = v;
+    v_salida[v_f.key] = v_v;
   }
-  if (JSON.stringify(out).length > 24000) fail(400, "El registro supera el tamaño permitido");
-  if (type === "actividades" && Date.parse(out.fin) <= Date.parse(out.inicio))
-    fail(400, "La finalización debe ser posterior al inicio");
+  if (JSON.stringify(v_salida).length > 24000) fn_fallar(400, "El registro supera el tamaño permitido");
+  if (type === "actividades" && Date.parse(v_salida.fin) <= Date.parse(v_salida.inicio))
+    fn_fallar(400, "La finalización debe ser posterior al inicio");
   // Se conservan las claves internas que el servidor mantiene (RRHH, inventario, detección automática).
-  for (const k of ["_rrhh", "_automatico", "_inventario"]) if (data.datos[k] !== undefined) out[k] = data.datos[k];
-  data.datos = out;
+  for (const v_k of ["_rrhh", "_automatico", "_inventario"]) if (data.datos[v_k] !== undefined) v_salida[v_k] = data.datos[v_k];
+  data.datos = v_salida;
 }
-function catalog(s) {
+function fn_obtenerCatalogo(s) {
   return {
     ...s.catalog,
     users: s.users.map((u) => ({
@@ -263,93 +263,93 @@ function catalog(s) {
     usersTruncated: false,
   };
 }
-function labels(s, r) {
-  const result = {};
-  for (const [k, v] of Object.entries(r.datos)) {
-    const field = Object.values(definitions)
+function fn_obtenerEtiquetas(s, r) {
+  const v_resultado = {};
+  for (const [v_k, v_v] of Object.entries(r.datos)) {
+    const v_campo = Object.values(DEFINICIONES)
       .flatMap((d) => d.fields)
-      .find((f) => f.key === k);
-    if (field?.type === "user")
-      result[k] = s.users.find((u) => u.id === Number(v))?.nombre;
-    else if (field?.resource)
-      result[k] = s.resources[field.resource]?.find((x) => x.id === v)?.nombre;
+      .find((f) => f.key === v_k);
+    if (v_campo?.type === "user")
+      v_resultado[v_k] = s.users.find((u) => u.id === Number(v_v))?.nombre;
+    else if (v_campo?.resource)
+      v_resultado[v_k] = s.resources[v_campo.resource]?.find((x) => x.id === v_v)?.nombre;
   }
-  return result;
+  return v_resultado;
 }
-function ticketDto(s, t) {
-  const n = (id) =>
+function fn_obtenerDtoTicket(s, t) {
+  const fn_aNumero = (id) =>
     s.users.find((x) => x.id === id)?.nombre || "Usuario ficticio";
   return {
     ...t,
     id: String(t.id),
     creador: {
       id: String(t.usuarioCreadorId),
-      nombre: n(t.usuarioCreadorId),
+      nombre: fn_aNumero(t.usuarioCreadorId),
       avatar: null,
     },
     asignado: t.usuarioAsignadoId
       ? {
           id: String(t.usuarioAsignadoId),
-          nombre: n(t.usuarioAsignadoId),
+          nombre: fn_aNumero(t.usuarioAsignadoId),
           avatar: null,
         }
       : null,
-    usuarioCreadorNombre: n(t.usuarioCreadorId),
-    usuarioAsignadoNombre: t.usuarioAsignadoId ? n(t.usuarioAsignadoId) : null,
+    usuarioCreadorNombre: fn_aNumero(t.usuarioCreadorId),
+    usuarioAsignadoNombre: t.usuarioAsignadoId ? fn_aNumero(t.usuarioAsignadoId) : null,
     categoriaNombre: "Soporte local",
     prioridadNombre: "Normal",
-    estadoNombre: statuses[t.estadoId],
+    estadoNombre: ESTADOS[t.estadoId],
     fechaCierre: t.estadoId >= 4 ? t.fechaActualizacion : null,
   };
 }
-const canTicket = (a, t, s) =>
+const fn_puedeTicket = (a, t, s) =>
   a.admin ||
   a.mode === "ASIGNACION" ||
   t.usuarioCreadorId === a.id ||
   t.usuarioAsignadoId === a.id ||
-  (manager(a) &&
+  (fn_obtenerGestor(a) &&
     s.users.some(
       (u) => u.id === t.usuarioCreadorId && u.equipoId === a.equipoId,
     ));
-function requestPlan(s, r) {
-  const d = r.datos,
-    current = d.usuarioDestinoId
-      ? effective(s, d.usuarioDestinoId)
+function fn_solicitarPlan(s, r) {
+  const v_d = r.datos,
+    v_actual = v_d.usuarioDestinoId
+      ? fn_obtenerEfectivo(s, v_d.usuarioDestinoId)
       : { permisos: [] },
-    target = d.copiarUsuarioId
-      ? effective(s, d.copiarUsuarioId).permisos
+    v_destino = v_d.copiarUsuarioId
+      ? fn_obtenerEfectivo(s, v_d.copiarUsuarioId).permisos
       : s.catalog.permissions.filter(
           (p) =>
-            (d.permisos || []).includes(p.id) ||
+            (v_d.permisos || []).includes(p.id) ||
             s.catalog.rolePermissions.some(
               (x) =>
                 x.permisoId === p.id &&
                 [
-                  ...(d.roles || []),
+                  ...(v_d.roles || []),
                   ...s.catalog.profileRoles
-                    .filter((y) => y.perfilId === Number(d.perfilId))
+                    .filter((y) => y.perfilId === Number(v_d.perfilId))
                     .map((y) => y.rolId),
                 ].includes(x.rolId),
             ),
         );
   return {
     accessVersion: s.catalog.version,
-    agregar: target.filter((p) => !current.permisos.some((c) => c.id === p.id)),
+    agregar: v_destino.filter((p) => !v_actual.permisos.some((c) => c.id === p.id)),
     retirar: [],
-    copiaIndependiente: !!d.copiarUsuarioId,
+    copiaIndependiente: !!v_d.copiarUsuarioId,
   };
 }
-async function createLab(file, options = {}) {
-  const state = await new State(file).open(),
-    sessions = new Map(),
-    failures = [];
-  function createSession(id) {
-    actor(state.data, id);
-    const token = "laboratorio-" + randomUUID();
-    sessions.set(token, Number(id));
-    return { token, user: userProfile(actor(state.data, id)) };
+async function fn_crearLab(file, options = {}) {
+  const v_estado = await new Estado(file).open(),
+    v_sesiones = new Map(),
+    v_fallos = [];
+  function fn_crearSesion(id) {
+    fn_obtenerActor(v_estado.data, id);
+    const v_token = "laboratorio-" + randomUUID();
+    v_sesiones.set(v_token, Number(id));
+    return { token: v_token, user: fn_obtenerPerfilUsuario(fn_obtenerActor(v_estado.data, id)) };
   }
-  function userProfile(a) {
+  function fn_obtenerPerfilUsuario(a) {
     return {
       id_usuario: String(a.id),
       nombre: a.nombre,
@@ -357,7 +357,7 @@ async function createLab(file, options = {}) {
       rol: a.rol,
       permisos: [...a.permissions],
       departamento:
-        a.equipoId === state.data.ids.it
+        a.equipoId === v_estado.data.ids.it
           ? "Informática ficticia"
           : "Contabilidad ficticia",
       perfil: { id: a.perfilId, nombre: "Perfil de laboratorio" },
@@ -365,15 +365,15 @@ async function createLab(file, options = {}) {
       avatar: null,
     };
   }
-  function bootstrap(s, a) {
+  function fn_obtenerArranque(s, a) {
     return {
       enabled: true,
       inventoryConnected: !!s.assetExample,
       defaultTicketTeamId: s.ids.it,
       actor: { id: a.id, nombre: a.nombre, admin: a.admin, mode: a.mode },
       definitions: Object.fromEntries(
-        Object.entries(definitions)
-          .filter(([k]) => allowed(a, k, "LEER"))
+        Object.entries(DEFINICIONES)
+          .filter(([k]) => fn_estaPermitido(a, k, "LEER"))
           .map(([k, d]) => [
             k,
             {
@@ -382,7 +382,7 @@ async function createLab(file, options = {}) {
               actions: Object.fromEntries(
                 ["LEER", "INSERTAR", "EDITAR", "ELIMINAR"].map((o) => [
                   o,
-                  allowed(a, k, o),
+                  fn_estaPermitido(a, k, o),
                 ]),
               ),
             },
@@ -405,10 +405,10 @@ async function createLab(file, options = {}) {
       ],
       capabilities: {
         assign: a.admin || a.mode === "ASIGNACION",
-        attend: has(a, "TICKETS_ATENDER"),
-        audit: has(a, "TICKETS_AUDITORIA_LEER"),
-        logs: has(a, "TICKETS_LOGS_LEER"),
-        teamMetrics: manager(a),
+        attend: fn_tiene(a, "TICKETS_ATENDER"),
+        audit: fn_tiene(a, "TICKETS_AUDITORIA_LEER"),
+        logs: fn_tiene(a, "TICKETS_LOGS_LEER"),
+        teamMetrics: fn_obtenerGestor(a),
         // Como platform.service.ts del API: «Personas y accesos» → permisos corporativos si tiene mod06.
         // Permisos corporativos (mod06) es sensible: solo administración o un permiso explícito.
         corporateAccess: !!(a.admin || s.moduleAccess?.[a.id]?.mod06?.allowed),
@@ -417,187 +417,187 @@ async function createLab(file, options = {}) {
     };
   }
   // Acceso a un módulo del catálogo (como platform.service.ts moduleAccess del API).
-  function moduleAccess(s, a, id) {
-    const custom = s.moduleAccess?.[a.id]?.[id];
-    if (custom) return { moduloId:id, ...custom };
-    const visible = Object.values(s.applicationCatalog || {}).some(app => Object.values(app.sections || {}).some(section => (section.modules || []).some(module => module.id===id)));
-    const actions = { LEER:!!(a.admin || visible), INSERTAR:!!a.admin, EDITAR:!!a.admin, ELIMINAR:!!a.admin };
-    return { moduloId:id, allowed:actions.LEER && (!['proc01','mod01','mod10'].includes(id) || actions.INSERTAR), actions };
+  function fn_obtenerAccesoModulo(s, a, id) {
+    const v_personalizado = s.moduleAccess?.[a.id]?.[id];
+    if (v_personalizado) return { moduloId:id, ...v_personalizado };
+    const v_estaVisible = Object.values(s.applicationCatalog || {}).some(app => Object.values(app.sections || {}).some(section => (section.modules || []).some(module => module.id===id)));
+    const v_acciones = { LEER:!!(a.admin || v_estaVisible), INSERTAR:!!a.admin, EDITAR:!!a.admin, ELIMINAR:!!a.admin };
+    return { moduloId:id, allowed:v_acciones.LEER && (!['proc01','mod01','mod10'].includes(id) || v_acciones.INSERTAR), actions: v_acciones };
   }
-  function dispatch(s, a, req, url, body, upload) {
-    const p = url.pathname.replace(/^\/platform/, ""),
-      parts = p.split("/").filter(Boolean),
-      q = url.searchParams;
-    if (p === "/bootstrap") return bootstrap(s, a);
-    if (p === "/organization/people") {
-      if (!a.admin) fail(403, "Solo Informática consulta el directorio institucional.");
-      return {empresa:97,personal:s.users.map(u=>({empresa:97,empleado:9000000+u.id,nombre:u.nombre,puesto:u.rol,unidadCodigo:u.equipoId===s.ids.it?1:2,unidad:u.equipoId===s.ids.it?'Informática ficticia':'Contabilidad ficticia',sinUnidad:false,cuentasHabilitadas:1,usuariosIds:[u.id]})).concat(s.assetExample?assets.people():[])};
+  function fn_despachar(s, a, req, url, body, upload) {
+    const v_p = url.pathname.replace(/^\/platform/, ""),
+      v_partes = v_p.split("/").filter(Boolean),
+      v_consulta = url.searchParams;
+    if (v_p === "/bootstrap") return fn_obtenerArranque(s, a);
+    if (v_p === "/organization/people") {
+      if (!a.admin) fn_fallar(403, "Solo Informática consulta el directorio institucional.");
+      return {empresa:97,personal:s.users.map(u=>({empresa:97,empleado:9000000+u.id,nombre:u.nombre,puesto:u.rol,unidadCodigo:u.equipoId===s.ids.it?1:2,unidad:u.equipoId===s.ids.it?'Informática ficticia':'Contabilidad ficticia',sinUnidad:false,cuentasHabilitadas:1,usuariosIds:[u.id]})).concat(s.assetExample?ACTIVOS.people():[])};
     }
-    if (p === "/catalog") return s.applicationCatalog || {}; // Catálogo ficticio explícito de los recorridos; sin trámites externos.
-    if (parts[0] === 'module-access') return moduleAccess(s, a, parts[1]);
-    if (p === "/people")
+    if (v_p === "/catalog") return s.applicationCatalog || {}; // Catálogo ficticio explícito de los recorridos; sin trámites externos.
+    if (v_partes[0] === 'module-access') return fn_obtenerAccesoModulo(s, a, v_partes[1]);
+    if (v_p === "/people")
       return s.users
         .filter(
           (u) =>
             (a.admin ||
-              manager(a) ||
+              fn_obtenerGestor(a) ||
               u.equipoId === a.equipoId ||
               u.id === a.id) &&
-            u.nombre.toLowerCase().includes((q.get("q") || "").toLowerCase()),
+            u.nombre.toLowerCase().includes((v_consulta.get("q") || "").toLowerCase()),
         )
         .map((u) => ({ id: u.id, nombre: u.nombre }));
-    if (p === "/access-options") {
-      if (!manager(a)) fail(403, "Jefatura requerida.");
-      return catalog(s);
+    if (v_p === "/access-options") {
+      if (!fn_obtenerGestor(a)) fn_fallar(403, "Jefatura requerida.");
+      return fn_obtenerCatalogo(s);
     }
-    if (p === "/confirmations/review") {
-      requireAdmin(a);
-      const id = randomUUID();
-      s.confirmations[id] = {
+    if (v_p === "/confirmations/review") {
+      fn_exigirAdministrador(a);
+      const v_id = randomUUID();
+      s.confirmations[v_id] = {
         actor: a.id,
-        hash: hash({
+        hash: fn_obtenerHash({
           method: body.method,
           path: body.path,
           body: body.body,
         }),
         paso: 1,
         expira: Date.now() + 600000,
-        revisadoEn: now(),
+        revisadoEn: fn_obtenerAhora(),
       };
-      return { id, paso: 1 };
+      return { id: v_id, paso: 1 };
     }
-    if (parts[0] === "confirmations" && parts[2] === "confirm") {
-      const f = s.confirmations[parts[1]];
+    if (v_partes[0] === "confirmations" && v_partes[2] === "confirm") {
+      const v_f = s.confirmations[v_partes[1]];
       if (
         !a.admin ||
-        !f ||
-        f.actor !== a.id ||
-        f.paso !== 1 ||
-        Date.now() > f.expira
+        !v_f ||
+        v_f.actor !== a.id ||
+        v_f.paso !== 1 ||
+        Date.now() > v_f.expira
       )
-        fail(409, "La revisión no está vigente.");
-      f.paso = 2;
-      f.confirmadoEn = now();
-      return { id: parts[1], paso: 2 };
+        fn_fallar(409, "La revisión no está vigente.");
+      v_f.paso = 2;
+      v_f.confirmadoEn = fn_obtenerAhora();
+      return { id: v_partes[1], paso: 2 };
     }
-    if (p === "/audit") {
-      if (!has(a, "TICKETS_AUDITORIA_LEER"))
-        fail(403, "Sin acceso a auditoría.");
-      return page(
+    if (v_p === "/audit") {
+      if (!fn_tiene(a, "TICKETS_AUDITORIA_LEER"))
+        fn_fallar(403, "Sin acceso a auditoría.");
+      return fn_obtenerPagina(
         s.audit.filter(
           (r) =>
             (a.admin || r.actorId === a.id) &&
-            (!q.get("tipo") || q.get("tipo") === r.tipo) &&
-            (!q.get("resultado") || q.get("resultado") === r.resultado),
+            (!v_consulta.get("tipo") || v_consulta.get("tipo") === r.tipo) &&
+            (!v_consulta.get("resultado") || v_consulta.get("resultado") === r.resultado),
         ),
-        q,
+        v_consulta,
       );
     }
-    if (p === "/metrics") {
-      const team = q.get("equipoId");
-      if (team && (!manager(a) || (!a.admin && team !== a.equipoId)))
-        fail(403, "Sin acceso al equipo.");
-      const people = team
-          ? s.users.filter((u) => u.equipoId === team).map((u) => u.id)
+    if (v_p === "/metrics") {
+      const v_equipo = v_consulta.get("equipoId");
+      if (v_equipo && (!fn_obtenerGestor(a) || (!a.admin && v_equipo !== a.equipoId)))
+        fn_fallar(403, "Sin acceso al equipo.");
+      const v_personas = v_equipo
+          ? s.users.filter((u) => u.equipoId === v_equipo).map((u) => u.id)
           : [a.id],
-        inDate = (date) => {
-          const day = new Intl.DateTimeFormat("fr-CA", {
+        fn_esEnFecha = (date) => {
+          const v_dia = new Intl.DateTimeFormat("fr-CA", {
             timeZone: "America/Guatemala",
             year: "numeric",
             month: "2-digit",
             day: "2-digit",
           }).format(new Date(date));
           return (
-            (!q.get("desde") || day >= q.get("desde")) &&
-            (!q.get("hasta") || day <= q.get("hasta"))
+            (!v_consulta.get("desde") || v_dia >= v_consulta.get("desde")) &&
+            (!v_consulta.get("hasta") || v_dia <= v_consulta.get("hasta"))
           );
         };
-      const ts = s.tickets.filter(
-          (t) => people.includes(t.usuarioCreadorId) && inDate(t.fechaCreacion),
+      const v_ts = s.tickets.filter(
+          (t) => v_personas.includes(t.usuarioCreadorId) && fn_esEnFecha(t.fechaCreacion),
         ),
-        events = s.events.filter(
-          (e) => people.includes(e.usuarioId) && inDate(e.fecha),
+        v_eventos = s.events.filter(
+          (e) => v_personas.includes(e.usuarioId) && fn_esEnFecha(e.fecha),
         ),
-        groups = {};
-      for (const e of events) {
-        const key = e.aplicacionId + e.operacion;
-        groups[key] ??= {
-          aplicacionId: e.aplicacionId,
-          aplicacionNombre: e.aplicacionNombre,
-          operacion: e.operacion,
+        v_grupos = {};
+      for (const v_e of v_eventos) {
+        const v_clave = v_e.aplicacionId + v_e.operacion;
+        v_grupos[v_clave] ??= {
+          aplicacionId: v_e.aplicacionId,
+          aplicacionNombre: v_e.aplicacionNombre,
+          operacion: v_e.operacion,
           eventos: 0,
           cantidad: 0,
         };
-        groups[key].eventos++;
-        groups[key].cantidad += e.cantidad;
+        v_grupos[v_clave].eventos++;
+        v_grupos[v_clave].cantidad += v_e.cantidad;
       }
       return {
         tickets: {
-          total: ts.length,
-          resueltos: ts.filter((t) => t.estadoId === 5).length,
-          enTrabajo: ts.filter((t) => t.estadoId === 3).length,
-          asignados: ts.filter((t) => t.estadoId === 2).length,
-          pendientesRespuesta: ts.filter((t) => [1,2].includes(t.estadoId) && !t.atendidoEn).length,
-          sinAsignar: ts.filter((t) => t.estadoId === 1 && !t.usuarioAsignadoId).length,
-          sinPrimeraAtencion: ts.filter((t) => t.estadoId === 2 && !t.atendidoEn).length,
+          total: v_ts.length,
+          resueltos: v_ts.filter((t) => t.estadoId === 5).length,
+          enTrabajo: v_ts.filter((t) => t.estadoId === 3).length,
+          asignados: v_ts.filter((t) => t.estadoId === 2).length,
+          pendientesRespuesta: v_ts.filter((t) => [1,2].includes(t.estadoId) && !t.atendidoEn).length,
+          sinAsignar: v_ts.filter((t) => t.estadoId === 1 && !t.usuarioAsignadoId).length,
+          sinPrimeraAtencion: v_ts.filter((t) => t.estadoId === 2 && !t.atendidoEn).length,
         },
-        aplicaciones: Object.values(groups),
-        registros: page(events, q).items,
-        totalRegistros: events.length,
+        aplicaciones: Object.values(v_grupos),
+        registros: fn_obtenerPagina(v_eventos, v_consulta).items,
+        totalRegistros: v_eventos.length,
         limiteDetalle: 100,
-        actividadTickets: q.get("inicio") === "true" && !team ? s.tickets.filter(t=>t.usuarioCreadorId===a.id).sort((a,b)=>+new Date(b.fechaCreacion)-+new Date(a.fechaCreacion)).slice(0,3).map(t=>({id:String(t.id),codigo:t.codigo,fecha:t.fechaCreacion})) : [],
+        actividadTickets: v_consulta.get("inicio") === "true" && !v_equipo ? s.tickets.filter(t=>t.usuarioCreadorId===a.id).sort((a,b)=>+new Date(b.fechaCreacion)-+new Date(a.fechaCreacion)).slice(0,3).map(t=>({id:String(t.id),codigo:t.codigo,fecha:t.fechaCreacion})) : [],
       };
     }
-    if (parts[0] === "search")
+    if (v_partes[0] === "search")
       return {
-        consulta: q.get("q"),
-        grupos: Object.entries(definitions)
-          .filter(([type]) => allowed(a, type, "LEER"))
+        consulta: v_consulta.get("q"),
+        grupos: Object.entries(DEFINICIONES)
+          .filter(([type]) => fn_estaPermitido(a, type, "LEER"))
           .map(([type, d]) => {
-            const items = s.resources[type].filter(
+            const v_elementos = s.resources[type].filter(
               (r) =>
-                visible(a, r) &&
+                fn_esVisible(a, r) &&
                 r.nombre
                   .toLowerCase()
-                  .includes((q.get("q") || "").toLowerCase()),
+                  .includes((v_consulta.get("q") || "").toLowerCase()),
             );
             return {
               tipo: type,
               titulo: d.title,
               grupo: d.group,
-              items: items.slice(0, 10),
-              total: items.length,
+              items: v_elementos.slice(0, 10),
+              total: v_elementos.length,
             };
           })
           .filter((g) => g.total),
         limitePorGrupo: 10,
       };
-    if (parts[0] === "network") {
-      const site = get(s, a, "instalaciones", parts[1]);
-      if (!allowed(a, "dispositivos", "LEER"))
-        fail(403, "Sin permiso para la red.");
-      const nodes = s.resources.dispositivos.filter(
-        (r) => visible(a, r) && r.datos.instalacionId === site.id,
+    if (v_partes[0] === "network") {
+      const v_sitio = fn_obtener(s, a, "instalaciones", v_partes[1]);
+      if (!fn_estaPermitido(a, "dispositivos", "LEER"))
+        fn_fallar(403, "Sin permiso para la red.");
+      const v_nodos = s.resources.dispositivos.filter(
+        (r) => fn_esVisible(a, r) && r.datos.instalacionId === v_sitio.id,
       );
       return {
-        instalacion: site,
-        dispositivos: nodes,
+        instalacion: v_sitio,
+        dispositivos: v_nodos,
         conexiones: s.resources.conexiones.filter(
           (r) =>
-            visible(a, r) &&
-            nodes.some((n) => n.id === r.datos.origenId) &&
-            nodes.some((n) => n.id === r.datos.destinoId),
+            fn_esVisible(a, r) &&
+            v_nodos.some((n) => n.id === r.datos.origenId) &&
+            v_nodos.some((n) => n.id === r.datos.destinoId),
         ),
       };
     }
-    if (parts[0] === "monitor") {
-      get(s, a, "servidores", parts[1]);
-      if (q.get("logs") === "1" && !has(a, "TICKETS_LOGS_LEER"))
-        fail(403, "Sin acceso a logs.");
+    if (v_partes[0] === "monitor") {
+      fn_obtener(s, a, "servidores", v_partes[1]);
+      if (v_consulta.get("logs") === "1" && !fn_tiene(a, "TICKETS_LOGS_LEER"))
+        fn_fallar(403, "Sin acceso a logs.");
       return {
         disponible: true,
-        estado: q.get("obsoleto") === "1" ? "DESACTUALIZADO" : "ACTUAL",
-        observadoEn: now(),
+        estado: v_consulta.get("obsoleto") === "1" ? "DESACTUALIZADO" : "ACTUAL",
+        observadoEn: fn_obtenerAhora(),
         metricas: {
           cpuPorcentaje: 18,
           memoriaTotalBytes: 8589934592,
@@ -612,7 +612,7 @@ async function createLab(file, options = {}) {
             estado: "running",
             salud: null,
             imagen: "imagen-ficticia:lab",
-            ...(q.get("logs") === "1"
+            ...(v_consulta.get("logs") === "1"
               ? {
                   logs: "[SIMULADO] Inicio de servicio ficticio. No se consultó ningún servidor.",
                 }
@@ -621,11 +621,11 @@ async function createLab(file, options = {}) {
         ],
       };
     }
-    if (parts[0] === "objects") {
-      const r = get(s, a, "esquemas", parts[1]);
+    if (v_partes[0] === "objects") {
+      const v_r = fn_obtener(s, a, "esquemas", v_partes[1]);
       return {
-        owner: r.datos.owner,
-        consultadoEn: now(),
+        owner: v_r.datos.owner,
+        consultadoEn: fn_obtenerAhora(),
         objects: [
           {
             nombre: "TB_EJEMPLO_FICTICIO",
@@ -650,140 +650,140 @@ async function createLab(file, options = {}) {
         limite: 500,
       };
     }
-    if (parts[0] === "rbac") {
-      requireAdmin(a);
-      if (parts.length === 1) return catalog(s);
-      if (parts[1] === "effective") return effective(s, q.get("user"));
-      if (parts[1] === "preview") {
-        const origen = effective(s, q.get("source")),
-          target = q.get("target")
-            ? effective(s, q.get("target"))
+    if (v_partes[0] === "rbac") {
+      fn_exigirAdministrador(a);
+      if (v_partes.length === 1) return fn_obtenerCatalogo(s);
+      if (v_partes[1] === "effective") return fn_obtenerEfectivo(s, v_consulta.get("user"));
+      if (v_partes[1] === "preview") {
+        const v_origen = fn_obtenerEfectivo(s, v_consulta.get("source")),
+          v_destino = v_consulta.get("target")
+            ? fn_obtenerEfectivo(s, v_consulta.get("target"))
             : { permisos: [] };
         return {
-          origen,
-          agregar: origen.permisos.filter(
-            (p) => !target.permisos.some((t) => t.id === p.id),
+          origen: v_origen,
+          agregar: v_origen.permisos.filter(
+            (p) => !v_destino.permisos.some((t) => t.id === p.id),
           ),
-          retirar: target.permisos.filter(
-            (p) => !origen.permisos.some((t) => t.id === p.id),
+          retirar: v_destino.permisos.filter(
+            (p) => !v_origen.permisos.some((t) => t.id === p.id),
           ),
         };
       }
-      return command(s, a, req, p, body, (proof) => {
+      return fn_obtenerComando(s, a, req, v_p, body, (proof) => {
         if (body.version !== s.catalog.version)
-          fail(409, "El catálogo cambió; actualiza antes de guardar.");
-        const before = clone(catalog(s)),
-          data = body.data || {},
-          action = parts[1];
-        let result;
-        if (action === "user-access") {
-          const u = s.users.find((u) => u.id === Number(data.usuarioId));
-          if (!u) fail(404, "Usuario no encontrado.");
-          u.perfilId = data.perfilId ? Number(data.perfilId) : null;
-          u.roles = (data.roles || []).map(Number);
-          u.permisos = (data.permisos || []).map(Number);
-          if (data.copiarUsuarioId) {
-            u.perfilId = null;
-            u.roles = [];
-            u.permisos = effective(s, data.copiarUsuarioId).permisos.map(
+          fn_fallar(409, "El catálogo cambió; actualiza antes de guardar.");
+        const v_previo = fn_clonar(fn_obtenerCatalogo(s)),
+          v_datos = body.data || {},
+          v_accion = v_partes[1];
+        let v_resultado;
+        if (v_accion === "user-access") {
+          const v_u = s.users.find((u) => u.id === Number(v_datos.usuarioId));
+          if (!v_u) fn_fallar(404, "Usuario no encontrado.");
+          v_u.perfilId = v_datos.perfilId ? Number(v_datos.perfilId) : null;
+          v_u.roles = (v_datos.roles || []).map(Number);
+          v_u.permisos = (v_datos.permisos || []).map(Number);
+          if (v_datos.copiarUsuarioId) {
+            v_u.perfilId = null;
+            v_u.roles = [];
+            v_u.permisos = fn_obtenerEfectivo(s, v_datos.copiarUsuarioId).permisos.map(
               (p) => p.id,
             );
           }
-          result = effective(s, u.id);
-        } else if (action === "profile-roles") {
+          v_resultado = fn_obtenerEfectivo(s, v_u.id);
+        } else if (v_accion === "profile-roles") {
           s.catalog.profileRoles = s.catalog.profileRoles.filter(
-            (x) => x.perfilId !== Number(data.perfilId),
+            (x) => x.perfilId !== Number(v_datos.perfilId),
           );
           s.catalog.profileRoles.push(
-            ...(data.roles || []).map((rolId) => ({
-              perfilId: Number(data.perfilId),
+            ...(v_datos.roles || []).map((rolId) => ({
+              perfilId: Number(v_datos.perfilId),
               rolId: Number(rolId),
             })),
           );
-          result = { aplicado: true };
-        } else if (action === "role-permissions") {
+          v_resultado = { aplicado: true };
+        } else if (v_accion === "role-permissions") {
           s.catalog.rolePermissions = s.catalog.rolePermissions.filter(
-            (x) => x.rolId !== Number(data.rolId),
+            (x) => x.rolId !== Number(v_datos.rolId),
           );
           s.catalog.rolePermissions.push(
-            ...(data.permisos || []).map((permisoId) => ({
-              rolId: Number(data.rolId),
+            ...(v_datos.permisos || []).map((permisoId) => ({
+              rolId: Number(v_datos.rolId),
               permisoId: Number(permisoId),
             })),
           );
-          result = { aplicado: true };
+          v_resultado = { aplicado: true };
         } else {
-          const key = {
+          const v_clave = {
             profiles: "profiles",
             roles: "roles",
             permissions: "permissions",
-          }[action];
-          if (!key) fail(501, "Operación de accesos no simulada.");
-          const list = s.catalog[key];
-          if (data.eliminar) {
-            const i = list.findIndex((x) => x.id === Number(data.id));
-            if (i < 0) fail(404, "Entrada no encontrada.");
-            list.splice(i, 1);
-            result = { eliminado: true };
+          }[v_accion];
+          if (!v_clave) fn_fallar(501, "Operación de accesos no simulada.");
+          const v_lista = s.catalog[v_clave];
+          if (v_datos.eliminar) {
+            const v_i = v_lista.findIndex((x) => x.id === Number(v_datos.id));
+            if (v_i < 0) fn_fallar(404, "Entrada no encontrada.");
+            v_lista.splice(v_i, 1);
+            v_resultado = { eliminado: true };
           } else {
-            if (!data.nombre) fail(400, "Nombre requerido.");
-            let r = list.find((x) => x.id === Number(data.id));
-            if (!r) {
-              r = {
-                id: Math.max(0, ...list.map((x) => x.id)) + 1,
+            if (!v_datos.nombre) fn_fallar(400, "Nombre requerido.");
+            let v_r = v_lista.find((x) => x.id === Number(v_datos.id));
+            if (!v_r) {
+              v_r = {
+                id: Math.max(0, ...v_lista.map((x) => x.id)) + 1,
               };
-              list.push(r);
+              v_lista.push(v_r);
             }
-            Object.assign(r, {
-              nombre: data.nombre,
-              descripcion: data.descripcion || "",
+            Object.assign(v_r, {
+              nombre: v_datos.nombre,
+              descripcion: v_datos.descripcion || "",
             });
-            result = r;
+            v_resultado = v_r;
           }
         }
-        if (!s.users.some((u) => actor(s, u.id).admin))
-          fail(409, "No se puede retirar al último administrador.");
+        if (!s.users.some((u) => fn_obtenerActor(s, u.id).admin))
+          fn_fallar(409, "No se puede retirar al último administrador.");
         s.catalog.version++;
-        audit(
+        fn_obtenerAuditoria(
           s,
           a,
           "accesos",
-          String(data.usuarioId || data.id || ""),
-          action,
-          before,
-          catalog(s),
+          String(v_datos.usuarioId || v_datos.id || ""),
+          v_accion,
+          v_previo,
+          fn_obtenerCatalogo(s),
           body,
           proof,
         );
-        return result;
+        return v_resultado;
       });
     }
-    if (parts[0] === "tickets") {
-      if(p==='/tickets/reports/labels') return ticketLabels.report(s,a,q);
-      if (parts.length === 1) {
-        const scope = q.get("scope") || "creados";
-        if (scope === "cola" && !a.admin && a.mode !== "ASIGNACION")
-          fail(403, "Sin permiso para asignar.");
-        let rows = s.tickets.filter((t) =>
-          scope === "cola"
+    if (v_partes[0] === "tickets") {
+      if(v_p==='/tickets/reports/labels') return ETIQUETAS_TICKET.report(s,a,v_consulta);
+      if (v_partes.length === 1) {
+        const v_alcance = v_consulta.get("scope") || "creados";
+        if (v_alcance === "cola" && !a.admin && a.mode !== "ASIGNACION")
+          fn_fallar(403, "Sin permiso para asignar.");
+        let v_filas = s.tickets.filter((t) =>
+          v_alcance === "cola"
             ? true
-            : scope === "asignados"
+            : v_alcance === "asignados"
               ? t.usuarioAsignadoId === a.id
-              : scope === "equipo"
-                ? manager(a) &&
+              : v_alcance === "equipo"
+                ? fn_obtenerGestor(a) &&
                   s.users.some(
                     (u) =>
                       u.id === t.usuarioCreadorId &&
-                      u.equipoId === (q.get("equipoId") || a.equipoId),
+                      u.equipoId === (v_consulta.get("equipoId") || a.equipoId),
                   )
                 : t.usuarioCreadorId === a.id,
         );
-        if (q.get("estado") === "sin-asignar")
-          rows = rows.filter((t) => !t.usuarioAsignadoId);
-        if (q.get("estado") === "sin-atencion")
-          rows = rows.filter((t) => t.usuarioAsignadoId && !t.atendidoEn);
-        return page(
-          rows.map((t) => ({
+        if (v_consulta.get("estado") === "sin-asignar")
+          v_filas = v_filas.filter((t) => !t.usuarioAsignadoId);
+        if (v_consulta.get("estado") === "sin-atencion")
+          v_filas = v_filas.filter((t) => t.usuarioAsignadoId && !t.atendidoEn);
+        return fn_obtenerPagina(
+          v_filas.map((t) => ({
             ...t,
             estado: t.estadoId,
             creador: s.users.find((u) => u.id === t.usuarioCreadorId)?.nombre,
@@ -796,186 +796,186 @@ async function createLab(file, options = {}) {
             alerta:
               t.estadoId === 2 && !t.atendidoEn ? "SIN_PRIMERA_ATENCION" : null,
           })),
-          q,
+          v_consulta,
         );
       }
-      const t = s.tickets.find((t) => t.id === Number(parts[1]));
-      if (!t || !canTicket(a, t, s)) fail(404, "Ticket no disponible.");
-      if (parts[2] === "assignees") {
+      const v_t = s.tickets.find((t) => t.id === Number(v_partes[1]));
+      if (!v_t || !fn_puedeTicket(a, v_t, s)) fn_fallar(404, "Ticket no disponible.");
+      if (v_partes[2] === "assignees") {
         if (!a.admin && a.mode !== "ASIGNACION")
-          fail(403, "Sin permiso para asignar.");
+          fn_fallar(403, "Sin permiso para asignar.");
         return s.users
           .filter((u) =>
             ["TECNICO", "DESARROLLADOR", "DEVOPS"].includes(u.mode),
           )
           .map((u) => ({ id: u.id, nombre: u.nombre }));
       }
-      if (parts.length === 2) return { ...t, id: t.id, estado: t.estadoId };
-      if(parts[2]==='tags') {
-        if(req.method==='GET')return {id:t.id,version:t.version,puedeEditar:ticketLabels.canEdit(a,t),etiquetas:ticketLabels.labels(t).map(tag=>({...tag,id:Number(tag.id)}))};
-        return command(s,a,req,p,body,proof=>{
-          verifyVersion(t,body);
-          if(!ticketLabels.canEdit(a,t))fail(403,'Solo el responsable o el administrador puede clasificar un ticket abierto y asignado.');
-          if(!Array.isArray(body.tagIds)||body.tagIds.length>10||new Set(body.tagIds).size!==body.tagIds.length||body.tagIds.some(id=>!ticketLabels.catalog.some(tag=>Number(tag.id)===id)))fail(400,'Etiquetas inválidas.');
-          const before=ticketLabels.labels(t);t.tagIds=[...body.tagIds];t.version++;const after=ticketLabels.labels(t);
-          s.ticketHistory.push({id:randomUUID(),ticketId:t.id,usuarioId:a.id,accion:'ETIQUETAS',valorAnterior:before.map(x=>x.nombre).join(', ')||'Sin etiquetas',valorNuevo:after.map(x=>x.nombre).join(', ')||'Sin etiquetas',tag:after.map(x=>x.nombre).join(', '),fecha:now()});
-          audit(s,a,'tickets',String(t.id),'ETIQUETAS',{etiquetas:before},{etiquetas:after},body,proof);
-          return {id:t.id,version:t.version,etiquetas:after.map(tag=>({...tag,id:Number(tag.id)}))};
+      if (v_partes.length === 2) return { ...v_t, id: v_t.id, estado: v_t.estadoId };
+      if(v_partes[2]==='tags') {
+        if(req.method==='GET')return {id:v_t.id,version:v_t.version,puedeEditar:ETIQUETAS_TICKET.canEdit(a,v_t),etiquetas:ETIQUETAS_TICKET.labels(v_t).map(tag=>({...tag,id:Number(tag.id)}))};
+        return fn_obtenerComando(s,a,req,v_p,body,proof=>{
+          fn_verificarVersion(v_t,body);
+          if(!ETIQUETAS_TICKET.canEdit(a,v_t))fn_fallar(403,'Solo el responsable o el administrador puede clasificar un ticket abierto y asignado.');
+          if(!Array.isArray(body.tagIds)||body.tagIds.length>10||new Set(body.tagIds).size!==body.tagIds.length||body.tagIds.some(id=>!ETIQUETAS_TICKET.catalog.some(tag=>Number(tag.id)===id)))fn_fallar(400,'Etiquetas inválidas.');
+          const v_previo=ETIQUETAS_TICKET.labels(v_t);v_t.tagIds=[...body.tagIds];v_t.version++;const v_posterior=ETIQUETAS_TICKET.labels(v_t);
+          s.ticketHistory.push({id:randomUUID(),ticketId:v_t.id,usuarioId:a.id,accion:'ETIQUETAS',valorAnterior:v_previo.map(x=>x.nombre).join(', ')||'Sin etiquetas',valorNuevo:v_posterior.map(x=>x.nombre).join(', ')||'Sin etiquetas',tag:v_posterior.map(x=>x.nombre).join(', '),fecha:fn_obtenerAhora()});
+          fn_obtenerAuditoria(s,a,'tickets',String(v_t.id),'ETIQUETAS',{etiquetas:v_previo},{etiquetas:v_posterior},body,proof);
+          return {id:v_t.id,version:v_t.version,etiquetas:v_posterior.map(tag=>({...tag,id:Number(tag.id)}))};
         });
       }
-      return command(s, a, req, p, body, (proof) => {
-        verifyVersion(t, body);
-        const before = clone(t),
-          action = parts[2];
-        if (action === "assign") {
+      return fn_obtenerComando(s, a, req, v_p, body, (proof) => {
+        fn_verificarVersion(v_t, body);
+        const v_previo = fn_clonar(v_t),
+          v_accion = v_partes[2];
+        if (v_accion === "assign") {
           if (!a.admin && a.mode !== "ASIGNACION")
-            fail(403, "Sin permiso para asignar.");
-          const u = s.users.find((u) => u.id === Number(body.usuarioId));
+            fn_fallar(403, "Sin permiso para asignar.");
+          const v_u = s.users.find((u) => u.id === Number(body.usuarioId));
           if (
-            !u ||
-            (!["TECNICO", "DESARROLLADOR", "DEVOPS"].includes(u.mode) &&
-              !(a.admin && u.id === a.id && t.usuarioCreadorId === a.id))
+            !v_u ||
+            (!["TECNICO", "DESARROLLADOR", "DEVOPS"].includes(v_u.mode) &&
+              !(a.admin && v_u.id === a.id && v_t.usuarioCreadorId === a.id))
           )
-            fail(400, "Responsable no elegible.");
-          t.usuarioAsignadoId = u.id;
-          t.estadoId = 2;
-          t.asignadoEn = now();
-        } else if (action === "start" || action === "resolve") {
-          if (!a.admin && t.usuarioAsignadoId !== a.id)
-            fail(403, "El ticket corresponde a otro responsable.");
-          if((action==='start'&&t.estadoId!==2)||(action==='resolve'&&t.estadoId!==3))fail(409,'El estado no permite esta acción.');
-          if(action==='resolve'){
-            const tags=ticketLabels.labels(t);
-            if(!t.usuarioAsignadoId||!tags.length)fail(409,'Asigna al menos una etiqueta antes de resolver el ticket.');
-            t.clasificacionCierre={clasificacionVersion:1,usuarioAsignadoId:t.usuarioAsignadoId,etiquetas:tags.map(tag=>({...tag,id:Number(tag.id)}))};t.fechaCierre=now();
+            fn_fallar(400, "Responsable no elegible.");
+          v_t.usuarioAsignadoId = v_u.id;
+          v_t.estadoId = 2;
+          v_t.asignadoEn = fn_obtenerAhora();
+        } else if (v_accion === "start" || v_accion === "resolve") {
+          if (!a.admin && v_t.usuarioAsignadoId !== a.id)
+            fn_fallar(403, "El ticket corresponde a otro responsable.");
+          if((v_accion==='start'&&v_t.estadoId!==2)||(v_accion==='resolve'&&v_t.estadoId!==3))fn_fallar(409,'El estado no permite esta acción.');
+          if(v_accion==='resolve'){
+            const v_etiquetas=ETIQUETAS_TICKET.labels(v_t);
+            if(!v_t.usuarioAsignadoId||!v_etiquetas.length)fn_fallar(409,'Asigna al menos una etiqueta antes de resolver el ticket.');
+            v_t.clasificacionCierre={clasificacionVersion:1,usuarioAsignadoId:v_t.usuarioAsignadoId,etiquetas:v_etiquetas.map(tag=>({...tag,id:Number(tag.id)}))};v_t.fechaCierre=fn_obtenerAhora();
           }
-          t.estadoId = action === "start" ? 3 : 5;
-          t.atendidoEn ??= now();
-        } else if (action === "cancel") {
-          if (!a.admin && t.usuarioCreadorId !== a.id)
-            fail(403, "No puedes cancelar este ticket.");
-          t.estadoId = 4;
-        } else fail(501, "Acción no simulada.");
-        t.version++;
-        t.fechaActualizacion = now();
+          v_t.estadoId = v_accion === "start" ? 3 : 5;
+          v_t.atendidoEn ??= fn_obtenerAhora();
+        } else if (v_accion === "cancel") {
+          if (!a.admin && v_t.usuarioCreadorId !== a.id)
+            fn_fallar(403, "No puedes cancelar este ticket.");
+          v_t.estadoId = 4;
+        } else fn_fallar(501, "Acción no simulada.");
+        v_t.version++;
+        v_t.fechaActualizacion = fn_obtenerAhora();
         s.ticketHistory.push({
           id: randomUUID(),
-          ticketId: t.id,
+          ticketId: v_t.id,
           usuarioId: a.id,
-          accion: action,
-          valorAnterior: statuses[before.estadoId],
-          valorNuevo: statuses[t.estadoId],
-          fecha: now(),
+          accion: v_accion,
+          valorAnterior: ESTADOS[v_previo.estadoId],
+          valorNuevo: ESTADOS[v_t.estadoId],
+          fecha: fn_obtenerAhora(),
         });
-        audit(s, a, "tickets", String(t.id), action, before, t, body, proof);
-        return { ...t, estado: t.estadoId };
+        fn_obtenerAuditoria(s, a, "tickets", String(v_t.id), v_accion, v_previo, v_t, body, proof);
+        return { ...v_t, estado: v_t.estadoId };
       });
     }
-    if (parts[0] === "requests") {
-      requireAdmin(a);
-      const r = get(s, a, "solicitudes", parts[1]);
-      if (parts[2] === "preview") return requestPlan(s, r);
-      return command(s, a, req, p, body, (proof) => {
-        verifyVersion(r, body);
-        const before = clone(r);
-        if (parts[2] === "decision") {
-          if (r.estado !== "PENDIENTE")
-            fail(409, "La solicitud ya fue resuelta.");
-          const d = r.datos;
-          if (body.decision === "RECHAZAR") r.estado = "RECHAZADA";
-          else if (d.tipo === "USUARIO_NUEVO")
-            r.estado = "APROBADA_PENDIENTE_CUENTA";
+    if (v_partes[0] === "requests") {
+      fn_exigirAdministrador(a);
+      const v_r = fn_obtener(s, a, "solicitudes", v_partes[1]);
+      if (v_partes[2] === "preview") return fn_solicitarPlan(s, v_r);
+      return fn_obtenerComando(s, a, req, v_p, body, (proof) => {
+        fn_verificarVersion(v_r, body);
+        const v_previo = fn_clonar(v_r);
+        if (v_partes[2] === "decision") {
+          if (v_r.estado !== "PENDIENTE")
+            fn_fallar(409, "La solicitud ya fue resuelta.");
+          const v_d = v_r.datos;
+          if (body.decision === "RECHAZAR") v_r.estado = "RECHAZADA";
+          else if (v_d.tipo === "USUARIO_NUEVO")
+            v_r.estado = "APROBADA_PENDIENTE_CUENTA";
           else {
-            const u = s.users.find((x) => x.id === Number(d.usuarioDestinoId));
-            if (!u) fail(400, "Usuario destino requerido.");
-            if (d.perfilId) u.perfilId = Number(d.perfilId);
-            u.roles = [
-              ...new Set([...u.roles, ...(d.roles || []).map(Number)]),
+            const v_u = s.users.find((x) => x.id === Number(v_d.usuarioDestinoId));
+            if (!v_u) fn_fallar(400, "Usuario destino requerido.");
+            if (v_d.perfilId) v_u.perfilId = Number(v_d.perfilId);
+            v_u.roles = [
+              ...new Set([...v_u.roles, ...(v_d.roles || []).map(Number)]),
             ];
-            u.permisos = [
-              ...new Set([...u.permisos, ...(d.permisos || []).map(Number)]),
+            v_u.permisos = [
+              ...new Set([...v_u.permisos, ...(v_d.permisos || []).map(Number)]),
             ];
-            r.estado = "ATENDIDA";
+            v_r.estado = "ATENDIDA";
             s.catalog.version++;
           }
-        } else if (parts[2] === "provision") {
-          if (r.estado !== "APROBADA_PENDIENTE_CUENTA")
-            fail(409, "Primero aprueba la solicitud.");
-          const id = Math.max(...s.users.map((u) => u.id)) + 1;
+        } else if (v_partes[2] === "provision") {
+          if (v_r.estado !== "APROBADA_PENDIENTE_CUENTA")
+            fn_fallar(409, "Primero aprueba la solicitud.");
+          const v_id = Math.max(...s.users.map((u) => u.id)) + 1;
           s.users.push({
-            id,
-            nombre: r.nombre + " · cuenta ficticia",
-            alias: "nuevo-" + id,
-            email: r.datos.correo || "nuevo@laboratorio.invalid",
+            id: v_id,
+            nombre: v_r.nombre + " · cuenta ficticia",
+            alias: "nuevo-" + v_id,
+            email: v_r.datos.correo || "nuevo@laboratorio.invalid",
             mode: "USUARIO",
             rol: "USUARIO",
-            equipoId: r.equipoId,
-            perfilId: Number(r.datos.perfilId) || null,
+            equipoId: v_r.equipoId,
+            perfilId: Number(v_r.datos.perfilId) || null,
             roles: [],
             permisos: [],
           });
-          r.datos.usuarioCreadoId = id;
-          r.estado = "ATENDIDA";
-          r.invitacion = {
+          v_r.datos.usuarioCreadoId = v_id;
+          v_r.estado = "ATENDIDA";
+          v_r.invitacion = {
             estado: "SIMULADA_SIN_ENVIO",
             intentadoEn: null,
             enviadoEn: null,
           };
-        } else fail(501, "Acción no simulada.");
-        r.version++;
-        audit(s, a, "solicitudes", r.id, parts[2], before, r, body, proof);
-        return r;
+        } else fn_fallar(501, "Acción no simulada.");
+        v_r.version++;
+        fn_obtenerAuditoria(s, a, "solicitudes", v_r.id, v_partes[2], v_previo, v_r, body, proof);
+        return v_r;
       });
     }
-    if (parts[0] === "files") {
-      const f = s.files.find((f) => f.id === parts[1]);
-      if (!f) fail(404, "Documento no encontrado.");
-      get(s, a, f.tipo, f.registroId);
+    if (v_partes[0] === "files") {
+      const v_f = s.files.find((f) => f.id === v_partes[1]);
+      if (!v_f) fn_fallar(404, "Documento no encontrado.");
+      fn_obtener(s, a, v_f.tipo, v_f.registroId);
       return {
-        binary: Buffer.from(f.base64, "base64"),
-        mime: f.mime,
-        nombre: f.nombre,
+        binary: Buffer.from(v_f.base64, "base64"),
+        mime: v_f.mime,
+        nombre: v_f.nombre,
       };
     }
-    if (parts[0] === "records") {
-      const type = parts[1],
-        id = parts[2],
-        sub = parts[3],
-        def = definitions[type];
-      if (!def) fail(404, "Recurso no encontrado.");
-      if (type === "dispositivos" && id === "layout")
-        return command(s, a, req, p, body, (proof) => {
-          for (const pos of body.placements || []) {
-            const r = get(s, a, type, pos.id, "EDITAR");
-            verifyVersion(r, pos);
-            const before = clone(r);
+    if (v_partes[0] === "records") {
+      const v_tipo = v_partes[1],
+        v_id = v_partes[2],
+        v_sub = v_partes[3],
+        v_definicion = DEFINICIONES[v_tipo];
+      if (!v_definicion) fn_fallar(404, "Recurso no encontrado.");
+      if (v_tipo === "dispositivos" && v_id === "layout")
+        return fn_obtenerComando(s, a, req, v_p, body, (proof) => {
+          for (const v_pos of body.placements || []) {
+            const v_r = fn_obtener(s, a, v_tipo, v_pos.id, "EDITAR");
+            fn_verificarVersion(v_r, v_pos);
+            const v_previo = fn_clonar(v_r);
             Object.assign(
-              r.datos,
-              pos.planoX !== undefined
-                ? { planoX: pos.planoX, planoY: pos.planoY }
-                : { x: pos.x, y: pos.y },
+              v_r.datos,
+              v_pos.planoX !== undefined
+                ? { planoX: v_pos.planoX, planoY: v_pos.planoY }
+                : { x: v_pos.x, y: v_pos.y },
             );
-            r.version++;
-            audit(s, a, type, r.id, "POSICION", before, r, body, proof);
+            v_r.version++;
+            fn_obtenerAuditoria(s, a, v_tipo, v_r.id, "POSICION", v_previo, v_r, body, proof);
           }
           return {
-            items: s.resources.dispositivos.filter((r) => visible(a, r)),
+            items: s.resources.dispositivos.filter((r) => fn_esVisible(a, r)),
           };
         });
-      if (sub === "history") {
-        get(s, a, type, id);
-        return s.audit.filter((r) => r.tipo === type && r.registroId === id);
+      if (v_sub === "history") {
+        fn_obtener(s, a, v_tipo, v_id);
+        return s.audit.filter((r) => r.tipo === v_tipo && r.registroId === v_id);
       }
-      if (sub === "files") {
-        const row = get(s, a, type, id);
+      if (v_sub === "files") {
+        const v_fila = fn_obtener(s, a, v_tipo, v_id);
         if (req.method === "GET")
           return s.files
-            .filter((f) => f.tipo === type && f.registroId === id)
+            .filter((f) => f.tipo === v_tipo && f.registroId === v_id)
             .map(({ base64: _base64, ...f }) => f);
-        return command(s, a, req, p, body, (proof) => {
-          if (!allowed(a, type, "EDITAR") && !allowed(a, type, "INSERTAR"))
-            fail(403, "Sin permiso para adjuntar.");
-          verifyVersion(row, body);
+        return fn_obtenerComando(s, a, req, v_p, body, (proof) => {
+          if (!fn_estaPermitido(a, v_tipo, "EDITAR") && !fn_estaPermitido(a, v_tipo, "INSERTAR"))
+            fn_fallar(403, "Sin permiso para adjuntar.");
+          fn_verificarVersion(v_fila, body);
           if (
             !upload ||
             !["image/jpeg", "image/png", "application/pdf"].includes(
@@ -983,200 +983,200 @@ async function createLab(file, options = {}) {
             ) ||
             upload.buffer.length > 2 * 1024 * 1024
           )
-            fail(400, "El laboratorio admite PDF/JPEG/PNG de hasta 2 MB.");
-          const digest = createHash("sha256")
+            fn_fallar(400, "El laboratorio admite PDF/JPEG/PNG de hasta 2 MB.");
+          const v_resumen = createHash("sha256")
             .update(upload.buffer)
             .digest("hex");
           if (
-            body.data?.hash !== digest ||
+            body.data?.hash !== v_resumen ||
             Number(body.data?.bytes) !== upload.buffer.length ||
             body.data?.mime !== upload.mime
           )
-            fail(400, "El contenido no coincide con el documento confirmado.");
-          const f = {
+            fn_fallar(400, "El contenido no coincide con el documento confirmado.");
+          const v_f = {
             id: randomUUID(),
-            tipo: type,
-            registroId: id,
+            tipo: v_tipo,
+            registroId: v_id,
             nombre: upload.nombre,
             mime: upload.mime,
             bytes: upload.buffer.length,
-            fecha: now(),
-            creadoEn: now(),
+            fecha: fn_obtenerAhora(),
+            creadoEn: fn_obtenerAhora(),
             base64: upload.buffer.toString("base64"),
           };
-          s.files.push(f);
-          audit(
+          s.files.push(v_f);
+          fn_obtenerAuditoria(
             s,
             a,
-            type,
-            id,
+            v_tipo,
+            v_id,
             "ADJUNTAR",
             null,
-            { nombre: f.nombre },
+            { nombre: v_f.nombre },
             body,
             proof,
           );
-          return { id: f.id };
+          return { id: v_f.id };
         });
       }
       if (req.method === "GET") {
-        if (id) {
-          const r = get(s, a, type, id);
-          return { ...r, labels: labels(s, r) };
+        if (v_id) {
+          const v_r = fn_obtener(s, a, v_tipo, v_id);
+          return { ...v_r, labels: fn_obtenerEtiquetas(s, v_r) };
         }
-        if (!allowed(a, type, "LEER")) fail(403, "Sin permiso para leer.");
-        let items = s.resources[type].filter((r) => visible(a, r));
-        const term = (q.get("q") || "").toLowerCase();
-        if (term)
-          items = items.filter((r) => r.nombre.toLowerCase().includes(term));
-        if (q.get("equipoId"))
-          items = items.filter((r) => r.equipoId === q.get("equipoId"));
+        if (!fn_estaPermitido(a, v_tipo, "LEER")) fn_fallar(403, "Sin permiso para leer.");
+        let v_elementos = s.resources[v_tipo].filter((r) => fn_esVisible(a, r));
+        const v_termino = (v_consulta.get("q") || "").toLowerCase();
+        if (v_termino)
+          v_elementos = v_elementos.filter((r) => r.nombre.toLowerCase().includes(v_termino));
+        if (v_consulta.get("equipoId"))
+          v_elementos = v_elementos.filter((r) => r.equipoId === v_consulta.get("equipoId"));
         // Igual que el API real: filtro opcional por estado del registro.
-        if (q.get("estado"))
-          items = items.filter((r) => r.estado === q.get("estado"));
-        if (type === "actividades")
-          items = items.filter(
+        if (v_consulta.get("estado"))
+          v_elementos = v_elementos.filter((r) => r.estado === v_consulta.get("estado"));
+        if (v_tipo === "actividades")
+          v_elementos = v_elementos.filter(
             (r) =>
-              (!q.get("desde") || r.datos.fin >= q.get("desde")) &&
-              (!q.get("hasta") || r.datos.inicio < q.get("hasta")),
+              (!v_consulta.get("desde") || r.datos.fin >= v_consulta.get("desde")) &&
+              (!v_consulta.get("hasta") || r.datos.inicio < v_consulta.get("hasta")),
           );
-        return page(items, q);
+        return fn_obtenerPagina(v_elementos, v_consulta);
       }
-      return command(s, a, req, p, body, (proof) => {
-        const op =
-          req.method === "DELETE" ? "ELIMINAR" : id ? "EDITAR" : "INSERTAR";
-        if (!allowed(a, type, op))
-          fail(403, "Sin permiso para " + op.toLowerCase() + ".");
-        let r = id ? get(s, a, type, id, op) : null;
-        const before = clone(r);
-        if (r) verifyVersion(r, body);
+      return fn_obtenerComando(s, a, req, v_p, body, (proof) => {
+        const v_op =
+          req.method === "DELETE" ? "ELIMINAR" : v_id ? "EDITAR" : "INSERTAR";
+        if (!fn_estaPermitido(a, v_tipo, v_op))
+          fn_fallar(403, "Sin permiso para " + v_op.toLowerCase() + ".");
+        let v_r = v_id ? fn_obtener(s, a, v_tipo, v_id, v_op) : null;
+        const v_previo = fn_clonar(v_r);
+        if (v_r) fn_verificarVersion(v_r, body);
         if (req.method === "DELETE") {
-          r.eliminadoEn = now();
-          r.version++;
-          audit(s, a, type, id, "RETIRAR", before, r, body, proof);
-          return { id, retirado: true };
+          v_r.eliminadoEn = fn_obtenerAhora();
+          v_r.version++;
+          fn_obtenerAuditoria(s, a, v_tipo, v_id, "RETIRAR", v_previo, v_r, body, proof);
+          return { id: v_id, retirado: true };
         }
-        const data = clone(body.data);
-        validate(type, data, { request: true });
+        const v_datos = fn_clonar(body.data);
+        fn_validar(v_tipo, v_datos, { request: true });
         if (
           !a.admin &&
-          (data.equipoId !== a.equipoId ||
-            data.visibilidad === "EMPRESA" ||
-            ((type === "actividades" || type === "solicitudes") && !manager(a)))
+          (v_datos.equipoId !== a.equipoId ||
+            v_datos.visibilidad === "EMPRESA" ||
+            ((v_tipo === "actividades" || v_tipo === "solicitudes") && !fn_obtenerGestor(a)))
         )
-          fail(403, "El registro está fuera del alcance de tu perfil.");
-        if (type === "conexiones")
-          for (const [nodeKey, portKey] of [
+          fn_fallar(403, "El registro está fuera del alcance de tu perfil.");
+        if (v_tipo === "conexiones")
+          for (const [v_claveNodo, v_clavePuerto] of [
             ["origenId", "puertoOrigen"],
             ["destinoId", "puertoDestino"],
           ]) {
-            const device = get(s, a, "dispositivos", data.datos[nodeKey]);
-            const port = Number(data.datos[portKey]);
-            if (port < 1 || port > Number(device.datos.puertos))
-              fail(400, "Puerto fuera de rango.");
+            const v_dispositivo = fn_obtener(s, a, "dispositivos", v_datos.datos[v_claveNodo]);
+            const v_puerto = Number(v_datos.datos[v_clavePuerto]);
+            if (v_puerto < 1 || v_puerto > Number(v_dispositivo.datos.puertos))
+              fn_fallar(400, "Puerto fuera de rango.");
             if (
               s.resources.conexiones.some(
                 (c) =>
                   !c.eliminadoEn &&
-                  c.id !== id &&
+                  c.id !== v_id &&
                   [
                     ["origenId", "puertoOrigen"],
                     ["destinoId", "puertoDestino"],
                   ].some(
                     ([n, p]) =>
-                      c.datos[n] === device.id && Number(c.datos[p]) === port,
+                      c.datos[n] === v_dispositivo.id && Number(c.datos[p]) === v_puerto,
                   ),
               )
             )
-              fail(409, "Ese puerto ya está ocupado.");
+              fn_fallar(409, "Ese puerto ya está ocupado.");
           }
-        if (type === "activos" || type === "dispositivos") {
-          const num = data.datos.numeroInventario?.trim().toUpperCase();
-          data.datos.numeroInventario = num;
+        if (v_tipo === "activos" || v_tipo === "dispositivos") {
+          const v_num = v_datos.datos.numeroInventario?.trim().toUpperCase();
+          v_datos.datos.numeroInventario = v_num;
           if (
-            s.resources[type].some(
+            s.resources[v_tipo].some(
               (r) =>
                 !r.eliminadoEn &&
-                r.id !== id &&
-                r.datos.numeroInventario === num,
+                r.id !== v_id &&
+                r.datos.numeroInventario === v_num,
             )
           )
-            fail(409, "El número de inventario ya existe.");
+            fn_fallar(409, "El número de inventario ya existe.");
         }
-        if (!r) {
-          r = {
+        if (!v_r) {
+          v_r = {
             id: randomUUID(),
             usuarioId: a.id,
-            creadoEn: now(),
+            creadoEn: fn_obtenerAhora(),
             version: 0,
           };
-          s.resources[type].unshift(r);
+          s.resources[v_tipo].unshift(v_r);
         }
-        Object.assign(r, data, {
-          id: r.id,
+        Object.assign(v_r, v_datos, {
+          id: v_r.id,
           usuarioId:
-            type === "miembros" ? Number(data.datos.usuarioId) : r.usuarioId,
-          version: r.version + 1,
-          actualizadoEn: now(),
+            v_tipo === "miembros" ? Number(v_datos.datos.usuarioId) : v_r.usuarioId,
+          version: v_r.version + 1,
+          actualizadoEn: fn_obtenerAhora(),
         });
-        r.estado ??= type === "solicitudes" ? "PENDIENTE" : "ACTIVO";
-        if (type === "movimientos-activos") {
-          const target = get(s, a, "activos", r.datos.activoId),
-            prior = clone(target);
-          target.estado = {
+        v_r.estado ??= v_tipo === "solicitudes" ? "PENDIENTE" : "ACTIVO";
+        if (v_tipo === "movimientos-activos") {
+          const v_destino = fn_obtener(s, a, "activos", v_r.datos.activoId),
+            v_destinoPrevio = fn_clonar(v_destino);
+          v_destino.estado = {
             BAJA: "BAJA",
             SALIDA: "FUERA",
             RETORNO: "ACTIVO",
-          }[r.datos.tipo];
-          target.version++;
-          audit(
+          }[v_r.datos.tipo];
+          v_destino.version++;
+          fn_obtenerAuditoria(
             s,
             a,
             "activos",
-            target.id,
+            v_destino.id,
             "MOVIMIENTO",
-            prior,
-            target,
+            v_destinoPrevio,
+            v_destino,
             body,
             proof,
           );
         }
-        audit(s, a, type, r.id, op, before, r, body, proof);
-        return r;
+        fn_obtenerAuditoria(s, a, v_tipo, v_r.id, v_op, v_previo, v_r, body, proof);
+        return v_r;
       });
     }
     // Activos Fijos simulado solo cuando se cargaron los activos de ejemplo.
-    if (parts[0] === "inventory" && s.assetExample) return assets.inventory(s, q);
-    fail(
+    if (v_partes[0] === "inventory" && s.assetExample) return ACTIVOS.inventory(s, v_consulta);
+    fn_fallar(
       501,
       "Esta operación está fuera del laboratorio. No se consultó un servicio externo.",
     );
   }
-  function graphql(s, a, req, raw) {
+  function fn_obtenerGraphql(s, a, req, raw) {
     // Límite de servicios sustituible para recorridos de contratos de módulos.
     // Solo existe en este laboratorio de loopback; no forma parte del Panel.
-    const custom = options.graphql?.({ state: s, actor: a, request: req, ...raw });
-    if (custom !== undefined) return custom;
-    const op = getOperationAST(parse(raw.query || ""));
-    if (!op) fail(400, "Consulta inválida.");
-    const fields = op.selectionSet.selections;
-    if (op.operation === "mutation" && fields.length !== 1)
-      fail(400, "Una acción por solicitud.");
-    const out = {};
-    for (const field of fields) {
-      if (field.kind !== "Field") fail(501, "Fragmento no simulado.");
-      const name = field.name.value,
-        args = Object.fromEntries(
-          (field.arguments || [])
+    const v_personalizado = options.graphql?.({ state: s, actor: a, request: req, ...raw });
+    if (v_personalizado !== undefined) return v_personalizado;
+    const v_op = getOperationAST(parse(raw.query || ""));
+    if (!v_op) fn_fallar(400, "Consulta inválida.");
+    const v_campos = v_op.selectionSet.selections;
+    if (v_op.operation === "mutation" && v_campos.length !== 1)
+      fn_fallar(400, "Una acción por solicitud.");
+    const v_salida = {};
+    for (const v_campo of v_campos) {
+      if (v_campo.kind !== "Field") fn_fallar(501, "Fragmento no simulado.");
+      const v_nombreCampo = v_campo.name.value,
+        v_argumentos = Object.fromEntries(
+          (v_campo.arguments || [])
             .filter((x) => x.name.value !== "files")
             .map((x) => [
               x.name.value,
               valueFromASTUntyped(x.value, raw.variables || {}),
             ]),
         );
-      let result;
-      const reads = {
-        usuario: () => userProfile(a),
+      let v_resultado;
+      const v_lecturas = {
+        usuario: () => fn_obtenerPerfilUsuario(a),
         perfilequipo: () => [
           { id_departamento: "1", nombre: "Equipo ficticio" },
         ],
@@ -1196,28 +1196,28 @@ async function createLab(file, options = {}) {
             color: "#4560ee",
           })),
         ticketStatuses: () =>
-          statuses.slice(1).map((nombre, i) => ({
+          ESTADOS.slice(1).map((nombre, i) => ({
             id: String(i + 1),
             nombre,
             esFinal: i >= 3 ? 1 : 0,
           })),
-        ticketTagCatalog: () => ticketLabels.catalog,
-        ticketTags: () => ticketLabels.labels(s.tickets.find(t=>t.id===Number(args.ticketId))||{}),
+        ticketTagCatalog: () => ETIQUETAS_TICKET.catalog,
+        ticketTags: () => ETIQUETAS_TICKET.labels(s.tickets.find(t=>t.id===Number(v_argumentos.ticketId))||{}),
         ticketAttachments: () => [],
         ticketComments: () =>
-          s.comments.filter((r) => r.ticketId === Number(args.ticketId)),
+          s.comments.filter((r) => r.ticketId === Number(v_argumentos.ticketId)),
         ticketMessages: () =>
-          s.messages.filter((r) => r.ticketId === Number(args.ticketId)),
+          s.messages.filter((r) => r.ticketId === Number(v_argumentos.ticketId)),
         ticketHistory: () =>
-          s.ticketHistory.filter((r) => r.ticketId === Number(args.ticketId)),
+          s.ticketHistory.filter((r) => r.ticketId === Number(v_argumentos.ticketId)),
         tickets: () =>
           s.tickets
-            .filter((t) => canTicket(a, t, s))
-            .map((t) => ticketDto(s, t)),
+            .filter((t) => fn_puedeTicket(a, t, s))
+            .map((t) => fn_obtenerDtoTicket(s, t)),
         ticket: () => {
-          const t = s.tickets.find((t) => t.id === Number(args.id));
-          if (!t || !canTicket(a, t, s)) fail(404, "Ticket no disponible.");
-          return ticketDto(s, t);
+          const v_t = s.tickets.find((t) => t.id === Number(v_argumentos.id));
+          if (!v_t || !fn_puedeTicket(a, v_t, s)) fn_fallar(404, "Ticket no disponible.");
+          return fn_obtenerDtoTicket(s, v_t);
         },
         myActivity: () => [],
         myStats: () => ({
@@ -1232,9 +1232,9 @@ async function createLab(file, options = {}) {
           grafico_mensual: [],
         }),
       };
-      if (op.operation === "query") {
-        if (!Object.hasOwn(reads, name))
-          fail(501, "Consulta heredada no simulada: " + name);
+      if (v_op.operation === "query") {
+        if (!Object.hasOwn(v_lecturas, v_nombreCampo))
+          fn_fallar(501, "Consulta heredada no simulada: " + v_nombreCampo);
         if (
           [
             "ticketComments",
@@ -1242,54 +1242,54 @@ async function createLab(file, options = {}) {
             "ticketHistory",
             "ticketAttachments",
             "ticketTags",
-          ].includes(name)
+          ].includes(v_nombreCampo)
         ) {
-          const t = s.tickets.find((t) => t.id === Number(args.ticketId));
-          if (!t || !canTicket(a, t, s)) fail(404, "Ticket no disponible.");
+          const v_t = s.tickets.find((t) => t.id === Number(v_argumentos.ticketId));
+          if (!v_t || !fn_puedeTicket(a, v_t, s)) fn_fallar(404, "Ticket no disponible.");
         }
-        result = reads[name]();
+        v_resultado = v_lecturas[v_nombreCampo]();
       } else {
-        const body = {
+        const v_cuerpo = {
           requestId: req.headers["x-ticket-request-id"],
-          args,
+          args: v_argumentos,
         };
-        result = command(
+        v_resultado = fn_obtenerComando(
           s,
           a,
           { headers: req.headers, method: "POST" },
-          "/graphql/" + name,
-          body,
+          "/graphql/" + v_nombreCampo,
+          v_cuerpo,
           (proof) => {
-            const input = args.input || {};
-            if (name === "createTicket") {
-              if (!input.titulo || !input.descripcion)
-                fail(400, "Completa el ticket.");
+            const v_entrada = v_argumentos.input || {};
+            if (v_nombreCampo === "createTicket") {
+              if (!v_entrada.titulo || !v_entrada.descripcion)
+                fn_fallar(400, "Completa el ticket.");
               if (
-                input.usuarioAsignadoId &&
-                (!a.admin || Number(input.usuarioAsignadoId) !== a.id)
+                v_entrada.usuarioAsignadoId &&
+                (!a.admin || Number(v_entrada.usuarioAsignadoId) !== a.id)
               )
-                fail(
+                fn_fallar(
                   400,
                   "Solo el administrador puede autoasignarse su propio ticket.",
                 );
-              const id = Math.max(0, ...s.tickets.map((t) => t.id)) + 1,
-                t = {
-                  ...input,
-                  id,
-                  codigo: "LAB-" + String(id).padStart(4, "0"),
+              const v_id = Math.max(0, ...s.tickets.map((t) => t.id)) + 1,
+                v_t = {
+                  ...v_entrada,
+                  id: v_id,
+                  codigo: "LAB-" + String(v_id).padStart(4, "0"),
                   usuarioCreadorId: a.id,
-                  usuarioAsignadoId: input.usuarioAsignadoId
-                    ? Number(input.usuarioAsignadoId)
+                  usuarioAsignadoId: v_entrada.usuarioAsignadoId
+                    ? Number(v_entrada.usuarioAsignadoId)
                     : null,
-                  estadoId: input.usuarioAsignadoId ? 2 : 1,
+                  estadoId: v_entrada.usuarioAsignadoId ? 2 : 1,
                   version: 1,
-                  fechaCreacion: now(),
-                  fechaActualizacion: now(),
+                  fechaCreacion: fn_obtenerAhora(),
+                  fechaActualizacion: fn_obtenerAhora(),
                 };
-              s.tickets.unshift(t);
-              audit(s, a, "tickets", String(id), "CREAR", null, t, body, proof);
+              s.tickets.unshift(v_t);
+              fn_obtenerAuditoria(s, a, "tickets", String(v_id), "CREAR", null, v_t, v_cuerpo, proof);
               return {
-                ticket: ticketDto(s, t),
+                ticket: fn_obtenerDtoTicket(s, v_t),
                 adjuntos: [],
                 departamentoCreador: {
                   id_departamento: "1",
@@ -1297,53 +1297,53 @@ async function createLab(file, options = {}) {
                 },
               };
             }
-            if (name === "sendTicketMessage" || name === "addTicketComment") {
-              const t = s.tickets.find((t) => t.id === Number(input.ticketId));
-              if (!t || !canTicket(a, t, s)) fail(404, "Ticket no disponible.");
-              const row =
-                name === "sendTicketMessage"
+            if (v_nombreCampo === "sendTicketMessage" || v_nombreCampo === "addTicketComment") {
+              const v_t = s.tickets.find((t) => t.id === Number(v_entrada.ticketId));
+              if (!v_t || !fn_puedeTicket(a, v_t, s)) fn_fallar(404, "Ticket no disponible.");
+              const v_fila =
+                v_nombreCampo === "sendTicketMessage"
                   ? {
-                      ticketId: t.id,
+                      ticketId: v_t.id,
                       usuario: a.id,
                       nombre_usuario: a.nombre,
-                      fechaEnvio: now(),
-                      textoMensaje: input.textoMensaje,
+                      fechaEnvio: fn_obtenerAhora(),
+                      textoMensaje: v_entrada.textoMensaje,
                       archivos: [],
                     }
                   : {
                       id: randomUUID(),
-                      ticketId: t.id,
+                      ticketId: v_t.id,
                       usuarioId: a.id,
-                      comentario: input.comentario,
+                      comentario: v_entrada.comentario,
                       esInterno: 0,
-                      fecha: now(),
+                      fecha: fn_obtenerAhora(),
                     };
-              s[name === "sendTicketMessage" ? "messages" : "comments"].push(
-                row,
+              s[v_nombreCampo === "sendTicketMessage" ? "messages" : "comments"].push(
+                v_fila,
               );
-              audit(
+              fn_obtenerAuditoria(
                 s,
                 a,
                 "tickets",
-                String(t.id),
-                name,
+                String(v_t.id),
+                v_nombreCampo,
                 null,
-                row,
-                body,
+                v_fila,
+                v_cuerpo,
                 proof,
               );
-              return row;
+              return v_fila;
             }
-            fail(501, "Escritura heredada no simulada: " + name);
+            fn_fallar(501, "Escritura heredada no simulada: " + v_nombreCampo);
           },
         );
       }
-      out[field.alias?.value || name] = result;
+      v_salida[v_campo.alias?.value || v_nombreCampo] = v_resultado;
     }
-    return { data: out };
+    return { data: v_salida };
   }
-  const server = http.createServer(async (req, res) => {
-    const reply = (value, status = 200) => {
+  const v_servidor = http.createServer(async (req, res) => {
+    const fn_responder = (value, status = 200) => {
       res.writeHead(status, {
         "Content-Type": "application/json",
         "Cache-Control": "no-store",
@@ -1352,83 +1352,83 @@ async function createLab(file, options = {}) {
       res.end(JSON.stringify(value));
     };
     try {
-      const url = new URL(req.url, "http://127.0.0.1");
-      if (url.pathname === "/health")
-        return reply({
+      const v_url = new URL(req.url, "http://127.0.0.1");
+      if (v_url.pathname === "/health")
+        return fn_responder({
           laboratorio: true,
           persistencia: "JSON local",
-          usuarios: state.data.users.length,
+          usuarios: v_estado.data.users.length,
         });
-      const id = sessions.get(
+      const v_id = v_sesiones.get(
           (req.headers.authorization || "").replace(/^Bearer\s+/i, ""),
         ),
-        a = actor(state.data, typeof options.incident === 'function' && url.pathname === '/platform/integrations/panel-errors' && options.incidentToken && req.headers.authorization === 'Bearer '+options.incidentToken ? 1 : id);
-      const injected = failures.find(
-        (f) => f.restantes > 0 && url.pathname.startsWith(f.ruta),
+        v_a = fn_obtenerActor(v_estado.data, typeof options.incident === 'function' && v_url.pathname === '/platform/integrations/panel-errors' && options.incidentToken && req.headers.authorization === 'Bearer '+options.incidentToken ? 1 : v_id);
+      const v_inyectado = v_fallos.find(
+        (f) => f.restantes > 0 && v_url.pathname.startsWith(f.ruta),
       );
-      if (injected) {
-        injected.restantes--;
-        fail(503, "Fallo simulado para comprobar el reintento.");
+      if (v_inyectado) {
+        v_inyectado.restantes--;
+        fn_fallar(503, "Fallo simulado para comprobar el reintento.");
       }
-      let buffer = Buffer.alloc(0);
-      for await (const chunk of req) {
-        buffer = Buffer.concat([buffer, chunk]);
-        if (buffer.length > 3 * 1024 * 1024)
-          fail(413, "Solicitud demasiado grande para el laboratorio.");
+      let v_bufer = Buffer.alloc(0);
+      for await (const v_chunk of req) {
+        v_bufer = Buffer.concat([v_bufer, v_chunk]);
+        if (v_bufer.length > 3 * 1024 * 1024)
+          fn_fallar(413, "Solicitud demasiado grande para el laboratorio.");
       }
-      let body = {},
-        upload;
+      let v_cuerpo = {},
+        v_subida;
       if ((req.headers["content-type"] || "").includes("multipart/form-data")) {
-        const form = await new Request("http://127.0.0.1/", {
+        const v_formulario = await new Request("http://127.0.0.1/", {
           method: "POST",
           headers: req.headers,
-          body: buffer,
+          body: v_bufer,
         }).formData();
-        if (url.pathname === "/graphql") {
+        if (v_url.pathname === "/graphql") {
           if (
-            [...form.values()].some(
+            [...v_formulario.values()].some(
               (value) => typeof value !== "string" && value.size > 0,
             )
           )
-            fail(
+            fn_fallar(
               501,
               "Los adjuntos de tickets quedan fuera de este laboratorio; puedes probar documentos desde las fichas técnicas.",
             );
-          body = JSON.parse(form.get("operations") || "{}");
+          v_cuerpo = JSON.parse(v_formulario.get("operations") || "{}");
         } else {
-          body = JSON.parse(form.get("command") || "{}");
-          const f = form.get("file");
-          if (f && typeof f !== "string")
-            upload = {
-              nombre: f.name,
-              mime: f.type,
-              buffer: Buffer.from(await f.arrayBuffer()),
+          v_cuerpo = JSON.parse(v_formulario.get("command") || "{}");
+          const v_f = v_formulario.get("file");
+          if (v_f && typeof v_f !== "string")
+            v_subida = {
+              nombre: v_f.name,
+              mime: v_f.type,
+              buffer: Buffer.from(await v_f.arrayBuffer()),
             };
         }
-      } else if (buffer.length) body = JSON.parse(buffer.toString("utf8"));
-      const fn = (s) =>
-        typeof options.incident === 'function' && ['/platform/integrations/panel-errors','/platform/client-errors'].includes(url.pathname) ? options.incident(s,body,url.pathname) :
-        url.pathname === "/graphql"
-          ? graphql(s, a, req, body)
-          : dispatch(s, a, req, url, body, upload);
-      const mutates =
+      } else if (v_bufer.length) v_cuerpo = JSON.parse(v_bufer.toString("utf8"));
+      const fn_ejecutarFuncion = (s) =>
+        typeof options.incident === 'function' && ['/platform/integrations/panel-errors','/platform/client-errors'].includes(v_url.pathname) ? options.incident(s,v_cuerpo,v_url.pathname) :
+        v_url.pathname === "/graphql"
+          ? fn_obtenerGraphql(s, v_a, req, v_cuerpo)
+          : fn_despachar(s, v_a, req, v_url, v_cuerpo, v_subida);
+      const v_esMutates =
         !["GET", "HEAD"].includes(req.method) &&
-        (url.pathname !== "/graphql" ||
-          getOperationAST(parse(body.query || ""))?.operation === "mutation");
-      const value = mutates ? await state.change(fn) : fn(state.data);
-      if (value?.binary) {
+        (v_url.pathname !== "/graphql" ||
+          getOperationAST(parse(v_cuerpo.query || ""))?.operation === "mutation");
+      const v_valor = v_esMutates ? await v_estado.change(fn_ejecutarFuncion) : fn_ejecutarFuncion(v_estado.data);
+      if (v_valor?.binary) {
         res.writeHead(200, {
-          "Content-Type": value.mime,
+          "Content-Type": v_valor.mime,
           "Cache-Control": "no-store",
           "Content-Disposition":
-            "attachment; filename*=UTF-8''" + encodeURIComponent(value.nombre),
+            "attachment; filename*=UTF-8''" + encodeURIComponent(v_valor.nombre),
           "X-Tickets-Laboratorio": "datos-ficticios",
         });
-        return res.end(value.binary);
+        return res.end(v_valor.binary);
       }
-      return reply(value);
+      return fn_responder(v_valor);
     } catch (e) {
-      return reply(
+      return fn_responder(
         {
           codigo:
             e.status === 409
@@ -1444,6 +1444,6 @@ async function createLab(file, options = {}) {
       );
     }
   });
-  return { server, state, createSession, failures, sessions };
+  return { server: v_servidor, state: v_estado, createSession: fn_crearSesion, failures: v_fallos, sessions: v_sesiones };
 }
-module.exports = { createLab, effective, actor, allowed, validate, hash };
+module.exports = { createLab: fn_crearLab, effective: fn_obtenerEfectivo, actor: fn_obtenerActor, allowed: fn_estaPermitido, validate: fn_validar, hash: fn_obtenerHash };

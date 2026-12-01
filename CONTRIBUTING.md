@@ -85,6 +85,12 @@ Un componente baja a `src/features/<área>` solo si tiene datos o reglas de esa 
   | Archivos | componentes `PascalCase.tsx`; el resto `camelCase.ts` | `DetalleTicket.tsx`, `consulta.tsx` |
   | Carpetas | en minúsculas, salvo la carpeta de un componente | `features/tickets/componentes/DetalleTicket` |
 
+  Scripts (`scripts/`): la misma convención dentro del código. Los archivos son comandos y van en
+  español con guiones (`verificar-entorno.cjs`), porque `package.json`, CI, los servidores y el laboratorio
+  de api-tickets los llaman por su ruta. En CommonJS, los módulos de `require` conservan su nombre (`fs`,
+  `path`) y `module.exports` conserva el nombre externo (`{ start: fn_iniciar }`). En Python se agrega el
+  prefijo y se mantiene snake_case: `fn_validar_montajes`, `v_resultado`.
+
   Sin cambio: nombres del marco (`page.tsx`, `layout.tsx`, `route.ts`, `GET`/`POST`, `metadata`,
   `proxy`), props y atributos (`children`, `className`, `onClick`, `variant`), campos de GraphQL/REST,
   variables de entorno, carpetas de Atomic Design (`atoms`…`templates`) y códigos de módulo (`MOD04`, `JUZ01`).

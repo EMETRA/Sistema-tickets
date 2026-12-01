@@ -4,6 +4,9 @@ Panel institucional de EMETRA: mesa de servicio (tickets), aplicaciones instituc
 **¿Primera vez en el proyecto?** Empieza por [CONTRIBUTING.md](CONTRIBUTING.md): cómo levantarlo en
 minutos con el laboratorio, dónde va cada cosa y qué revisar antes de un PR.
 
+La documentación (arquitectura, módulos y casos de uso, operación y decisiones) está en
+[docs/README.md](docs/README.md).
+
 ## Requisitos
 
 ### Produccion (Docker)

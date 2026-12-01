@@ -1,7 +1,7 @@
 # Guía para desarrollar en el Panel
 
 Lo mínimo para clonar, entender dónde va cada cosa y entregar un cambio sin romper nada.
-El detalle de cada tema está en [`docs/arquitectura`](docs/arquitectura/README.md).
+El detalle de cada tema está en [`docs/`](docs/README.md).
 
 ## 1. Primer día
 
@@ -16,7 +16,7 @@ Dos laboratorios, ambos sin VPN ni `.env` y con datos ficticios:
 | Comando | Qué levanta | Para qué |
 | --- | --- | --- |
 | `pnpm laboratorio` | Panel + api-tickets + api-autenticacion reales + **Oracle local** con la estructura real (Docker) | Trabajar en serio sin red de la oficina. Necesita los repos de los APIs al lado ([guía](https://github.com/EMETRA/api-tickets/blob/QA/laboratorio/oracle/README.md)) |
-| `pnpm laboratorio:simulado` | Panel + API simulado en Node (sin Docker) | Revisar pantallas rápido; es el que usan e2e y CI ([guía](docs/redisenio/laboratorio-local.md)) |
+| `pnpm laboratorio:simulado` | Panel + API simulado en Node (sin Docker) | Revisar pantallas rápido; es el que usan e2e y CI ([guía](docs/01-inicio/laboratorio.md)) |
 
 Para trabajar contra un API de un servidor copia `.env.example` → `.env` (un solo archivo, cuatro
 variables), llena los `<…>` y ejecuta `pnpm dev` (`pnpm entorno:check` lo revisa sin mostrar valores).
@@ -38,7 +38,7 @@ variables), llena los `<…>` y ejecuta `pnpm dev` (`pnpm entorno:check` lo revi
 | Funciones pequeñas sin React | `src/compartido/utilidades` | `compartido/utilidades/textoHtml.ts` |
 
 Regla de capas (la valida ESLint): el sistema de diseño **no** importa `@/features/*`. Si una pieza
-visual necesita datos, los recibe por props ([más](src/features/README.md)).
+visual necesita datos, los recibe por props ([más](docs/02-arquitectura/estructura.md)).
 
 ## 3. Piezas que ya existen (no las dupliques)
 
@@ -50,8 +50,8 @@ visual necesita datos, los recibe por props ([más](src/features/README.md)).
 | Cambio administrativo con doble confirmación | `ConfirmacionAdministrativa` (lo dispara el cliente del API) | confirmaciones manuales |
 | Bloquear la pantalla mientras se guarda | `ModalCargando` | spinners sueltos |
 | Deshacer una acción por unos segundos | `AlertaEnLinea` | |
-| Leer datos | `useConsultaPlataforma(path)` ([consultas](docs/arquitectura/consultas.md)) | `useEffect` + `fetch` |
-| Formularios | react-hook-form + zod con `fn_crearEsquemaTexto()` de `compartido/plataforma/formularios.ts` ([formularios](docs/arquitectura/formularios.md)) | validación a mano |
+| Leer datos | `useConsultaPlataforma(path)` ([consultas](docs/02-arquitectura/consultas.md)) | `useEffect` + `fetch` |
+| Formularios | react-hook-form + zod con `fn_crearEsquemaTexto()` de `compartido/plataforma/formularios.ts` ([formularios](docs/02-arquitectura/formularios.md)) | validación a mano |
 | Botón ocupado | `<Boton state="loading">` con texto «Guardando…» | |
 
 Antes de crear un componente, busca en Storybook (`pnpm storybook`) o en `src/components`.
@@ -110,6 +110,6 @@ CI corre lo mismo en cada PR a `Dev` y `main`. Trabaja en una rama desde `Dev`
 
 ## 7. Documentación
 
-- `docs/arquitectura`: cómo está construido el Panel (vigente).
-- `manual-técnico.md` y `casos-de uso.md`: comportamiento por módulo.
-- `docs/*_2026MMDD.md` y `docs/redisenio`: notas de integraciones y del rediseño (historial).
+Índice en [docs/README.md](docs/README.md): `01-inicio` (laboratorio), `02-arquitectura`, `03-modulos`
+(casos de uso por área), `04-operacion` y `05-decisiones`. Al cambiar un comportamiento, actualiza su caso
+de uso en el mismo PR; no se agregan notas con fecha.

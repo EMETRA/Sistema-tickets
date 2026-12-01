@@ -44,7 +44,7 @@ La ampliación se activa después de aplicar los SQL y configurar los tres servi
 
 En el servidor Next, `TICKETS_PLATFORM_ENABLED=true` habilita el espacio y el catálogo autorizado del API. Mantener GRAPHQL_ENDPOINT y los montajes del despliegue. El navegador utiliza el BFF de origen fijo `/api/platform`; no recibe claves de observadores, Oracle ni SMTP. Los tres servicios deben usar el mismo modo antes de reanudar escrituras. Las sesiones abiertas deben recargar la nueva versión del Panel.
 
-El repositorio incluye `scripts/actualizar-servicio-preservando.py` para el servidor del Front. Primero ejecutar con `CONTENEDOR_REAL --comprobar`, desde la carpeta Compose desplegada; luego sin ese argumento. Detecta overlays, verifica los montajes y conserva redes. No hace `down` ni borra volúmenes.
+La actualización del servidor del Front se hace con Docker Compose: ver [despliegue.md](despliegue.md).
 
 <a id="variables"></a>
 

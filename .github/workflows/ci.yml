@@ -40,22 +40,20 @@ jobs:
         run: pnpm test:integracion
 
   despliegue:
-    # Scripts .py que usan los servidores (actualizar-servicio-preservando.py).
-    # Python 3.8 cubre los servidores más antiguos; 3.12, los actuales.
-    name: Scripts de despliegue (Python ${{ matrix.python }})
-    runs-on: ubuntu-22.04
+    # El despliegue se describe solo con Docker Compose (docs/04-operacion/despliegue.md):
+    # cada perfil debe ser válido y levantar exactamente su servicio.
+    name: Docker Compose
+    runs-on: ubuntu-latest
     timeout-minutes: 5
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.8", "3.12"]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python }}
-      - name: Pruebas de despliegue
-        run: python -m unittest discover -s test/despliegue -p "*_test.py" -v
+      - name: Perfiles produccion y qa
+        run: |
+          set -eu
+          test "$(COMPOSE_PROFILES=produccion docker compose config --services)" = "sistema-tickets-web"
+          test "$(COMPOSE_PROFILES=qa docker compose config --services)" = "panel"
+          COMPOSE_PROFILES=produccion docker compose config -q
+          COMPOSE_PROFILES=qa docker compose config -q
 
   contrato:
     name: Contrato con api-tickets

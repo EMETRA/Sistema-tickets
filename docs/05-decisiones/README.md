@@ -11,3 +11,4 @@ como «Reemplazada por NNNN».
 | [0003](0003-retiro-interfaz-clasica.md) | Retiro de la interfaz clásica | Vigente |
 | [0004](0004-consultas-y-formularios.md) | TanStack Query para leer y react-hook-form + zod para formularios | Vigente |
 | [0005](0005-laboratorios.md) | Laboratorio simulado y laboratorio Oracle con datos ficticios | Vigente |
+| [0006](0006-despliegue-con-compose.md) | Despliegue solo con Docker Compose | Vigente |

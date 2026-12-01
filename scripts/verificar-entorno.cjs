@@ -60,6 +60,17 @@ if (!TOKEN) AVISOS.push("Sin TICKETS_PANEL_ERROR_TOKEN: los errores del Panel no
 else if (!/^\S{32,200}$/.test(TOKEN))
     ERRORES.push("TICKETS_PANEL_ERROR_TOKEN debe tener entre 32 y 200 caracteres sin espacios.");
 
+// Docker Compose solo lee sus variables del archivo .env (no de .env.tickets).
+const COMPOSE = ENTORNO || {};
+if (!COMPOSE.COMPOSE_PROJECT_NAME)
+    AVISOS.push(
+        "Sin COMPOSE_PROJECT_NAME en .env: Compose usará el nombre de la carpeta (ver docs/04-operacion/despliegue.md).",
+    );
+if (!COMPOSE.COMPOSE_PROFILES)
+    AVISOS.push("Sin COMPOSE_PROFILES en .env: `docker compose up` no levantará ningún servicio (produccion o qa).");
+else if (!["produccion", "qa"].includes(COMPOSE.COMPOSE_PROFILES))
+    ERRORES.push("COMPOSE_PROFILES debe ser produccion o qa.");
+
 // Variables retiradas: ahora son constantes del código o se deducen solas.
 const RETIRADAS = {
     TICKETS_API_URL: "usa GRAPHQL_ENDPOINT",

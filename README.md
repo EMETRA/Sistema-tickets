@@ -25,11 +25,13 @@ Docker es solo para produccion. Las dependencias se instalan en el host y se cop
 
 ```bash
 corepack enable
-pnpm install
+pnpm install --frozen-lockfile
 pnpm entorno:check
-docker compose build
-docker compose up
+docker compose up -d --build
 ```
+
+El `.env` indica el proyecto y el perfil (`COMPOSE_PROJECT_NAME`, `COMPOSE_PROFILES=produccion` o `qa`).
+Guía completa, incluida la migración desde el actualizador `.py`: [docs/04-operacion/despliegue.md](docs/04-operacion/despliegue.md).
 
 ### Variables de entorno
 
@@ -53,12 +55,12 @@ leyendo; `pnpm entorno:check` indica qué pasar a `.env` y qué variables ya se 
 ```bash
 git pull --ff-only
 pnpm install --frozen-lockfile
-python3 scripts/actualizar-servicio-preservando.py <contenedor> --compose-unico --unir-entorno --comprobar
-python3 scripts/actualizar-servicio-preservando.py <contenedor> --compose-unico
+pnpm entorno:check
+docker compose up -d --build
 ```
 
-`--unir-entorno` pasa un `.env.tickets` anterior a `.env` (con respaldo `*.respaldo-FECHA`); el
-actualizador revisa el `.env` con `pnpm entorno:check` antes de construir y conserva montajes y redes.
+La primera vez en un servidor que usaba `actualizar-servicio-preservando.py`, sigue los pasos de
+[despliegue.md](docs/04-operacion/despliegue.md#primera-vez-en-un-servidor-que-usaba-actualizar-servicio-preservandopy).
 
 ### Nombres y comandos frecuentes
 

@@ -1,7 +1,7 @@
 import { falloModulo } from "@/api/graphql/module-response";
 import { NextResponse } from "next/server";
 import { graphqlRequest } from "@/api/graphql/client";
-import { GET_USER_QUERY, type GetUserResponse } from "@/api/graphql/home";
+import { GET_USER_QUERY, type GetUserResponse } from "@/api/graphql/home/usuario";
 
 export async function GET() {
     try {

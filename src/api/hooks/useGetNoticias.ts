@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { apiFetch } from '@/api/graphql/client';
-import type { NoticiaListItem, NoticiasFilterInput } from '@/api/graphql/COM03';
+import type { NoticiaListItem, NoticiasFilterInput } from "@/api/graphql/COM03/types";
 
 export function useGetNoticias(filters?: NoticiasFilterInput) {
     const [data, setData] = useState<NoticiaListItem[]>([]);

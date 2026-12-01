@@ -1,11 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import {
-    TipoRecurso,
-    type NoticiaDetalle,
-    type RecursoNoticia,
-} from "@/api/graphql/COM03";
+import { TipoRecurso, type NoticiaDetalle, type RecursoNoticia } from "@/api/graphql/COM03/types";
 import type {
     NewsFormErrors,
     NewsFormFile,

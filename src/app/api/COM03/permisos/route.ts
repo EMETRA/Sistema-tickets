@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { graphqlRequest } from "@/api/graphql/client";
 import { estadoErrorGraphql } from "@/api/graphql/server-error";
-import { GET_PERMISOS_NOTICIAS_QUERY, type GetPermisosNoticiasResponse } from "@/api/graphql/COM03";
+import { GET_PERMISOS_NOTICIAS_QUERY } from "@/api/graphql/COM03/getPermisos";
+import { type GetPermisosNoticiasResponse } from "@/api/graphql/COM03/types";
 export async function GET() {
     const headers = { "Cache-Control": "private, no-store" };
     try {

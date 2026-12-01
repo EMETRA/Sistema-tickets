@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { apiFetch } from '@/api/graphql/client';
-import type { ManualesPorCategoria, ManualesFilterInput } from '@/api/graphql/MOD07';
+import type { ManualesPorCategoria, ManualesFilterInput } from "@/api/graphql/MOD07/types";
 
 interface UseGetManualesAgrupadosReturn {
   data: ManualesPorCategoria[];

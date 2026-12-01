@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { apiFetch } from "@/api/graphql/client";
-import type { TicketAdjunto } from '@/api/graphql/tickets';
+import type { TicketAdjunto } from "@/api/graphql/tickets/types";
 
 export function useGetTicketAttachments(initialTicketId?: string) {
     const [data, setData] = useState<TicketAdjunto[]>([]);

@@ -11,7 +11,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { apiFetch } from "@/api/graphql/client";
-import { type TicketChatMessage } from '@/api/graphql/tickets';
+import { type TicketChatMessage } from "@/api/graphql/tickets/types";
 
 /**
  * Hook para obtener los mensajes del chat de un ticket específico

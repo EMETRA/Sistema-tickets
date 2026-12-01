@@ -2,7 +2,8 @@
 
 import { useCallback } from 'react';
 import { createIdempotencyKey } from '@/helpers/createIdempotencyKey';
-import { cambioEstadoInput, type NoticiaListItem } from '@/api/graphql/COM03';
+import { cambioEstadoInput } from "@/api/graphql/COM03/cambioEstado";
+import { type NoticiaListItem } from "@/api/graphql/COM03/types";
 import { useGuardarNoticia } from './useGuardarNoticia';
 
 /**

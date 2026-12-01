@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react';
 import { apiFetch } from '@/api/graphql/client';
 import { downloadBase64File } from '@/helpers/downloadBase64File';
-import type { VisaNominaExcelExport } from '@/api/graphql/MOD04';
+import type { VisaNominaExcelExport } from "@/api/graphql/MOD04/types";
 
 interface VisaNominaExportFilters {
   empresa: string;

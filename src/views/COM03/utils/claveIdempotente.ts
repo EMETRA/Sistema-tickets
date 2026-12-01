@@ -1,4 +1,4 @@
-import type { GuardarNoticiaCmsInput } from "@/api/graphql/COM03";
+import type { GuardarNoticiaCmsInput } from "@/api/graphql/COM03/types";
 
 /**
  * Último intento de guardado: la clave que se usó y el contenido que se envió con ella.

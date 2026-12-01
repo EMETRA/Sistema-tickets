@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react';
 import { apiFetch } from '@/api/graphql/client';
 import { downloadBase64File } from '@/helpers/downloadBase64File';
-import type { ReporteRhExcelExport } from '@/api/graphql/MOD05';
+import type { ReporteRhExcelExport } from "@/api/graphql/MOD05/types";
 
 interface ExportFilters {
   estatus: string;

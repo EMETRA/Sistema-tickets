@@ -16,8 +16,9 @@ import { falloModulo } from "@/api/graphql/module-response";
 
 import { NextRequest, NextResponse } from "next/server";
 import { graphqlRequest } from "@/api/graphql/client";
-import { GET_MANUALES_DISPONIBLES_QUERY, CategoriaManual, CategoriaManualENUM } from "@/api/graphql/MOD07";
-import type { GetManualesDisponiblesResponse, ManualesFilterInput } from "@/api/graphql/MOD07";
+import { GET_MANUALES_DISPONIBLES_QUERY } from "@/api/graphql/MOD07/getManualesDisponibles";
+import { CategoriaManual, CategoriaManual as CategoriaManualENUM } from "@/api/graphql/MOD07/types";
+import type { GetManualesDisponiblesResponse, ManualesFilterInput } from "@/api/graphql/MOD07/types";
 
 function isValidCategoria(categoria: string): categoria is CategoriaManual {
     return Object.values(CategoriaManualENUM).includes(categoria as CategoriaManual);

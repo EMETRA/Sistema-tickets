@@ -1,4 +1,4 @@
-import type { NoticiaListRow } from "@/api/graphql/COM03";
+import type { NoticiaListRow } from "@/api/graphql/COM03/types";
 
 /**
  * Filtro de tabs del listado de noticias.

@@ -7,8 +7,8 @@ import { falloModulo } from "@/api/graphql/module-response";
 
 import { NextResponse } from "next/server";
 import { graphqlRequest } from "@/api/graphql/client";
-import { GET_REPORTE_RH_ESTATUS_OPCIONES_QUERY } from "@/api/graphql/MOD05";
-import type { GetReporteRhEstatusOpcionesResponse } from "@/api/graphql/MOD05";
+import { GET_REPORTE_RH_ESTATUS_OPCIONES_QUERY } from "@/api/graphql/MOD05/getReporteRhEstatusOpciones";
+import type { GetReporteRhEstatusOpcionesResponse } from "@/api/graphql/MOD05/types";
 
 export async function GET() {
     try {

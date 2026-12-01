@@ -1,11 +1,11 @@
 import { falloModulo } from "@/api/graphql/module-response";
 import { NextRequest, NextResponse } from "next/server";
 import { graphqlRequest } from "@/api/graphql/client";
-import { GET_FUNCIONES_POR_USUARIO_PERMISOS_QUERY } from "@/api/graphql/MOD06";
+import { GET_FUNCIONES_POR_USUARIO_PERMISOS_QUERY } from "@/api/graphql/MOD06/getFuncionesPorUsuarioPermisos";
 import type {
     GetFuncionesPorUsuarioPermisosResponse,
     FuncionesPorUsuarioConsultaInput,
-} from "@/api/graphql/MOD06";
+} from "@/api/graphql/MOD06/types";
 
 export async function POST(request: NextRequest) {
     try {

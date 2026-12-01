@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { apiFetch } from '@/api/graphql/client';
-import type { CategoriaNoticia } from '@/api/graphql/COM03';
+import type { CategoriaNoticia } from "@/api/graphql/COM03/types";
 
 interface UseGetCategoriasNoticiaReturn {
   data: CategoriaNoticia[];

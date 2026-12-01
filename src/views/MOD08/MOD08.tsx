@@ -13,7 +13,7 @@ import { useGetReporteAnuladosExcel } from "@/api/hooks/useGetReporteAnuladosExc
 
 import styles from "./MOD08.module.scss";
 
-import type { TipoReporteAnulado } from "@/api/graphql/MOD08";
+import type { TipoReporteAnulado } from "@/api/graphql/MOD08/types";
 
 const reportTypes = [
     { label: "Recibos de Pago", value: "RECIBOS_PAGO" },

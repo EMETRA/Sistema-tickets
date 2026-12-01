@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { apiFetch } from "@/api/graphql/client";
-import type { TicketHistorial } from '@/api/graphql/tickets';
+import type { TicketHistorial } from "@/api/graphql/tickets/types";
 
 export function useGetTicketHistory(initialTicketId?: string) {
     const [data, setData] = useState<TicketHistorial[]>([]);

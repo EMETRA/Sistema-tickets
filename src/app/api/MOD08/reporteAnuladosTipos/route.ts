@@ -19,8 +19,8 @@ import { falloModulo } from "@/api/graphql/module-response";
 
 import { NextResponse } from "next/server";
 import { graphqlRequest } from "@/api/graphql/client";
-import { GET_REPORTE_ANULADOS_TIPOS_QUERY } from "@/api/graphql/MOD08";
-import type { GetReporteAnuladosTiposResponse } from "@/api/graphql/MOD08";
+import { GET_REPORTE_ANULADOS_TIPOS_QUERY } from "@/api/graphql/MOD08/getReporteAnuladosTipos";
+import type { GetReporteAnuladosTiposResponse } from "@/api/graphql/MOD08/types";
 
 export async function GET() {
     try {

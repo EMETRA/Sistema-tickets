@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { apiFetch } from "@/api/graphql/client";
-import type { User } from '@/api/graphql/users';
+import type { User } from "@/api/graphql/users/types";
 
 export function useGetUsers() {
     const [data, setData] = useState<User[]>([]);

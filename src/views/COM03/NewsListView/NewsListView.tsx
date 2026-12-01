@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useArchivarNoticia } from "@/api/hooks/useArchivarNoticia";
 import { useGetNoticias } from "@/api/hooks/useGetNoticias";
 import { useRestaurarNoticia } from "@/api/hooks/useRestaurarNoticia";
-import { EstadoNoticia, type NoticiaListRow } from "@/api/graphql/COM03";
+import { EstadoNoticia, type NoticiaListRow } from "@/api/graphql/COM03/types";
 import { Text } from "@/components/client/atoms/Text";
 import { Button } from "@/components/client/atoms/Button";
 import { ModalContent } from "@/components/client/molecules/ModalContent";

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { apiFetch } from '@/api/graphql/client';
-import type { FuncionesPorUsuarioConsulta, FuncionesPorUsuarioConsultaInput } from '@/api/graphql/MOD06';
+import type { FuncionesPorUsuarioConsulta, FuncionesPorUsuarioConsultaInput } from "@/api/graphql/MOD06/types";
 
 export const useGetFuncionesPorUsuarioPermisos = () => {
     const [data, setData] = useState<FuncionesPorUsuarioConsulta | null>(null);

@@ -9,7 +9,7 @@ import { useGetTicketHistory } from "@/api/hooks/useGetTicketHistory";
 
 import styles from "./HistoryMessage.module.scss";
 import { HistoryMessageProps } from "./types";
-import type { TicketHistorial } from "@/api/graphql";
+import type { TicketHistorial } from "@/api/graphql/tickets/types";
 import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 const HistoryMessage: React.FC<HistoryMessageProps> = ({

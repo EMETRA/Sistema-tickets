@@ -1,7 +1,8 @@
 import { falloModulo } from "@/api/graphql/module-response";
 import { NextRequest, NextResponse } from "next/server";
 import { graphqlRequest } from "@/api/graphql/client";
-import { GET_TICKETS_QUERY, type GetTicketsResponse, type TicketFilterInput } from "@/api/graphql/tickets";
+import { GET_TICKETS_QUERY } from "@/api/graphql/tickets/getTickets";
+import { type GetTicketsResponse, type TicketFilterInput } from "@/api/graphql/tickets/types";
 
 /**
  * GET /api/tickets

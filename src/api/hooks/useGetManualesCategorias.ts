@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { apiFetch } from '@/api/graphql/client';
-import type { ManualCategoriaResumen } from '@/api/graphql/MOD07';
+import type { ManualCategoriaResumen } from "@/api/graphql/MOD07/types";
 
 interface UseGetManualesCategoriasReturn {
   data: ManualCategoriaResumen[];

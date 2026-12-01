@@ -13,7 +13,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { apiFetch } from "@/api/graphql/client";
-import { type UsuarioPerfil } from "@/api/graphql/home";
+import { type UsuarioPerfil } from "@/api/graphql/home/types";
 
 /**
  * Hook para obtener el perfil de un usuario específico por su ID

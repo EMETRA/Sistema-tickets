@@ -15,8 +15,8 @@ import { falloModulo } from "@/api/graphql/module-response";
 
 import { NextRequest, NextResponse } from "next/server";
 import { graphqlRequest } from "@/api/graphql/client";
-import { GET_MANUAL_QUERY } from "@/api/graphql/MOD07";
-import type { GetManualResponse } from "@/api/graphql/MOD07";
+import { GET_MANUAL_QUERY } from "@/api/graphql/MOD07/getManual";
+import type { GetManualResponse } from "@/api/graphql/MOD07/types";
 
 export async function GET(request: NextRequest) {
     try {

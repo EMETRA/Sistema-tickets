@@ -10,13 +10,12 @@ import { useGetNoticia } from "@/api/hooks/useGetNoticia";
 import { useGuardarNoticia } from "@/api/hooks/useGuardarNoticia";
 import {
     AccionNoticia,
-    toNoticiaCmsError,
     type CategoriaNoticia,
     type EtiquetaNoticia,
     type GuardarNoticiaCmsResult,
-    type NoticiaCmsError,
     type NoticiaDetalle,
-} from "@/api/graphql/COM03";
+} from "@/api/graphql/COM03/types";
+import { toNoticiaCmsError, type NoticiaCmsError } from "@/api/graphql/COM03/noticiaCmsError";
 import { Button } from "@/components/client/atoms/Button";
 import { Text } from "@/components/client/atoms/Text";
 import { Title } from "@/components/client/atoms/Title";

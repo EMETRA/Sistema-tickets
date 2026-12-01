@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '@/api/graphql/client';
-import type { FuncionesPorUsuarioEmpresa } from '@/api/graphql/MOD06';
+import type { FuncionesPorUsuarioEmpresa } from "@/api/graphql/MOD06/types";
 
 export const useGetFuncionesPorUsuarioEmpresas = () => {
     const [data, setData] = useState<FuncionesPorUsuarioEmpresa[]>([]);

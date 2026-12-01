@@ -1,7 +1,8 @@
 import { falloModulo } from "@/api/graphql/module-response";
 import { NextRequest, NextResponse } from "next/server";
 import { graphqlRequest } from "@/api/graphql/client";
-import { GET_TICKET_ATTACHMENTS_QUERY, type GetTicketAttachmentsResponse } from "@/api/graphql/tickets";
+import { GET_TICKET_ATTACHMENTS_QUERY } from "@/api/graphql/tickets/ticketAttachments";
+import { type GetTicketAttachmentsResponse } from "@/api/graphql/tickets/types";
 
 interface RouteParams {
     params: Promise<{

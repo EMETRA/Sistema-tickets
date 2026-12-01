@@ -1,4 +1,5 @@
-import { AccionNoticia, EstadoNoticia, type NoticiaCmsError } from "@/api/graphql/COM03";
+import { AccionNoticia, EstadoNoticia } from "@/api/graphql/COM03/types";
+import { type NoticiaCmsError } from "@/api/graphql/COM03/noticiaCmsError";
 import { ddMmYyyyToIsoDate } from "@/helpers/dateInput";
 import { formatLongDate } from "@/helpers/formatLongDate";
 

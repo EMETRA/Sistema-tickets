@@ -1,8 +1,8 @@
 import { falloModulo } from "@/api/graphql/module-response";
 import { NextRequest, NextResponse } from "next/server";
 import { graphqlRequest } from "@/api/graphql/client";
-import { GET_VISA_NOMINA_EXPORT_EXCEL_QUERY } from "@/api/graphql/MOD04";
-import type { GetVisaNominaExportExcelResponse, VisaNominaInput } from "@/api/graphql/MOD04";
+import { GET_VISA_NOMINA_EXPORT_EXCEL_QUERY } from "@/api/graphql/MOD04/getVisaNominaExportExcel";
+import type { GetVisaNominaExportExcelResponse, VisaNominaInput } from "@/api/graphql/MOD04/types";
 
 function getMissingFields(params: URLSearchParams): string[] {
     return ["empresa", "tipoNomina", "maestroNomina", "tipoPago", "unidadPresupuestaria"].filter(

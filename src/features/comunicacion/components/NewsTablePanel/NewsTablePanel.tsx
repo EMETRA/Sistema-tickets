@@ -1,6 +1,6 @@
 import React from "react";
 import classNames from "classnames";
-import { EstadoNoticia, EstadoNotificacion, type NoticiaListRow } from "@/api/graphql/COM03";
+import { EstadoNoticia, EstadoNotificacion, type NoticiaListRow } from "@/api/graphql/COM03/types";
 import { ToggleButton } from "@/components/client/atoms/ToggleButton";
 import type { ToggleButtonOption } from "@/components/client/atoms/ToggleButton";
 import { LabelChip } from "@/components/client/atoms/LabelChip";

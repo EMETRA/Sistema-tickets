@@ -29,7 +29,7 @@
 import { apiFetch } from '@/api/graphql/client';
 import { useCallback, useState } from 'react';
 import { downloadBase64File } from '@/helpers/downloadBase64File';
-import type { ReporteAnuladosInput, ReporteAnuladosExcelExport } from '@/api/graphql/MOD08';
+import type { ReporteAnuladosInput, ReporteAnuladosExcelExport } from "@/api/graphql/MOD08/types";
 
 interface UseGetReporteAnuladosExcelReturn {
   exportar: (input: ReporteAnuladosInput) => Promise<boolean>;

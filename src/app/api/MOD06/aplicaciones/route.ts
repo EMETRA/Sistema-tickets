@@ -1,8 +1,8 @@
 import { falloModulo } from "@/api/graphql/module-response";
 import { NextResponse } from "next/server";
 import { graphqlRequest } from "@/api/graphql/client";
-import { GET_FUNCIONES_POR_USUARIO_APLICACIONES_QUERY } from "@/api/graphql/MOD06";
-import type { GetFuncionesPorUsuarioAplicacionesResponse } from "@/api/graphql/MOD06";
+import { GET_FUNCIONES_POR_USUARIO_APLICACIONES_QUERY } from "@/api/graphql/MOD06/getFuncionesPorUsuarioAplicaciones";
+import type { GetFuncionesPorUsuarioAplicacionesResponse } from "@/api/graphql/MOD06/types";
 
 export async function GET() {
     try {

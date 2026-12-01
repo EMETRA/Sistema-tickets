@@ -14,7 +14,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { apiFetch } from "@/api/graphql/client";
-import { type Ticket } from "@/api/graphql/tickets";
+import { type Ticket } from "@/api/graphql/tickets/types";
 
 /**
  * Hook para obtener tickets desde el servidor

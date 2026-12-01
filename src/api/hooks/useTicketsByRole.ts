@@ -19,7 +19,7 @@
 
 import { useGetTickets } from "./useGetTickets";
 import { useAuthStore } from "@/store/useAuthStore";
-import { type TicketFilterInput } from "@/api/graphql/tickets";
+import { type TicketFilterInput } from "@/api/graphql/tickets/types";
 import { useMemo } from "react";
 
 /**

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ErrorHandler } from "@/api/graphql/errors";
 import { graphqlRequest } from "@/api/graphql/client";
-import { GET_TICKETS_BY_USER_ID_QUERY, type Ticket } from "@/api/graphql/tickets";
+import { GET_TICKETS_BY_USER_ID_QUERY } from "@/api/graphql/tickets/getTicketsByUserId";
+import { type Ticket } from "@/api/graphql/tickets/types";
 
 export async function GET(_request: NextRequest, context: { params: Promise<{ userId: string }> }) {
     const { userId: raw } = await context.params;

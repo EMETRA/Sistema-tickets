@@ -6,7 +6,7 @@ import {
     type GuardarNoticiaCmsVariables,
     type SeccionNoticiaCmsInput,
     type VisibilidadNoticiaCms,
-} from "@/api/graphql/COM03";
+} from "@/api/graphql/COM03/types";
 import type { NewsFormFile, NewsFormValues } from "@/features/comunicacion/components/NewsForm";
 import { ddMmYyyyToApiDateTime } from "@/helpers/dateInput";
 import { textToHtml } from "@/helpers/textHtml";

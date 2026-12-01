@@ -1,4 +1,4 @@
-import { VisibilidadNoticia } from "@/api/graphql/COM03";
+import { VisibilidadNoticia } from "@/api/graphql/COM03/types";
 import type { SelectOption } from "@/components/client/atoms/Select/types";
 import type { NewsFormAccept } from "@/features/comunicacion/components/NewsForm";
 

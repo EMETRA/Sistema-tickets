@@ -33,12 +33,9 @@ import { falloModulo } from "@/api/graphql/module-response";
 
 import { NextRequest, NextResponse } from "next/server";
 import { graphqlRequest } from "@/api/graphql/client";
-import {
-    GET_REPORTE_ANULADOS_EXCEL_QUERY,
-    TipoReporteAnulado,
-    TipoReporteAnuladoEnum,
-} from "@/api/graphql/MOD08";
-import type { GetReporteAnuladosExcelResponse, ReporteAnuladosInput } from "@/api/graphql/MOD08";
+import { GET_REPORTE_ANULADOS_EXCEL_QUERY } from "@/api/graphql/MOD08/getReporteAnuladosExcel";
+import { TipoReporteAnulado, TipoReporteAnulado as TipoReporteAnuladoEnum } from "@/api/graphql/MOD08/types";
+import type { GetReporteAnuladosExcelResponse, ReporteAnuladosInput } from "@/api/graphql/MOD08/types";
 
 /**
  * Valida el formato de una fecha YYYY-MM-DD

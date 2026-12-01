@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '@/api/graphql/client';
-import type { ReporteRhEstatusInfo } from '@/api/graphql/MOD05';
+import type { ReporteRhEstatusInfo } from "@/api/graphql/MOD05/types";
 
 interface UseGetReporteRhEstatusOpcionesReturn {
   data: ReporteRhEstatusInfo[];

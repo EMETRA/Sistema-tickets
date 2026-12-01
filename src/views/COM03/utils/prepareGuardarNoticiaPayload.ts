@@ -1,5 +1,6 @@
 import { apiFetch, graphqlRequestClient } from "@/api/graphql/client";
-import { NoticiaCmsError, type AccionNoticia, type NoticiaDetalle } from "@/api/graphql/COM03";
+import { NoticiaCmsError } from "@/api/graphql/COM03/noticiaCmsError";
+import { type AccionNoticia, type NoticiaDetalle } from "@/api/graphql/COM03/types";
 import type { NewsFormFile, NewsFormValues } from "@/features/comunicacion/components/NewsForm";
 import { cmsMediaUrl, type CmsResourceDto } from "@/api/cms/mappers";
 import { buildGuardarNoticiaPayload } from "./buildGuardarNoticiaPayload";

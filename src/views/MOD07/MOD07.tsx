@@ -8,7 +8,7 @@ import { SearchField } from "@/components/client/molecules/SearchField";
 
 import { useGetManualesCategorias } from "@/api/hooks/useGetManualesCategorias";
 import { useGetManualesAgrupados } from "@/api/hooks/useGetManualesAgrupados";
-import type { ManualInfo } from "@/api/graphql/MOD07";
+import type { ManualInfo } from "@/api/graphql/MOD07/types";
 import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 const CATEGORIES_ICONS = {

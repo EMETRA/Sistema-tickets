@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 /**
  * Pruebas de extremo a extremo sobre el laboratorio local (datos ficticios, API simulado).
  *   pnpm e2e:instalar   → descarga Chromium para Playwright (una vez)
- *   pnpm e2e            → levanta el laboratorio si no está corriendo y ejecuta las pruebas
+ *   pnpm e2e            → levanta el laboratorio simulado si no está corriendo y ejecuta las pruebas
  */
 const baseURL = process.env.TICKETS_LAB_TEST_URL || "http://127.0.0.1:3030";
 
@@ -26,7 +26,7 @@ export default defineConfig({
         { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
     ],
     webServer: {
-        command: "pnpm laboratorio",
+        command: "pnpm laboratorio:simulado",
         url: baseURL + "/__laboratorio",
         reuseExistingServer: true,
         timeout: 240_000,

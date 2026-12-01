@@ -12,7 +12,7 @@ git fetch origin
 git switch Dev
 git pull --ff-only
 pnpm install --frozen-lockfile
-pnpm laboratorio
+pnpm laboratorio:simulado
 ```
 
 Abrir **http://127.0.0.1:3030/__laboratorio**. La primera compilación puede tardar unos segundos. Seleccionar uno de los siete perfiles; no se piden contraseñas institucionales. El selector crea una sesión ficticia para recorrer el Panel: **no verifica el inicio de sesión, JWT ni recuperación reales**.
@@ -22,7 +22,7 @@ Después de instalar, el laboratorio funciona sin conexión a la oficina. Para l
 El laboratorio utiliza tres puertos consecutivos: 3030 para la entrada, 3031 para Next y 3032 para los mocks. Si alguno está ocupado:
 
 ```bash
-TICKETS_LAB_PORT=3130 pnpm laboratorio
+TICKETS_LAB_PORT=3130 pnpm laboratorio:simulado
 ```
 
 No detiene procesos ajenos. Para cerrarlo, pulsar **Ctrl+C** en su terminal. El código de control y sus rutas están en `scripts/laboratorio`; no se agregaron endpoints de acceso alternativo al producto desplegado.

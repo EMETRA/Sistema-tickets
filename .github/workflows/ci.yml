@@ -168,7 +168,7 @@ jobs:
         run: pnpm build
       - name: Laboratorio local en segundo plano
         run: |
-          pnpm laboratorio > laboratorio.log 2>&1 &
+          pnpm laboratorio:simulado > laboratorio.log 2>&1 &
           for i in $(seq 1 120); do curl -sf -o /dev/null http://127.0.0.1:3030/__laboratorio && exit 0; sleep 2; done
           cat laboratorio.log; exit 1
       - name: Pruebas de navegador por flujo

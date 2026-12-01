@@ -100,7 +100,7 @@ corepack pnpm build
 
 Configurar el endpoint privado del servidor (`GRAPHQL_ENDPOINT`, en el único `.env`) consultando `src/api/config/env.ts` y los BFF. El navegador usa `/api/graphql` y `/api/platform`, no el hostname interno de Docker. Los prefijos de publicación como `/web` pertenecen al proxy desplegado y no se agregan indiscriminadamente a los paths internos. El Panel no usa variables `NEXT_PUBLIC_*`: toda la configuración se lee en el servidor al arrancar, así que cambiar el `.env` no requiere reconstruir la imagen.
 
-Para desarrollo con datos ficticios revisar `pnpm laboratorio`; el laboratorio no prueba Oracle ni sustituye permisos reales. La captura persistente de incidencias requiere su directorio/configuración de servidor y la integración autorizada con api-tickets. No incluir su clave en el cliente.
+Para desarrollo con datos ficticios revisar `pnpm laboratorio:simulado`; el laboratorio no prueba Oracle ni sustituye permisos reales. La captura persistente de incidencias requiere su directorio/configuración de servidor y la integración autorizada con api-tickets. No incluir su clave en el cliente.
 
 Los siguientes comandos son las entradas reales de `package.json`; el listado no es una secuencia que deba ejecutarse completa. Los comandos de semillas, migración, backfill, publicación y envío tienen efectos y se seleccionan según el entorno.
 

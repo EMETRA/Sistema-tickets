@@ -44,7 +44,7 @@ if (process.argv.includes("--base")) {
     const over = Object.entries(counts).filter(([f, n]) => n > (base[f] || 0));
     if (over.length) {
         for (const [f, n] of over) console.error(`${f}: ${n} colores escritos a mano (base ${base[f] || 0}).`);
-        console.error("Usa un token del tema (var(--tickets-…)); ver docs/arquitectura/README.md.");
+        console.error("Usa un token del tema (var(--tickets-…)); ver docs/02-arquitectura/linea-visual.md.");
         process.exit(1);
     }
     const baseTotal = Object.values(base).reduce((a, b) => a + b, 0);

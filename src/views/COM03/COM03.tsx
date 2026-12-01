@@ -2,7 +2,7 @@
 
 import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useGetPermisosNoticias } from "@/api/hooks";
+import { useGetPermisosNoticias } from "@/api/hooks/useGetPermisosNoticias";
 import { Title } from "@/components/client/atoms/Title";
 import { NewsResultCard } from "@/features/comunicacion/components/NewsResultCard";
 import NewsListView from "./NewsListView/NewsListView";

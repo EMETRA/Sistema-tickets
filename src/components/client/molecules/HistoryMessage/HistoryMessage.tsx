@@ -5,7 +5,7 @@ import { Icon } from "@/components/client/atoms/Icon";
 import { Title } from "@/components/client/atoms/Title";
 import { Text } from "@/components/client/atoms/Text";
 
-import { useGetTicketHistory } from "@/api/hooks";
+import { useGetTicketHistory } from "@/api/hooks/useGetTicketHistory";
 
 import styles from "./HistoryMessage.module.scss";
 import { HistoryMessageProps } from "./types";

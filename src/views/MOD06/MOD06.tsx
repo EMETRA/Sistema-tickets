@@ -3,12 +3,10 @@ import { useState } from "react";
 import { FormField } from "@/components/client/molecules/FormField";
 import { Button } from "@/components/client/atoms/Button";
 import { Select } from "@/components/client/atoms/Select";
-import {
-    useGetFuncionesPorUsuarioEmpresas,
-    useGetFuncionesPorUsuarioUsuarios,
-    useGetFuncionesPorUsuarioAplicaciones,
-    useGetFuncionesPorUsuarioPermisos,
-} from "@/api/hooks";
+import { useGetFuncionesPorUsuarioEmpresas } from "@/api/hooks/useGetFuncionesPorUsuarioEmpresas";
+import { useGetFuncionesPorUsuarioUsuarios } from "@/api/hooks/useGetFuncionesPorUsuarioUsuarios";
+import { useGetFuncionesPorUsuarioAplicaciones } from "@/api/hooks/useGetFuncionesPorUsuarioAplicaciones";
+import { useGetFuncionesPorUsuarioPermisos } from "@/api/hooks/useGetFuncionesPorUsuarioPermisos";
 import { graphqlRequestClient } from "@/api/graphql/client";
 import { GUARDAR_FUNCIONES_MUTATION, COPIAR_FUNCIONES_MUTATION } from "@/api/graphql/MOD06/mutations";
 import { ErrorHandler } from "@/api/graphql/errors";

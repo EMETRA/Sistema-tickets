@@ -10,7 +10,7 @@ import { Icon } from "@/components/client/atoms/Icon";
 import { UserChip } from "@/components/client/atoms/UserChip";
 import { Button } from "@/components/client/atoms/Button";
 import { Divider } from "@/components/client/atoms/Divider";
-import { useGetUsers } from "@/api/hooks";
+import { useGetUsers } from "@/api/hooks/useGetUsers";
 import type { User } from "@/api/graphql/users";
 
 import { useAuthStore } from "@/store/useAuthStore";

@@ -6,7 +6,8 @@ import { Icon } from "@/components/client/atoms/Icon";
 import styles from "./MOD07.module.scss";
 import { SearchField } from "@/components/client/molecules/SearchField";
 
-import { useGetManualesCategorias, useGetManualesAgrupados } from "@/api/hooks";
+import { useGetManualesCategorias } from "@/api/hooks/useGetManualesCategorias";
+import { useGetManualesAgrupados } from "@/api/hooks/useGetManualesAgrupados";
 import type { ManualInfo } from "@/api/graphql/MOD07";
 import { Skeleton } from "@/components/client/atoms/Skeleton";
 

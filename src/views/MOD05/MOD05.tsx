@@ -13,11 +13,9 @@ import { ModalContent } from "@/components/client/molecules/ModalContent";
 
 import styles from "./MOD05.module.scss";
 
-import {
-    useGetReporteRhEstatusOpciones,
-    useGetReporteRhCamposDisponibles,
-    useGetReporteRhExportExcel,
-} from "@/api/hooks";
+import { useGetReporteRhEstatusOpciones } from "@/api/hooks/useGetReporteRhEstatusOpciones";
+import { useGetReporteRhCamposDisponibles } from "@/api/hooks/useGetReporteRhCamposDisponibles";
+import { useGetReporteRhExportExcel } from "@/api/hooks/useGetReporteRhExportExcel";
 import { Skeleton } from "@/components/client/atoms/Skeleton";
 
 const MOD05: React.FC = () => {

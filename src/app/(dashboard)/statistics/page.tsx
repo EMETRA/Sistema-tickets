@@ -1,5 +1,6 @@
-import Statistics from "@/views/Statistics/Statistics";
+import { redirect } from "next/navigation";
 
-export default function StatisticsPage() {
-    return <Statistics />;
+// La vista clásica se retiró: la ruta se conserva para enlaces guardados.
+export default function Pagina() {
+    redirect("/espacio/metricas");
 }

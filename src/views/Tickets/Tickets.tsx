@@ -4,7 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { useCreateTicketDialog } from "@/store/useCreateTicketDialog";
 import { TicketsTablePanel } from "@/features/tickets/components/TicketsTablePanel";
 import { Ticket } from "@/features/tickets/components/TicketsTablePanel/types";
-import { useTicketsByRole, useUpdateTicket } from "@/api/hooks";
+import { useTicketsByRole } from "@/api/hooks/useTicketsByRole";
+import { useUpdateTicket } from "@/api/hooks/useUpdateTicket";
 import styles from "./Tickets.module.scss";
 
 import { ErrorHandler } from "@/api/graphql/errors";

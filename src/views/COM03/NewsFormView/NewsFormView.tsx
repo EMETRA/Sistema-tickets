@@ -4,12 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { scrollToTop } from "@/helpers/scrollToTop";
 import { scrollToFirstError } from "@/helpers/scrollToFirstError";
 import { createIdempotencyKey } from "@/helpers/createIdempotencyKey";
-import {
-    useGetCategoriasNoticia,
-    useGetEtiquetasNoticia,
-    useGetNoticia,
-    useGuardarNoticia,
-} from "@/api/hooks";
+import { useGetCategoriasNoticia } from "@/api/hooks/useGetCategoriasNoticia";
+import { useGetEtiquetasNoticia } from "@/api/hooks/useGetEtiquetasNoticia";
+import { useGetNoticia } from "@/api/hooks/useGetNoticia";
+import { useGuardarNoticia } from "@/api/hooks/useGuardarNoticia";
 import {
     AccionNoticia,
     toNoticiaCmsError,

@@ -14,8 +14,10 @@ import { HistoryMessage } from "@/components/client/molecules/HistoryMessage";
 
 import { useAuthStore } from "@/store/useAuthStore";
 
-import { useGetTicketById, useGetTicketTagCatalog, useUpdateTicket } from "@/api/hooks";
-import { useGetTicketAttachments } from "@/api/hooks";
+import { useGetTicketById } from "@/api/hooks/useGetTicketById";
+import { useGetTicketTagCatalog } from "@/api/hooks/useGetTicketTagCatalog";
+import { useUpdateTicket } from "@/api/hooks/useUpdateTicket";
+import { useGetTicketAttachments } from "@/api/hooks/useGetTicketAttachments";
 
 import styles from "./TicketDetail.module.scss";
 import { TicketDetailProps } from "./types";

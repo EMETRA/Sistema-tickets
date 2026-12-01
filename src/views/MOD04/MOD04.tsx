@@ -9,7 +9,7 @@ import { Text } from "../../components/client/atoms/Text";
 
 import { ModalContent } from "@/components/client/molecules/ModalContent";
 
-import { useGetVisaNominaExportExcel } from "@/api/hooks";
+import { useGetVisaNominaExportExcel } from "@/api/hooks/useGetVisaNominaExportExcel";
 
 import styles from "./MOD04.module.scss";
 

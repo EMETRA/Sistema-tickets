@@ -10,8 +10,8 @@ import { useState } from "react";
 import styles from "./Chat.module.scss";
 import { ChatProps } from "./types";
 
-import { useGetTicketMessages } from "@/api/hooks";
-import { useSendTicketMessage } from "@/api/hooks";
+import { useGetTicketMessages } from "@/api/hooks/useGetTicketMessages";
+import { useSendTicketMessage } from "@/api/hooks/useSendTicketMessage";
 import { useAuthStore } from "@/store/useAuthStore";
 import { Skeleton } from "@/components/client/atoms/Skeleton";
 

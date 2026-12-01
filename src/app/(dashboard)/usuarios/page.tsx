@@ -1,5 +1,6 @@
-import Users from "@/views/Users/Users";
+import { redirect } from "next/navigation";
 
-export default function UsersPage() {
-    return <Users />;
+// La vista clásica se retiró: la ruta se conserva para enlaces guardados.
+export default function Pagina() {
+    redirect("/espacio/organizacion?view=personas");
 }

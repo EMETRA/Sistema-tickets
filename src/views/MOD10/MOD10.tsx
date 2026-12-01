@@ -7,7 +7,7 @@ import { z } from "zod";
 import { mensajes, texto } from "@/platform/forms";
 import { Button } from "@/components/client/atoms/Button";
 import { graphqlRequestClient } from "@/api/graphql/client";
-import { useSendEmailNotification } from "@/api/hooks";
+import { useSendEmailNotification } from "@/api/hooks/useSendEmailNotification";
 import type { SendEmailNotificationInput } from "@/api/graphql/apps/types";
 import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
 type Area = {

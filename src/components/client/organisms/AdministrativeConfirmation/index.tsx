@@ -1,1 +1,0 @@
-export { AdministrativeConfirmation } from "./AdministrativeConfirmation";

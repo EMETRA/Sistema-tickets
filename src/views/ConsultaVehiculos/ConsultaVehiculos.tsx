@@ -4,7 +4,7 @@ import { FormField } from "@/components/client/molecules/FormField";
 import { Input } from "@/components/client/atoms/Input";
 import { Button } from "@/components/client/atoms/Button";
 import { Select } from "@/components/client/atoms/Select";
-import { useConsultaVehiculoMuni } from "@/api/hooks";
+import { useConsultaVehiculoMuni } from "@/api/hooks/useConsultaVehiculoMuni";
 import { ErrorHandler } from "@/api/graphql/errors";
 import type { TipoUsoVehiculo, VehiculoMuni } from "@/api/graphql/apps/types";
 import { USO_VEHICULO_OPTIONS } from "./types";

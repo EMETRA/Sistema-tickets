@@ -1,22 +1,22 @@
 "use client";
 
 import React, { useState } from "react";
-import { Titulo } from "../../../../components/atoms/Title";
-import { CampoFormulario } from "../../../../components/molecules/FormField";
-import { Casilla } from "../../../../components/atoms/Checkbox";
-import { Entrada } from "../../../../components/atoms/Input";
-import { Selector } from "../../../../components/atoms/Select";
-import { Boton } from "../../../../components/atoms/Button";
-import { Texto } from "../../../../components/atoms/Text";
+import { Titulo } from "../../../../components/atoms/Titulo";
+import { CampoFormulario } from "../../../../components/molecules/CampoFormulario";
+import { Casilla } from "../../../../components/atoms/Casilla";
+import { Entrada } from "../../../../components/atoms/Entrada";
+import { Selector } from "../../../../components/atoms/Selector";
+import { Boton } from "../../../../components/atoms/Boton";
+import { Texto } from "../../../../components/atoms/Texto";
 
-import { ContenidoModal } from "@/components/molecules/ModalContent";
+import { ContenidoModal } from "@/components/molecules/ContenidoModal";
 
 import styles from "./MOD05.module.scss";
 
-import { useObtenerReporteRhEstatusOpciones } from "@/features/rrhh/hooks/useGetReporteRhEstatusOpciones";
-import { useObtenerReporteRhCamposDisponibles } from "@/features/rrhh/hooks/useGetReporteRhCamposDisponibles";
-import { useObtenerExportacionReporteRhExcel } from "@/features/rrhh/hooks/useGetReporteRhExportExcel";
-import { Esqueleto } from "@/components/atoms/Skeleton";
+import { useObtenerReporteRhEstatusOpciones } from "@/features/rrhh/hooks/useObtenerReporteRhEstatusOpciones";
+import { useObtenerReporteRhCamposDisponibles } from "@/features/rrhh/hooks/useObtenerReporteRhCamposDisponibles";
+import { useObtenerExportacionReporteRhExcel } from "@/features/rrhh/hooks/useObtenerExportacionReporteRhExcel";
+import { Esqueleto } from "@/components/atoms/Esqueleto";
 
 const MOD05: React.FC = () => {
     const [v_estado, fn_asignarEstado] = useState<string>("");

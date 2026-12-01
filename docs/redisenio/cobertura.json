@@ -184,7 +184,7 @@
       "id": "P01",
       "chapter": "Acceso",
       "title": "Inicio de sesión",
-      "referenceSource": "src/features/sesion/pantallas/Login/Login.tsx",
+      "referenceSource": "src/features/sesion/pantallas/InicioSesion/InicioSesion.tsx",
       "status": "UI_EXISTENTE_ADAPTADA",
       "note": "Vista/estado existente conservado e integrado al diseño y navegación compartidos."
     },
@@ -192,7 +192,7 @@
       "id": "P02",
       "chapter": "Acceso",
       "title": "Error de acceso o carga de perfil",
-      "referenceSource": "src/features/sesion/pantallas/Login/Login.tsx",
+      "referenceSource": "src/features/sesion/pantallas/InicioSesion/InicioSesion.tsx",
       "status": "UI_EXISTENTE_ADAPTADA",
       "note": "Vista/estado existente conservado e integrado al diseño y navegación compartidos."
     },
@@ -200,7 +200,7 @@
       "id": "P03",
       "chapter": "Acceso",
       "title": "Recuperación de contraseña",
-      "referenceSource": "src/features/sesion/pantallas/ForgotPassword/ForgotPassword.tsx",
+      "referenceSource": "src/features/sesion/pantallas/ClaveOlvidada/ClaveOlvidada.tsx",
       "status": "CONFIGURACION_PENDIENTE",
       "note": "Flujo preparado para Auth existente. Configurar AUTH_RECOVERY_BASE_URL y validar envío/código real."
     },
@@ -269,7 +269,7 @@
       "id": "P11",
       "chapter": "Tickets",
       "title": "Crear ticket",
-      "referenceSource": "src/features/tickets/pantallas/TicketsCreation/TicketsCreation.tsx",
+      "referenceSource": "src/features/tickets/pantallas/CreacionTickets/CreacionTickets.tsx",
       "status": "UI_EXISTENTE_ADAPTADA",
       "note": "Vista/estado existente conservado e integrado al diseño y navegación compartidos."
     },
@@ -277,7 +277,7 @@
       "id": "P12",
       "chapter": "Tickets",
       "title": "Detalle del ticket: conversación",
-      "referenceSource": "src/features/tickets/componentes/TicketDetail/TicketDetail.tsx",
+      "referenceSource": "src/features/tickets/componentes/DetalleTicket/DetalleTicket.tsx",
       "status": "UI_API_IMPLEMENTADAS_REQUIERE_INSTALACION",
       "note": "Bandejas con alcance del servidor, asignación por permisos/membresía, primera atención, cancelación e historial conservado.",
       "implementedPath": "/espacio/asignacion"
@@ -295,7 +295,7 @@
       "id": "P14",
       "chapter": "Tickets",
       "title": "Admin: revisar el cambio · Paso 1 de 2",
-      "referenceSource": "src/features/tickets/componentes/TicketsTablePanel/TicketsTablePanel.tsx",
+      "referenceSource": "src/features/tickets/componentes/PanelTablaTickets/PanelTablaTickets.tsx",
       "status": "UI_API_IMPLEMENTADAS_REQUIERE_INSTALACION",
       "note": "Dos etapas del mismo administrador vinculadas y comprobadas por el API; auditoría persistida. No requiere otro aprobador."
     },
@@ -303,7 +303,7 @@
       "id": "P15",
       "chapter": "Tickets",
       "title": "Admin: eliminación con historial conservado",
-      "referenceSource": "src/features/tickets/componentes/TicketsTablePanel/TicketsTablePanel.tsx",
+      "referenceSource": "src/features/tickets/componentes/PanelTablaTickets/PanelTablaTickets.tsx",
       "status": "UI_API_IMPLEMENTADAS_REQUIERE_INSTALACION",
       "note": "Bandejas con alcance del servidor, asignación por permisos/membresía, primera atención, cancelación e historial conservado.",
       "implementedPath": "/espacio/asignacion"
@@ -328,7 +328,7 @@
       "id": "P18",
       "chapter": "Personas",
       "title": "Perfil del colaborador",
-      "referenceSource": "src/features/personas/pantallas/Profile/Profile.tsx",
+      "referenceSource": "src/features/personas/pantallas/Perfil/Perfil.tsx",
       "status": "UI_EXISTENTE_ADAPTADA",
       "note": "Flujo heredado conservado; la ampliación opera mediante las rutas /espacio con servicios reales."
     },
@@ -336,7 +336,7 @@
       "id": "P19",
       "chapter": "Personas",
       "title": "Perfil: mantenimiento y equipo",
-      "referenceSource": "src/features/personas/pantallas/Profile/Profile.tsx",
+      "referenceSource": "src/features/personas/pantallas/Perfil/Perfil.tsx",
       "status": "UI_API_IMPLEMENTADAS_REQUIERE_INSTALACION",
       "note": "Registros técnicos, instalaciones, responsables, documentos, mantenimiento/visitas y baja/salida. Inventario patrimonial pendiente de vista oficial.",
       "implementedPath": "/espacio/inventario"
@@ -572,7 +572,7 @@
       "id": "P45",
       "chapter": "Comunicación",
       "title": "Noticias",
-      "referenceSource": "src/features/comunicacion/pantallas/COM03/NewsListView/NewsListView.tsx",
+      "referenceSource": "src/features/comunicacion/pantallas/COM03/VistaListaNoticias/VistaListaNoticias.tsx",
       "status": "UI_EXISTENTE_ADAPTADA",
       "note": "Se conserva el flujo COM03 existente: lista, edición, recursos, vista previa y publicación con sus permisos."
     },
@@ -580,7 +580,7 @@
       "id": "P46",
       "chapter": "Comunicación",
       "title": "Crear y editar noticia",
-      "referenceSource": "src/features/comunicacion/pantallas/COM03/NewsFormView/NewsFormView.tsx",
+      "referenceSource": "src/features/comunicacion/pantallas/COM03/VistaFormularioNoticias/VistaFormularioNoticias.tsx",
       "status": "UI_EXISTENTE_ADAPTADA",
       "note": "Se conserva el flujo COM03 existente: lista, edición, recursos, vista previa y publicación con sus permisos."
     },
@@ -588,7 +588,7 @@
       "id": "P47",
       "chapter": "Comunicación",
       "title": "Editar una sección de noticia",
-      "referenceSource": "src/features/comunicacion/pantallas/COM03/NewsFormView/NewsFormView.tsx",
+      "referenceSource": "src/features/comunicacion/pantallas/COM03/VistaFormularioNoticias/VistaFormularioNoticias.tsx",
       "status": "UI_EXISTENTE_ADAPTADA",
       "note": "Se conserva el flujo COM03 existente: lista, edición, recursos, vista previa y publicación con sus permisos."
     },
@@ -596,7 +596,7 @@
       "id": "P48",
       "chapter": "Comunicación",
       "title": "Vista previa de noticia",
-      "referenceSource": "src/features/comunicacion/pantallas/COM03/NewsFormView/NewsFormView.tsx",
+      "referenceSource": "src/features/comunicacion/pantallas/COM03/VistaFormularioNoticias/VistaFormularioNoticias.tsx",
       "status": "UI_EXISTENTE_ADAPTADA",
       "note": "Se conserva el flujo COM03 existente: lista, edición, recursos, vista previa y publicación con sus permisos."
     },
@@ -604,7 +604,7 @@
       "id": "P49",
       "chapter": "Comunicación",
       "title": "Confirmar publicación",
-      "referenceSource": "src/features/comunicacion/pantallas/COM03/NewsFormView/NewsFormView.tsx",
+      "referenceSource": "src/features/comunicacion/pantallas/COM03/VistaFormularioNoticias/VistaFormularioNoticias.tsx",
       "status": "UI_EXISTENTE_ADAPTADA",
       "note": "Se conserva el flujo COM03 existente: lista, edición, recursos, vista previa y publicación con sus permisos."
     },
@@ -612,7 +612,7 @@
       "id": "P50",
       "chapter": "Comunicación",
       "title": "Resultado de publicación",
-      "referenceSource": "src/features/comunicacion/pantallas/COM03/NewsFormView/NewsFormView.tsx",
+      "referenceSource": "src/features/comunicacion/pantallas/COM03/VistaFormularioNoticias/VistaFormularioNoticias.tsx",
       "status": "UI_EXISTENTE_ADAPTADA",
       "note": "Se conserva el flujo COM03 existente: lista, edición, recursos, vista previa y publicación con sus permisos."
     },
@@ -628,7 +628,7 @@
       "id": "P52",
       "chapter": "Juzgado",
       "title": "Caso: evidencia, análisis y defensa",
-      "referenceSource": "src/features/juzgado/pantallas/JUZ01Detail/JUZ01Detail.tsx",
+      "referenceSource": "src/features/juzgado/pantallas/DetalleJUZ01/DetalleJUZ01.tsx",
       "status": "UI_EXISTENTE_ADAPTADA",
       "note": "Se conserva JUZ01 existente, evidencias privadas, defensa, actuaciones, resolución y PDF con permisos."
     },
@@ -636,7 +636,7 @@
       "id": "P53",
       "chapter": "Juzgado",
       "title": "Caso: adaptación a tablet",
-      "referenceSource": "src/features/juzgado/pantallas/JUZ01Detail/JUZ01Detail.tsx",
+      "referenceSource": "src/features/juzgado/pantallas/DetalleJUZ01/DetalleJUZ01.tsx",
       "status": "UI_EXISTENTE_ADAPTADA",
       "note": "Se conserva JUZ01 existente, evidencias privadas, defensa, actuaciones, resolución y PDF con permisos."
     },
@@ -644,7 +644,7 @@
       "id": "P54",
       "chapter": "Juzgado",
       "title": "Evidencia ampliada",
-      "referenceSource": "src/features/juzgado/pantallas/JUZ01Detail/EvidenciasCaso.tsx",
+      "referenceSource": "src/features/juzgado/pantallas/DetalleJUZ01/EvidenciasCaso.tsx",
       "status": "UI_EXISTENTE_ADAPTADA",
       "note": "Se conserva JUZ01 existente, evidencias privadas, defensa, actuaciones, resolución y PDF con permisos."
     },
@@ -652,7 +652,7 @@
       "id": "P55",
       "chapter": "Juzgado",
       "title": "Recibir defensa en el juzgado",
-      "referenceSource": "src/features/juzgado/pantallas/JUZ01Detail/JUZ01Detail.tsx",
+      "referenceSource": "src/features/juzgado/pantallas/DetalleJUZ01/DetalleJUZ01.tsx",
       "status": "UI_EXISTENTE_ADAPTADA",
       "note": "Se conserva JUZ01 existente, evidencias privadas, defensa, actuaciones, resolución y PDF con permisos."
     },
@@ -660,7 +660,7 @@
       "id": "P56",
       "chapter": "Juzgado",
       "title": "Registrar una actuación",
-      "referenceSource": "src/features/juzgado/pantallas/JUZ01Detail/JUZ01Detail.tsx",
+      "referenceSource": "src/features/juzgado/pantallas/DetalleJUZ01/DetalleJUZ01.tsx",
       "status": "UI_EXISTENTE_ADAPTADA",
       "note": "Se conserva JUZ01 existente, evidencias privadas, defensa, actuaciones, resolución y PDF con permisos."
     },
@@ -668,7 +668,7 @@
       "id": "P57",
       "chapter": "Juzgado",
       "title": "Resolver defensa",
-      "referenceSource": "src/features/juzgado/pantallas/JUZ01Detail/JUZ01Detail.tsx",
+      "referenceSource": "src/features/juzgado/pantallas/DetalleJUZ01/DetalleJUZ01.tsx",
       "status": "UI_EXISTENTE_ADAPTADA",
       "note": "Se conserva JUZ01 existente, evidencias privadas, defensa, actuaciones, resolución y PDF con permisos."
     },
@@ -676,7 +676,7 @@
       "id": "P58",
       "chapter": "Juzgado",
       "title": "Confirmar resolución",
-      "referenceSource": "src/features/juzgado/pantallas/JUZ01Detail/JUZ01Detail.tsx",
+      "referenceSource": "src/features/juzgado/pantallas/DetalleJUZ01/DetalleJUZ01.tsx",
       "status": "UI_EXISTENTE_ADAPTADA",
       "note": "Se conserva JUZ01 existente, evidencias privadas, defensa, actuaciones, resolución y PDF con permisos."
     },
@@ -684,7 +684,7 @@
       "id": "P59",
       "chapter": "Juzgado",
       "title": "Resolución y documento PDF",
-      "referenceSource": "src/features/juzgado/pantallas/JUZ01Detail/JUZ01Detail.tsx",
+      "referenceSource": "src/features/juzgado/pantallas/DetalleJUZ01/DetalleJUZ01.tsx",
       "status": "UI_EXISTENTE_ADAPTADA",
       "note": "Se conserva JUZ01 existente, evidencias privadas, defensa, actuaciones, resolución y PDF con permisos."
     },
@@ -708,7 +708,7 @@
       "id": "P62",
       "chapter": "Estados compartidos",
       "title": "No se pudo cargar la información",
-      "referenceSource": "src/compartido/api/graphql/client.ts · estados compartidos",
+      "referenceSource": "src/compartido/api/graphql/cliente.ts · estados compartidos",
       "status": "UI_EXISTENTE_ADAPTADA",
       "note": "Vista/estado existente conservado e integrado al diseño y navegación compartidos."
     },

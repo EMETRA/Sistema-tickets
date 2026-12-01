@@ -1,1 +1,0 @@
-export { BusquedaRegistro } from "./RecordSearch";

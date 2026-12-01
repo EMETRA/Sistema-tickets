@@ -1,15 +1,15 @@
 import React, { useMemo } from "react";
-import { PropsAvatar } from "./types";
+import { PropsAvatar } from "./tipos";
 import styles from "./Avatar.module.scss";
 import classNames from "classnames";
-import { Imagen } from "../Image";
+import { Imagen } from "../Imagen";
 
 const COLORES_AVATAR = ["#99cc33", "#6F87FB", "#F44336", "#FF9800", "#9C27B0", "#00BCD4", "#795548"];
 
 export const fn_obtenerColorAvatar = (text: string = "") => {
     let v_hash = 0;
-    for (let i = 0; i < text.length; i++) {
-        v_hash = text.charCodeAt(i) + ((v_hash << 5) - v_hash);
+    for (let v_i = 0; v_i < text.length; v_i++) {
+        v_hash = text.charCodeAt(v_i) + ((v_hash << 5) - v_hash);
     }
     const v_indice = Math.abs(v_hash) % COLORES_AVATAR.length;
     return COLORES_AVATAR[v_indice];

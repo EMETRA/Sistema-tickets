@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { fn_obtenerClienteSolicitudGraphql } from '@/compartido/api/graphql/client';
+import { fn_obtenerClienteSolicitudGraphql } from '@/compartido/api/graphql/cliente';
 import { MUTACION_GUARDAR_NOTICIA_CMS } from "@/features/comunicacion/servicios/graphql/COM03/mutations";
 import { fn_aNoticiaCmsError, type ErrorNoticiaCms } from "@/features/comunicacion/servicios/graphql/COM03/noticiaCmsError";
-import { type RespuestaGuardarNoticiaCms, type DetalleResultadoGuardarNoticiaCms, type VariablesGuardarNoticiaCms } from "@/features/comunicacion/servicios/graphql/COM03/types";
+import { type RespuestaGuardarNoticiaCms, type DetalleResultadoGuardarNoticiaCms, type VariablesGuardarNoticiaCms } from "@/features/comunicacion/servicios/graphql/COM03/tipos";
 
 /**
  * Crea o actualiza una noticia con `guardarNoticiaCms` (README "Noticias CMS", 2026-10-06).

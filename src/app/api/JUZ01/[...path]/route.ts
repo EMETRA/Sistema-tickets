@@ -1,11 +1,11 @@
 import { NextRequest } from "next/server";
 import { randomUUID } from "node:crypto";
-import { fn_obtenerEndpointGraphql } from "@/compartido/api/config/env";
+import { fn_obtenerEndpointGraphql } from "@/compartido/api/config/entorno";
 import {
     CODIGOS_ARCHIVO,
     fn_obtenerReferenciaArchivo,
-} from "@/features/juzgado/servicios/graphql/juzgado-archivo";
-import { fn_encolarIncidentePanel } from "@/compartido/observabilidad/server-incidents";
+} from "@/features/juzgado/servicios/graphql/juzgadoArchivo";
+import { fn_encolarIncidentePanel } from "@/compartido/observabilidad/incidentesServidor";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const ENCABEZADOS_PRIVADOS = {
@@ -105,9 +105,9 @@ async function fn_obtenerProxy(
             return fn_obtenerFallo(502, "ARCHIVO_RESPUESTA_INVALIDA");
         }
         const v_encabezados = new Headers(ENCABEZADOS_PRIVADOS);
-        for (const name of ["content-type", "content-disposition", "content-length"]) {
-            const v_valor = v_respuesta.headers.get(name);
-            if (v_valor) v_encabezados.set(name, v_valor);
+        for (const v_nombre of ["content-type", "content-disposition", "content-length"]) {
+            const v_valor = v_respuesta.headers.get(v_nombre);
+            if (v_valor) v_encabezados.set(v_nombre, v_valor);
         }
         return new Response(v_respuesta.body, { status: v_respuesta.status, headers: v_encabezados });
     } catch (error) {

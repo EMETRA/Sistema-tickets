@@ -1,6 +1,6 @@
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path');
 const load = require('./load-ts.cjs')(path.resolve(__dirname,'../..'));
-const { fn_obtenerConsultaReporteVivi, fn_obtenerCsvReporteVivi, ACTIVIDAD_VIVI_VACIA, USUARIOS_VIVI_VACIOS } = load('src/features/vivi/servicios/vivi-reports.ts');
+const { fn_obtenerConsultaReporteVivi, fn_obtenerCsvReporteVivi, ACTIVIDAD_VIVI_VACIA, USUARIOS_VIVI_VACIOS } = load('src/features/vivi/servicios/reportesVivi.ts');
 test('el reporte conserva el ID VIVI textual y codifica filtros literales, fechas inclusivas y página',()=>{
     const query = fn_obtenerConsultaReporteVivi('activity',{...ACTIVIDAD_VIVI_VACIA,usuarioId:'9007199254740993',tipo:'AVISO',estado:'NOTIFICADA',desde:'2026-11-01',hasta:'2026-11-01'},50);
     const url = new URL(query,'http://localhost');

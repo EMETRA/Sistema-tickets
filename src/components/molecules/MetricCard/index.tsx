@@ -1,1 +1,0 @@
-export { TarjetaMetrica } from "./MetricCard";

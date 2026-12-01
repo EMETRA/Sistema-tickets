@@ -1,15 +1,15 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Texto } from "@/components/atoms/Text";
-import { Icono } from "@/components/atoms/Icon";
+import { Texto } from "@/components/atoms/Texto";
+import { Icono } from "@/components/atoms/Icono";
 import styles from "./MOD07.module.scss";
-import { CampoBusqueda } from "@/components/molecules/SearchField";
+import { CampoBusqueda } from "@/components/molecules/CampoBusqueda";
 
-import { useObtenerManualesCategorias } from "@/features/manuales/hooks/useGetManualesCategorias";
-import { useObtenerManualesAgrupados } from "@/features/manuales/hooks/useGetManualesAgrupados";
-import type { InfoManual } from "@/features/manuales/servicios/graphql/MOD07/types";
-import { Esqueleto } from "@/components/atoms/Skeleton";
+import { useObtenerManualesCategorias } from "@/features/manuales/hooks/useObtenerManualesCategorias";
+import { useObtenerManualesAgrupados } from "@/features/manuales/hooks/useObtenerManualesAgrupados";
+import type { InfoManual } from "@/features/manuales/servicios/graphql/MOD07/tipos";
+import { Esqueleto } from "@/components/atoms/Esqueleto";
 
 const ICONOS_CATEGORIAS = {
     todos: "people-group-solid",

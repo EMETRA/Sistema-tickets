@@ -1,8 +1,8 @@
-import { fn_responderFalloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/respuestaModulo";
 import { NextRequest, NextResponse } from "next/server";
-import { fn_solicitarGraphql } from "@/compartido/api/graphql/client";
-import { CONSULTA_OBTENER_CATALOGO_ETIQUETA_TICKET } from "@/features/tickets/servicios/graphql/ticketTagCatalog";
-import { type RespuestaObtenerCatalogoEtiquetaTicket } from "@/features/tickets/servicios/graphql/types";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/cliente";
+import { CONSULTA_OBTENER_CATALOGO_ETIQUETA_TICKET } from "@/features/tickets/servicios/graphql/catalogoEtiquetaTicket";
+import { type RespuestaObtenerCatalogoEtiquetaTicket } from "@/features/tickets/servicios/graphql/tipos";
 
 /**
  * GET /api/ticket-tag-catalog

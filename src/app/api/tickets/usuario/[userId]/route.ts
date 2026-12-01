@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ManejadorError } from "@/compartido/api/graphql/errors";
-import { fn_solicitarGraphql } from "@/compartido/api/graphql/client";
-import { CONSULTA_OBTENER_TICKETS_POR_ID_USUARIO } from "@/features/tickets/servicios/graphql/getTicketsByUserId";
-import { type Ticket } from "@/features/tickets/servicios/graphql/types";
+import { ManejadorError } from "@/compartido/api/graphql/errores";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/cliente";
+import { CONSULTA_OBTENER_TICKETS_POR_ID_USUARIO } from "@/features/tickets/servicios/graphql/obtenerTicketsPorIdUsuario";
+import { type Ticket } from "@/features/tickets/servicios/graphql/tipos";
 
 export async function GET(_request: NextRequest, context: { params: Promise<{ userId: string }> }) {
     const { userId: v_crudo } = await context.params;

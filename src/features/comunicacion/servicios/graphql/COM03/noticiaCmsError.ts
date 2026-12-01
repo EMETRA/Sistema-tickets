@@ -1,4 +1,4 @@
-import type { CodigoErrorNoticiaCms } from "./types";
+import type { CodigoErrorNoticiaCms } from "./tipos";
 
 const CODIGOS: readonly CodigoErrorNoticiaCms[] = [
     "SLUG_IDIOMA_CONFLICT",

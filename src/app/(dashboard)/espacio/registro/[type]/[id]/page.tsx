@@ -1,4 +1,4 @@
-import { PaginaRegistro } from "@/features/registros/pantallas/RecordPage";
+import { PaginaRegistro } from "@/features/registros/pantallas/PaginaRegistro";
 export default async function PaginaRegistroPlataforma({
     params,
 }: {

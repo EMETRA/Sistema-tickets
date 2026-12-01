@@ -1,1 +1,0 @@
-export { RielCalendario } from "./CalendarRail";

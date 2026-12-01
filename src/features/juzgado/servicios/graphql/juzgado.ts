@@ -1,8 +1,8 @@
 import {
     fn_obtenerClienteSolicitudGraphql,
     fn_consultarApi,
-} from "../../../../compartido/api/graphql/client";
-import { ErrorArchivoJuzgado, fn_obtenerReferenciaArchivo } from "./juzgado-archivo";
+} from "../../../../compartido/api/graphql/cliente";
+import { ErrorArchivoJuzgado, fn_obtenerReferenciaArchivo } from "./juzgadoArchivo";
 export type CoincidenciaJuzgado = {
     codigoCaso: string;
     usoPlaca: string;
@@ -333,7 +333,7 @@ export async function fn_obtenerArchivoJuzgado(
     id: string,
     signal?: AbortSignal,
 ) {
-    const { useAlmacenAutenticacion } = await import("@/compartido/estado/useAuthStore");
+    const { useAlmacenAutenticacion } = await import("@/compartido/estado/useAlmacenAutenticacion");
     const v_token = useAlmacenAutenticacion.getState().token;
     const v_respuesta = await fetch(`/api/JUZ01/${tipo}/${encodeURIComponent(id)}`, {
         headers: v_token ? { Authorization: `Bearer ${v_token}` } : {},

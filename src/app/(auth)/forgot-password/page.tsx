@@ -1,4 +1,4 @@
-import ClaveOlvidada from "@/features/sesion/pantallas/ForgotPassword/ForgotPassword";
+import ClaveOlvidada from "@/features/sesion/pantallas/ClaveOlvidada/ClaveOlvidada";
 
 export default function PaginaClaveOlvidada() {
     return <ClaveOlvidada />;

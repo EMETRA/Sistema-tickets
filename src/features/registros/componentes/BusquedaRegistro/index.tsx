@@ -1,0 +1,1 @@
+export { BusquedaRegistro } from "./BusquedaRegistro";

@@ -4,7 +4,7 @@ const path = require('node:path');
 const { NextRequest } = require('next/server');
 const root = path.resolve(__dirname, '../..');
 const load = require('./load-ts.cjs');
-const { fn_obtenerNumeroBoletaTransito, fn_obtenerRutaBoletaTransito, fn_esBoletaTransitoValida } = load(root)('src/features/juzgado/servicios/transit-reprints.ts');
+const { fn_obtenerNumeroBoletaTransito, fn_obtenerRutaBoletaTransito, fn_esBoletaTransitoValida } = load(root)('src/features/juzgado/servicios/reimpresionesTransito.ts');
 
 test('solo consulta números serie N y conserva los 15 dígitos como texto', () => {
   assert.equal(fn_obtenerNumeroBoletaTransito(' N-1234567 '), '1234567');
@@ -18,7 +18,7 @@ test('no presenta respuestas parciales ni valores incompatibles que rompan la vi
 });
 test('el cliente permite PDF solo en la ruta de reimpresión esperada y propaga el error del API', async () => {
   const original = global.fetch;
-  const client = load(root, { '@/compartido/estado/useAuthStore': { useAlmacenAutenticacion: { getState: () => ({token:'token-ficticio'}) } }, '@/compartido/api/administrative-confirmation': {} })('src/compartido/plataforma/client.ts');
+  const client = load(root, { '@/compartido/estado/useAlmacenAutenticacion': { useAlmacenAutenticacion: { getState: () => ({token:'token-ficticio'}) } }, '@/compartido/api/confirmacionAdministrativa': {} })('src/compartido/plataforma/cliente.ts');
   try {
     global.fetch = async (url, init) => { assert.equal(init.headers.get('authorization'), 'Bearer token-ficticio'); return new Response('%PDF-1.4 prueba', {headers:{'content-type':'application/pdf'}}); };
     const pdf = await client.fn_consultarPlataforma('/transit-reprints/N/1234567/pdf');
@@ -33,7 +33,7 @@ test('el BFF conserva Bearer, bytes, referencia y cabeceras privadas del reporte
   const original = global.fetch, env = process.env.TICKETS_PLATFORM_ENABLED;
   process.env.TICKETS_PLATFORM_ENABLED='true';
   const calls=[];
-  const route = load(root, { '@/compartido/api/config/env': { fn_obtenerEndpointGraphql:()=> 'https://tickets.example.invalid/web/graphql' }, '@/compartido/observabilidad/server-incidents': { fn_encolarIncidentePanel: async () => 'referencia-local' } })('src/app/api/platform/[...path]/route.ts');
+  const route = load(root, { '@/compartido/api/config/entorno': { fn_obtenerEndpointGraphql:()=> 'https://tickets.example.invalid/web/graphql' }, '@/compartido/observabilidad/incidentesServidor': { fn_encolarIncidentePanel: async () => 'referencia-local' } })('src/app/api/platform/[...path]/route.ts');
   const request = (auth=true) => route.GET(new NextRequest('https://panel.example.invalid/api/platform/transit-reprints/N/1234567/pdf', {headers:auth?{Authorization:'Bearer prueba'}:{}}), {params:Promise.resolve({path:['transit-reprints','N','1234567','pdf']})});
   try {
     global.fetch=async (url,init)=>{calls.push({url:String(url),init});return new Response('%PDF-1.4\nprueba',{headers:{'content-type':'application/pdf','content-disposition':'inline; filename="boleta-N-1234567.pdf"'}});};

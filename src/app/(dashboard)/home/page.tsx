@@ -1,11 +1,11 @@
 "use client";
 
-import { usePlataforma } from "@/compartido/plataforma/context";
-import { useVistaEspacio } from "@/compartido/plataforma/presentation-context";
-import { InicioLanzador } from "@/features/inicio/pantallas/LaunchpadHome";
-import { Esqueleto } from "@/components/atoms/Skeleton";
-import { AvisoEstado } from "@/components/molecules/StateNotice";
-import launchpad from "@/features/inicio/pantallas/LaunchpadHome.module.scss";
+import { usePlataforma } from "@/compartido/plataforma/contexto";
+import { useVistaEspacio } from "@/compartido/plataforma/contextoPresentacion";
+import { InicioLanzador } from "@/features/inicio/pantallas/InicioLanzador";
+import { Esqueleto } from "@/components/atoms/Esqueleto";
+import { AvisoEstado } from "@/components/molecules/AvisoEstado";
+import launchpad from "@/features/inicio/pantallas/InicioLanzador.module.scss";
 
 export default function PaginaInicio() {
     const v_plataforma = usePlataforma();

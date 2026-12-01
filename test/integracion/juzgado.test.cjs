@@ -3,9 +3,9 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const root=path.resolve(__dirname,'../..');
 const llamadas=[];
-const load=require('./load-ts.cjs')(root,{[path.join(root,'src/compartido/api/graphql/client.ts')]:{fn_obtenerClienteSolicitudGraphql:async(query,options)=>{llamadas.push({query,options});return query.includes('viviJuzgadoResolverNoAcogida')?{viviJuzgadoResolverNoAcogida:{idResolucion:'90',estadoDocumento:'ERROR_REINTENTABLE'}}:{viviJuzgadoDetalle:{codigoCaso:options.variables.codigoCaso}};}}});
+const load=require('./load-ts.cjs')(root,{[path.join(root,'src/compartido/api/graphql/cliente.ts')]:{fn_obtenerClienteSolicitudGraphql:async(query,options)=>{llamadas.push({query,options});return query.includes('viviJuzgadoResolverNoAcogida')?{viviJuzgadoResolverNoAcogida:{idResolucion:'90',estadoDocumento:'ERROR_REINTENTABLE'}}:{viviJuzgadoDetalle:{codigoCaso:options.variables.codigoCaso}};}}});
 const api=load('src/features/juzgado/servicios/graphql/juzgado.ts');
-const vista=load('src/features/juzgado/servicios/graphql/juzgado-vista.ts');
+const vista=load('src/features/juzgado/servicios/graphql/juzgadoVista.ts');
 test('resolución transmite IDs, fundamento y versión, con el mismo input en reintento',async()=>{
  const input={idExpediente:'55',fundamento:'Fundamento de prueba',versionExpediente:'2',requestId:'juz-prueba',claveIdempotencia:'clave-prueba-123456'};
  await api.fn_resolverCasoJuzgado('NO_ACOGIDA',input);await api.fn_resolverCasoJuzgado('NO_ACOGIDA',input);
@@ -34,7 +34,7 @@ test('la generación fallida conserva su referencia HTTP y explica que solo falt
  const message=api.fn_obtenerMensajeJuzgado(error,'documento');
  assert.match(message,/resolución está registrada/);assert.match(message,/configurar el almacenamiento/);assert.match(message,new RegExp(referencia));assert.doesNotMatch(message,/SQL/);
  assert.match(api.fn_obtenerMensajeJuzgado({statusCode:503},'documento'),/reintenta únicamente el documento/);
- const {ErrorArchivoJuzgado}=load('src/features/juzgado/servicios/graphql/juzgado-archivo.ts');
+ const {ErrorArchivoJuzgado}=load('src/features/juzgado/servicios/graphql/juzgadoArchivo.ts');
  assert.match(api.fn_obtenerMensajeJuzgado(new ErrorArchivoJuzgado(503,'ARCHIVO_NO_DISPONIBLE',referencia)),new RegExp(referencia));
  assert.doesNotMatch(new ErrorArchivoJuzgado(503,undefined,'token=privado').message,/privado|token/);
 });
@@ -45,7 +45,7 @@ test('el error público de búsqueda orienta a seis caracteres y reconoce status
  assert.match(invalid,/código/);assert.ok(!invalid.includes('SQL'));assert.ok(!invalid.includes('actuación'));
 });
 test('las descargas explican permiso y almacenamiento sin copiar mensajes internos',()=>{
- const {ErrorArchivoJuzgado}=load('src/features/juzgado/servicios/graphql/juzgado-archivo.ts');
+ const {ErrorArchivoJuzgado}=load('src/features/juzgado/servicios/graphql/juzgadoArchivo.ts');
  assert.match(new ErrorArchivoJuzgado(403).message,/no tiene permiso/);
  assert.match(new ErrorArchivoJuzgado(503,'ARCHIVO_NO_DISPONIBLE').message,/almacenamiento/);
  assert.match(new ErrorArchivoJuzgado(404).message,/No se encontró/);

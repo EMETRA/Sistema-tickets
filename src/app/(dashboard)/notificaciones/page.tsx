@@ -1,4 +1,4 @@
-import { PaginaNotificacionesRrhh } from "@/compartido/plataforma/hr-notifications";
+import { PaginaNotificacionesRrhh } from "@/compartido/plataforma/notificacionesRrhh";
 export default function PaginaNotificaciones() {
     return <PaginaNotificacionesRrhh />;
 }

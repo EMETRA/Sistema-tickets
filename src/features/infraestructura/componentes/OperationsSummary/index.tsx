@@ -1,1 +1,0 @@
-export { ResumenOperaciones } from "./OperationsSummary";

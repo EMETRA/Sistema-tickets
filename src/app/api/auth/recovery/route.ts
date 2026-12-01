@@ -1,4 +1,4 @@
-import { fn_solicitarRecuperacion } from "@/compartido/autenticacion/recovery.server";
+import { fn_solicitarRecuperacion } from "@/compartido/autenticacion/recuperacion.server";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
     return fn_solicitarRecuperacion(request, "POST");

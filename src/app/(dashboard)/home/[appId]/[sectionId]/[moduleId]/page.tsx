@@ -1,9 +1,9 @@
 import { createElement } from "react";
 import { notFound, redirect } from "next/navigation";
-import { fn_obtenerModulo } from "@/compartido/configuracion/apps-catalog";
-import { fn_obtenerComponenteApp } from "@/compartido/configuracion/app-registry";
-import { fn_exigirCatalogoApp } from "@/compartido/configuracion/require-app-catalog";
-import { EspacioModulo } from "@/components/templates/ModuleWorkspace/ModuleWorkspace";
+import { fn_obtenerModulo } from "@/compartido/configuracion/catalogoApps";
+import { fn_obtenerComponenteApp } from "@/compartido/configuracion/registroApp";
+import { fn_exigirCatalogoApp } from "@/compartido/configuracion/exigirCatalogoApp";
+import { EspacioModulo } from "@/components/templates/EspacioModulo/EspacioModulo";
 
 type PropsPagina = {
     params: Promise<{ appId: string; sectionId: string; moduleId: string }>;

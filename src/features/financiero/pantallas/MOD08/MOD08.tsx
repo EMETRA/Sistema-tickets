@@ -1,19 +1,19 @@
 "use client";
 
 import React, { useState } from "react";
-import { Titulo } from "../../../../components/atoms/Title";
-import { CampoFormulario } from "../../../../components/molecules/FormField";
-import { Entrada } from "../../../../components/atoms/Input";
-import { Boton } from "../../../../components/atoms/Button";
-import { Selector } from "../../../../components/atoms/Select";
-import { Texto } from "../../../../components/atoms/Text";
+import { Titulo } from "../../../../components/atoms/Titulo";
+import { CampoFormulario } from "../../../../components/molecules/CampoFormulario";
+import { Entrada } from "../../../../components/atoms/Entrada";
+import { Boton } from "../../../../components/atoms/Boton";
+import { Selector } from "../../../../components/atoms/Selector";
+import { Texto } from "../../../../components/atoms/Texto";
 
-import { ContenidoModal } from "@/components/molecules/ModalContent";
-import { useObtenerReporteAnuladosExcel } from "@/features/financiero/hooks/useGetReporteAnuladosExcel";
+import { ContenidoModal } from "@/components/molecules/ContenidoModal";
+import { useObtenerReporteAnuladosExcel } from "@/features/financiero/hooks/useObtenerReporteAnuladosExcel";
 
 import styles from "./MOD08.module.scss";
 
-import type { TipoReporteAnulado } from "@/features/financiero/servicios/graphql/MOD08/types";
+import type { TipoReporteAnulado } from "@/features/financiero/servicios/graphql/MOD08/tipos";
 
 const TIPOS_REPORTE = [
     { label: "Recibos de Pago", value: "RECIBOS_PAGO" },

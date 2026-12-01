@@ -1,6 +1,6 @@
 import { redirect, notFound } from "next/navigation";
-import { fn_obtenerAppPrincipal, fn_obtenerIdPrimeraSeccion } from "@/compartido/configuracion/apps-catalog";
-import { fn_exigirCatalogoApp } from "@/compartido/configuracion/require-app-catalog";
+import { fn_obtenerAppPrincipal, fn_obtenerIdPrimeraSeccion } from "@/compartido/configuracion/catalogoApps";
+import { fn_exigirCatalogoApp } from "@/compartido/configuracion/exigirCatalogoApp";
 
 type PropsPagina = {
     params: Promise<{ appId: string }>;

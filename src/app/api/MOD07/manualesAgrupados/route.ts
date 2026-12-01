@@ -1,4 +1,4 @@
-import { fn_responderFalloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/respuestaModulo";
 /**
  * Route Handler: GET /api/MOD07/manualesAgrupados
  *
@@ -15,16 +15,16 @@ import { fn_responderFalloModulo } from "@/compartido/api/graphql/module-respons
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { fn_solicitarGraphql } from "@/compartido/api/graphql/client";
-import { CONSULTA_OBTENER_MANUALES_AGRUPADOS } from "@/features/manuales/servicios/graphql/MOD07/getManualesAgrupados";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/cliente";
+import { CONSULTA_OBTENER_MANUALES_AGRUPADOS } from "@/features/manuales/servicios/graphql/MOD07/obtenerManualesAgrupados";
 import {
     CategoriaManual,
     CategoriaManual as CategoriaManualENUM,
-} from "@/features/manuales/servicios/graphql/MOD07/types";
+} from "@/features/manuales/servicios/graphql/MOD07/tipos";
 import type {
     RespuestaObtenerManualesAgrupados,
     EntradaFiltroManuales,
-} from "@/features/manuales/servicios/graphql/MOD07/types";
+} from "@/features/manuales/servicios/graphql/MOD07/tipos";
 
 function fn_esCategoriaValida(categoria: string): categoria is CategoriaManual {
     return Object.values(CategoriaManualENUM).includes(categoria as CategoriaManual);

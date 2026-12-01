@@ -3,17 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { z } from "zod";
-import { CampoFormulario } from "@/components/molecules/FormField";
-import { Entrada } from "@/components/atoms/Input";
-import { Boton } from "@/components/atoms/Button";
-import { fn_obtenerFechaVisualizacion } from "@/compartido/utilidades/displayDate";
-import { fn_obtenerEstadoCasoJuzgado } from "@/features/juzgado/servicios/graphql/juzgado-vista";
+import { CampoFormulario } from "@/components/molecules/CampoFormulario";
+import { Entrada } from "@/components/atoms/Entrada";
+import { Boton } from "@/components/atoms/Boton";
+import { fn_obtenerFechaVisualizacion } from "@/compartido/utilidades/obtenerFechaVisualizacion";
+import { fn_obtenerEstadoCasoJuzgado } from "@/features/juzgado/servicios/graphql/juzgadoVista";
 import {
     fn_buscarCasosJuzgado,
     fn_obtenerMensajeJuzgado,
     type CoincidenciaJuzgado,
 } from "@/features/juzgado/servicios/graphql/juzgado";
-import { EsquemaJUZ01 } from "./JUZ01.schema";
+import { EsquemaJUZ01 } from "./JUZ01.esquema";
 import styles from "./JUZ01.module.scss";
 
 export default function JUZ01() {

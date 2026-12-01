@@ -1,4 +1,4 @@
-import { VisibilidadNoticia, type EntradaGuardarNoticiaCms, type ElementoListaNoticia } from "./types";
+import { VisibilidadNoticia, type EntradaGuardarNoticiaCms, type ElementoListaNoticia } from "./tipos";
 
 /**
  * Input de `guardarNoticiaCms` para cambiar solo el estado de una noticia ya guardada

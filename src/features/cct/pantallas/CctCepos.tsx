@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { VentanaEmergente } from "@/components/atoms/PopOver";
-import { Boton } from "@/components/atoms/Button";
-import { usePlataforma } from "@/compartido/plataforma/context";
-import { fn_obtenerComandoPlataforma, fn_consultarPlataforma } from "@/compartido/plataforma/client";
+import { VentanaEmergente } from "@/components/atoms/VentanaEmergente";
+import { Boton } from "@/components/atoms/Boton";
+import { usePlataforma } from "@/compartido/plataforma/contexto";
+import { fn_ejecutarComandoPlataforma, fn_consultarPlataforma } from "@/compartido/plataforma/cliente";
 import {
     ESTADOS_CCT,
     fn_obtenerCctCivilAhora,
@@ -13,10 +13,10 @@ import {
     type PaginaCct,
     type FilaCct,
 } from "@/features/cct/servicios/cct";
-import { CepoEdicionCct } from "./CctEditCepo";
-import { DatosCct, PaginadorCct, SelectorCct, TablaCct, fn_obtenerErrorCct } from "./CctParts";
-import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
-import local from "./CctWorkspace.module.scss";
+import { CepoEdicionCct } from "./CepoEdicionCct";
+import { DatosCct, PaginadorCct, SelectorCct, TablaCct, fn_obtenerErrorCct } from "./PartesCct";
+import styles from "@/components/templates/PaginaPlataforma/PaginaPlataforma.module.scss";
+import local from "./EspacioCct.module.scss";
 const NOMBRES_ORIGEN = [
     "MUNIINGRESOS",
     "CAFÉ",
@@ -141,7 +141,7 @@ function CrearCepo({
         fn_asignarEstaOcupado(true);
         fn_asignarError("");
         try {
-            const v_r = await fn_obtenerComandoPlataforma<{
+            const v_r = await fn_ejecutarComandoPlataforma<{
                 tipoVehiculo: string;
                 vehiculo: string;
             }>(
@@ -181,7 +181,7 @@ function CrearCepo({
         fn_asignarEstaOcupado(true);
         fn_asignarError("");
         try {
-            const v_r = await fn_obtenerComandoPlataforma<{ aviso: string }>(
+            const v_r = await fn_ejecutarComandoPlataforma<{ aviso: string }>(
                 "/cct/cepos/crear",
                 "POST",
                 {
@@ -572,7 +572,7 @@ function AccionCepo({
                     }
                   : { observaciones: v_valores.observaciones };
         try {
-            const v_resultado = await fn_obtenerComandoPlataforma<{
+            const v_resultado = await fn_ejecutarComandoPlataforma<{
                 remision: { serie: string; numero: string } | null;
             }>(
                 "/cct/cepos/" + detail.datos.AVISO + "/" + action.toLowerCase(),

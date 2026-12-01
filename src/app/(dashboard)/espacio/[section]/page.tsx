@@ -1,5 +1,5 @@
-import { RutaPlataforma } from "@/features/espacio/pantallas/PlatformRoute";
-import { SECCIONES_PLATAFORMA } from "@/compartido/plataforma/navigation";
+import { RutaPlataforma } from "@/features/espacio/pantallas/RutaPlataforma";
+import { SECCIONES_PLATAFORMA } from "@/compartido/plataforma/navegacion";
 import { notFound } from "next/navigation";
 export default async function PaginaEspacio({ params }: { params: Promise<{ section: string }> }) {
     const { section: v_seccion } = await params;

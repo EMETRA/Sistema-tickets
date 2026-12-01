@@ -1,8 +1,8 @@
 import { notFound, redirect } from "next/navigation";
-import { fn_obtenerModulo } from "@/compartido/configuracion/apps-catalog";
-import { fn_exigirCatalogoApp } from "@/compartido/configuracion/require-app-catalog";
-import DetalleJUZ01 from "@/features/juzgado/pantallas/JUZ01Detail/JUZ01Detail";
-import { CompuertaAccesoModulo } from "@/components/organisms/ModuleAccessGate/ModuleAccessGate";
+import { fn_obtenerModulo } from "@/compartido/configuracion/catalogoApps";
+import { fn_exigirCatalogoApp } from "@/compartido/configuracion/exigirCatalogoApp";
+import DetalleJUZ01 from "@/features/juzgado/pantallas/DetalleJUZ01/DetalleJUZ01";
+import { CompuertaAccesoModulo } from "@/components/organisms/CompuertaAccesoModulo/CompuertaAccesoModulo";
 
 type PropsPagina = {
     params: Promise<{ appId: string; sectionId: string; moduleId: string }>;

@@ -5,7 +5,7 @@ const root = path.resolve(__dirname, '../..');
 const loader = require('./load-ts.cjs');
 
 test('el diagnóstico distingue red, plazo, contrato y respuesta incompleta sin registrar mensajes privados', () => {
-  const { fn_obtenerDiagnosticoErrorGraphql } = loader(root)('src/compartido/api/graphql/server-error.ts');
+  const { fn_obtenerDiagnosticoErrorGraphql } = loader(root)('src/compartido/api/graphql/errorServidor.ts');
   const secret = 'Bearer JWT-PRIVADO SELECT * FROM TABLA_INTERNA';
   const cases = [
     [Object.assign(new TypeError(secret), {cause: {code: 'ENOTFOUND'}}), 'DNS', null, ['ENOTFOUND']],

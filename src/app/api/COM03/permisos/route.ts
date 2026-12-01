@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { fn_solicitarGraphql } from "@/compartido/api/graphql/client";
-import { fn_obtenerEstadoErrorGraphql } from "@/compartido/api/graphql/server-error";
-import { CONSULTA_OBTENER_PERMISOS_NOTICIAS } from "@/features/comunicacion/servicios/graphql/COM03/getPermisos";
-import { type RespuestaObtenerPermisosNoticias } from "@/features/comunicacion/servicios/graphql/COM03/types";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/cliente";
+import { fn_obtenerEstadoErrorGraphql } from "@/compartido/api/graphql/errorServidor";
+import { CONSULTA_OBTENER_PERMISOS_NOTICIAS } from "@/features/comunicacion/servicios/graphql/COM03/obtenerPermisos";
+import { type RespuestaObtenerPermisosNoticias } from "@/features/comunicacion/servicios/graphql/COM03/tipos";
 export async function GET() {
     const v_encabezados = { "Cache-Control": "private, no-store" };
     try {

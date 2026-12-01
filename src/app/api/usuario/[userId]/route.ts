@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ManejadorError } from "@/compartido/api/graphql/errors";
-import { fn_solicitarGraphql } from "@/compartido/api/graphql/client";
+import { ManejadorError } from "@/compartido/api/graphql/errores";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/cliente";
 import { CONSULTA_OBTENER_USUARIO_POR_ID } from "@/compartido/api/graphql/usuario";
-import { type UsuarioPerfil } from "@/compartido/api/graphql/aplicaciones/types";
+import { type UsuarioPerfil } from "@/compartido/api/graphql/aplicaciones/tipos";
 
 export async function GET(_request: NextRequest, context: { params: Promise<{ userId: string }> }) {
     const { userId: v_crudo } = await context.params;

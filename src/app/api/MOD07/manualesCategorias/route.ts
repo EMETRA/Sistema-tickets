@@ -1,4 +1,4 @@
-import { fn_responderFalloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/respuestaModulo";
 /**
  * Route Handler: GET /api/MOD07/manualesCategorias
  *
@@ -11,9 +11,9 @@ import { fn_responderFalloModulo } from "@/compartido/api/graphql/module-respons
  */
 
 import { NextResponse } from "next/server";
-import { fn_solicitarGraphql } from "@/compartido/api/graphql/client";
-import { CONSULTA_OBTENER_MANUALES_CATEGORIAS } from "@/features/manuales/servicios/graphql/MOD07/getManualesCategorias";
-import type { RespuestaObtenerManualesCategorias } from "@/features/manuales/servicios/graphql/MOD07/types";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/cliente";
+import { CONSULTA_OBTENER_MANUALES_CATEGORIAS } from "@/features/manuales/servicios/graphql/MOD07/obtenerManualesCategorias";
+import type { RespuestaObtenerManualesCategorias } from "@/features/manuales/servicios/graphql/MOD07/tipos";
 
 export async function GET() {
     try {

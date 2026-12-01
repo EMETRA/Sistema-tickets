@@ -8,16 +8,16 @@ test('cada reintento documental revisa y confirma de nuevo sin reutilizar un com
     const storage = new Map(), reviews = [], confirms = [];
     global.sessionStorage = { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) };
     const load = require('./load-ts.cjs')(root, {
-        [path.join(root, 'src/compartido/plataforma/runtime.ts')]: { fn_obtenerEntornoPlataforma: () => ({ actor: { admin: true } }) },
-        '@/compartido/estado/useAuthStore': { useAlmacenAutenticacion: { getState: () => ({ user: { id_usuario: '1' } }) } },
-        '@/compartido/api/administrative-confirmation': { fn_confirmarCambioAdministrativo: async change => { await change.onReview(); await change.onConfirm(); } },
-        [path.join(root, 'src/compartido/plataforma/client.ts')]: { fn_consultarPlataforma: async (url, options) => {
+        [path.join(root, 'src/compartido/plataforma/entorno.ts')]: { fn_obtenerEntornoPlataforma: () => ({ actor: { admin: true } }) },
+        '@/compartido/estado/useAlmacenAutenticacion': { useAlmacenAutenticacion: { getState: () => ({ user: { id_usuario: '1' } }) } },
+        '@/compartido/api/confirmacionAdministrativa': { fn_confirmarCambioAdministrativo: async change => { await change.onReview(); await change.onConfirm(); } },
+        [path.join(root, 'src/compartido/plataforma/cliente.ts')]: { fn_consultarPlataforma: async (url, options) => {
             if (url === '/confirmations/review') { reviews.push(JSON.parse(options.body)); return { id: 'revision-' + reviews.length }; }
             confirms.push(url); return { paso: 2 };
         } },
     });
     try {
-        const { fn_obtenerPruebaHeredada, fn_completarHeredado } = load('src/compartido/plataforma/legacy-proof.ts');
+        const { fn_obtenerPruebaHeredada, fn_completarHeredado } = load('src/compartido/plataforma/pruebaHeredada.ts');
         const endpoint = '/legacy/vivi/juzgado/resoluciones/4/documento/generar';
         const first = await fn_obtenerPruebaHeredada(endpoint, {}, 'Generar PDF');
         const second = await fn_obtenerPruebaHeredada(endpoint, {}, 'Reintentar PDF');

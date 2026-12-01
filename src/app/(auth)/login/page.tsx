@@ -1,4 +1,4 @@
-import InicioSesion from "@/features/sesion/pantallas/Login/Login";
+import InicioSesion from "@/features/sesion/pantallas/InicioSesion/InicioSesion";
 
 export default function PaginaInicioSesion() {
     return <InicioSesion />;

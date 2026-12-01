@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
-import { fn_obtenerEndpointGraphql, LIMITE_TIEMPO_PROXY_GRAPHQL_MS } from "@/compartido/api/config/env";
-import { fn_encolarIncidentePanel } from "@/compartido/observabilidad/server-incidents";
+import { fn_obtenerEndpointGraphql, LIMITE_TIEMPO_PROXY_GRAPHQL_MS } from "@/compartido/api/config/entorno";
+import { fn_encolarIncidentePanel } from "@/compartido/observabilidad/incidentesServidor";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,14 +16,14 @@ export async function POST(request: NextRequest) {
         );
     }
     const v_encabezados = new Headers({ "Content-Type": v_tipo });
-    for (const name of [
+    for (const v_nombre of [
         "authorization",
         "apollo-require-preflight",
         "x-ticket-request-id",
         "x-ticket-confirmation",
     ]) {
-        const v_valor = request.headers.get(name);
-        if (v_valor) v_encabezados.set(name, v_valor);
+        const v_valor = request.headers.get(v_nombre);
+        if (v_valor) v_encabezados.set(v_nombre, v_valor);
     }
     try {
         const v_endpoint = fn_obtenerEndpointGraphql();

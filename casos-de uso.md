@@ -65,7 +65,7 @@ Los casos agrupan variantes de una misma finalidad (por ejemplo consultar, crear
 flowchart TD
   cola["Reportes pendientes o reserva vencida"] --> reserva{"Reserva propia y vigente"}
   reserva -->|No| conflicto["Actualizar o tomar otro reporte"]
-  reserva -->|Sí| revisar["Verificar evidencia, fecha, lugar y placa"]
+  reserva -->|Sí| revisar["Verificar evidencia, fn_obtenerFecha, lugar y placa"]
   revisar --> decision{"Decisión fundamentada"}
   decision -->|Descartar| archivo["Archivar y auditar; sin multa"]
   decision -->|Imponer| tx["SP institucional, causa PMT y recibo: un COMMIT"]
@@ -79,7 +79,7 @@ flowchart TD
 
 **Objetos de DB:** Sin acceso Oracle directo. API-tickets utiliza revisiones PMT, denuncias/evidencias, agente/talonario y auditoría; el navegador solo recibe el expediente autorizado.
 
-**Archivos involucrados:** [src/features/pmt/pantallas/ViviPmtWorkspace.tsx](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/views/Platform/ViviPmtWorkspace.tsx), [src/features/pmt/pantallas/ViviPmtWorkspace.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/views/Platform/ViviPmtWorkspace.module.scss), [src/compartido/configuracion/app-registry.ts](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/config/app-registry.ts), [test/integracion/vivi-pmt-browser.cjs](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/test/integracion/vivi-pmt-browser.cjs).
+**Archivos involucrados:** [src/features/pmt/pantallas/EspacioPmtVivi.tsx](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/views/Platform/ViviPmtWorkspace.tsx), [src/features/pmt/pantallas/EspacioPmtVivi.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/views/Platform/ViviPmtWorkspace.module.scss), [src/compartido/configuracion/registroApp.ts](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/config/app-registry.ts), [test/integracion/vivi-pmt-browser.cjs](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/test/integracion/vivi-pmt-browser.cjs).
 
 <a id="cu-pmt-02"></a>
 
@@ -99,7 +99,7 @@ flowchart TD
 
 **Excepciones:** una respuesta incierta conserva el fundamento y exige consultar el caso antes de reenviar la decisión. Falta de almacenamiento bloquea nuevas imposiciones con explicación; revisar/descartar permanecen disponibles según permiso. Una copia pendiente no se presenta como multa inexistente ni como correo entregado.
 
-**Objetos de DB:** sin SQL directo; el API consulta ADMEMETRAIT.TB_TK_PMT_EVIDENCIAS y comprueba revisión/caso. El Panel solo recibe estado, intentos, código y fecha, sin rutas privadas ni hashes. **Archivos involucrados:** [src/features/pmt/pantallas/ViviPmtWorkspace.tsx](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/views/Platform/ViviPmtWorkspace.tsx), [test/integracion/vivi-pmt-browser.cjs](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/test/integracion/vivi-pmt-browser.cjs).
+**Objetos de DB:** sin SQL directo; el API consulta ADMEMETRAIT.TB_TK_PMT_EVIDENCIAS y comprueba revisión/caso. El Panel solo recibe estado, intentos, código y fecha, sin rutas privadas ni hashes. **Archivos involucrados:** [src/features/pmt/pantallas/EspacioPmtVivi.tsx](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/views/Platform/ViviPmtWorkspace.tsx), [test/integracion/vivi-pmt-browser.cjs](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/test/integracion/vivi-pmt-browser.cjs).
 
 <a id="cu-cct-asig"></a>
 
@@ -111,7 +111,7 @@ flowchart TD
 
 **Objetos de DB:** ADMEMETRA.TB_ASIGNACION_REMISIONES, clave (TIPO_AGENTE,AGENTE,TALONARIO), y catálogo de agentes/empalmes del directorio. En el Panel la relación es indirecta por API.
 
-**Archivos involucrados:** [src/features/cct/pantallas/CctAgentAssignments.tsx](https://github.com/EMETRA/Sistema-tickets/blob/a235bd0d18472a3d08cafe423e34dcc07e5afdac/src/views/Platform/CctAgentAssignments.tsx), [src/features/cct/pantallas/CctWorkspace.tsx](https://github.com/EMETRA/Sistema-tickets/blob/a235bd0d18472a3d08cafe423e34dcc07e5afdac/src/views/Platform/CctWorkspace.tsx).
+**Archivos involucrados:** [src/features/cct/pantallas/AsignacionesAgenteCct.tsx](https://github.com/EMETRA/Sistema-tickets/blob/a235bd0d18472a3d08cafe423e34dcc07e5afdac/src/views/Platform/CctAgentAssignments.tsx), [src/features/cct/pantallas/EspacioCct.tsx](https://github.com/EMETRA/Sistema-tickets/blob/a235bd0d18472a3d08cafe423e34dcc07e5afdac/src/views/Platform/CctWorkspace.tsx).
 
 <a id="cu-01"></a>
 
@@ -161,16 +161,16 @@ Indirecto: api-autenticacion y ADMAUTEMETRA.TB_USUARIOS, TB_CLAVE_RECUPERACION y
 - [src/app/(auth)/login/page.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/app/%28auth%29/login/page.tsx)
 - [src/app/api/auth/recovery/route.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/app/api/auth/recovery/route.ts)
 - [src/app/api/graphql/route.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/app/api/graphql/route.ts)
-- [src/compartido/autenticacion/constants.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/auth/constants.ts)
-- [src/compartido/autenticacion/normalizeRole.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/auth/normalizeRole.ts)
-- [src/compartido/autenticacion/recovery.server.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/auth/recovery.server.ts)
-- [src/compartido/autenticacion/session.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/auth/session.ts)
-- [src/features/sesion/pantallas/ForgotPassword/ForgotPassword.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/ForgotPassword/ForgotPassword.module.scss)
-- [src/features/sesion/pantallas/ForgotPassword/ForgotPassword.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/ForgotPassword/ForgotPassword.tsx)
-- [src/features/sesion/pantallas/ForgotPassword/index.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/ForgotPassword/index.tsx)
-- [src/features/sesion/pantallas/Login/Login.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Login/Login.module.scss)
-- [src/features/sesion/pantallas/Login/Login.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Login/Login.tsx)
-- [src/features/sesion/pantallas/Login/index.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Login/index.tsx)
+- [src/compartido/autenticacion/constantes.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/auth/constants.ts)
+- [src/compartido/autenticacion/normalizarRol.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/auth/normalizeRole.ts)
+- [src/compartido/autenticacion/recuperacion.server.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/auth/recovery.server.ts)
+- [src/compartido/autenticacion/sesion.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/auth/session.ts)
+- [src/features/sesion/pantallas/ClaveOlvidada/ClaveOlvidada.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/ForgotPassword/ForgotPassword.module.scss)
+- [src/features/sesion/pantallas/ClaveOlvidada/ClaveOlvidada.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/ForgotPassword/ForgotPassword.tsx)
+- [src/features/sesion/pantallas/ClaveOlvidada/index.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/ForgotPassword/index.tsx)
+- [src/features/sesion/pantallas/InicioSesion/InicioSesion.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Login/Login.module.scss)
+- [src/features/sesion/pantallas/InicioSesion/InicioSesion.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Login/Login.tsx)
+- [src/features/sesion/pantallas/InicioSesion/index.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Login/index.tsx)
 
 <a id="cu-02"></a>
 
@@ -242,9 +242,9 @@ Indirecto: tickets e historial de ADMEMETRAIT y perfil en ADMAUTEMETRA mediante 
 - [src/views/Home/User/index.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Home/User/index.tsx)
 - [src/views/Platform/HomeWorkspace.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/HomeWorkspace.module.scss)
 - [src/views/Platform/HomeWorkspace.tsx](https://github.com/EMETRA/Sistema-tickets/blob/9d497b6ff471410ea5a96ba6df5e707ccebd8e43/src/views/Platform/HomeWorkspace.tsx)
-- [src/features/personas/pantallas/Profile/Profile.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Profile/Profile.module.scss)
-- [src/features/personas/pantallas/Profile/Profile.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Profile/Profile.tsx)
-- [src/features/personas/pantallas/Profile/index.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Profile/index.tsx)
+- [src/features/personas/pantallas/Perfil/Perfil.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Profile/Profile.module.scss)
+- [src/features/personas/pantallas/Perfil/Perfil.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Profile/Profile.tsx)
+- [src/features/personas/pantallas/Perfil/index.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Profile/index.tsx)
 - [src/views/Statistics/Statistics.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Statistics/Statistics.module.scss)
 - [src/views/Statistics/Statistics.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Statistics/Statistics.tsx)
 - [src/views/Statistics/index.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Statistics/index.tsx)
@@ -305,15 +305,15 @@ Indirecto: catálogo y permisos de api-tickets; no consulta tablas desde el nave
 - [src/app/(dashboard)/home/[appId]/page.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/app/%28dashboard%29/home/%5BappId%5D/page.tsx)
 - [src/app/api/apps-catalog/route.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/app/api/apps-catalog/route.ts)
 - [src/app/unauthorized/page.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/app/unauthorized/page.tsx)
-- [src/compartido/configuracion/app-registry.ts](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/config/app-registry.ts)
-- [src/compartido/configuracion/apps-access.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/config/apps-access.ts)
-- [src/compartido/configuracion/apps-catalog.ts](https://github.com/EMETRA/Sistema-tickets/blob/e3f8676f5121223c9f23aaa036833260efe236f9/src/config/apps-catalog.ts)
-- [src/compartido/configuracion/constants.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/config/constants.ts)
-- [src/compartido/configuracion/navigation.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/config/navigation.ts)
-- [src/compartido/configuracion/protected-routes.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/config/protected-routes.ts)
-- [src/compartido/configuracion/require-app-catalog.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/config/require-app-catalog.ts)
-- [src/compartido/configuracion/route-access.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/config/route-access.ts)
-- [src/features/aplicaciones/pantallas/Applications/Applications.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Applications/Applications.tsx)
+- [src/compartido/configuracion/registroApp.ts](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/config/app-registry.ts)
+- [src/compartido/configuracion/accesoApps.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/config/apps-access.ts)
+- [src/compartido/configuracion/catalogoApps.ts](https://github.com/EMETRA/Sistema-tickets/blob/e3f8676f5121223c9f23aaa036833260efe236f9/src/config/apps-catalog.ts)
+- [src/compartido/configuracion/constantes.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/config/constants.ts)
+- [src/compartido/configuracion/navegacion.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/config/navigation.ts)
+- [src/compartido/configuracion/rutasProtegidas.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/config/protected-routes.ts)
+- [src/compartido/configuracion/exigirCatalogoApp.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/config/require-app-catalog.ts)
+- [src/compartido/configuracion/accesoRuta.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/config/route-access.ts)
+- [src/features/aplicaciones/pantallas/Aplicaciones/Aplicaciones.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Applications/Applications.tsx)
 - [src/views/MOD13/MOD13.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/MOD13/MOD13.module.scss)
 - [src/views/MOD13/MOD13.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/MOD13/MOD13.tsx)
 - [src/views/MOD13/index.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/MOD13/index.tsx)
@@ -379,9 +379,9 @@ Indirecto: ADMEMETRAIT.TB_TICKET, TB_TICKET_ESTADO, TB_TICKET_CATEGORIA, TB_TICK
 - [src/app/api/tickets/route.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/app/api/tickets/route.ts)
 - [src/app/api/tickets/usuario/[userId]/route.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/app/api/tickets/usuario/%5BuserId%5D/route.ts)
 - [src/features/tickets/pantallas/Tickets/Tickets.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Tickets/Tickets.tsx)
-- [src/features/tickets/pantallas/TicketsCreation/TicketsCreation.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/TicketsCreation/TicketsCreation.module.scss)
-- [src/features/tickets/pantallas/TicketsCreation/TicketsCreation.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/TicketsCreation/TicketsCreation.tsx)
-- [src/features/tickets/pantallas/TicketsCreation/index.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/TicketsCreation/index.tsx)
+- [src/features/tickets/pantallas/CreacionTickets/CreacionTickets.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/TicketsCreation/TicketsCreation.module.scss)
+- [src/features/tickets/pantallas/CreacionTickets/CreacionTickets.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/TicketsCreation/TicketsCreation.tsx)
+- [src/features/tickets/pantallas/CreacionTickets/index.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/TicketsCreation/index.tsx)
 
 <a id="cu-05"></a>
 
@@ -436,7 +436,7 @@ Indirecto: TB_TICKET_MENSAJE, TB_TICKET_MENSAJE_ARCHIVO, TB_TICKET_ADJUNTO y TB_
 - [src/app/api/ticket/[id]/history/route.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/app/api/ticket/%5Bid%5D/history/route.ts)
 - [src/app/api/ticket/[id]/messages/route.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/app/api/ticket/%5Bid%5D/messages/route.ts)
 - [src/app/api/ticket/[id]/route.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/app/api/ticket/%5Bid%5D/route.ts)
-- [src/features/tickets/pantallas/Tickets/TicketView.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Tickets/TicketView.tsx)
+- [src/features/tickets/pantallas/Tickets/VistaTicket.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Tickets/TicketView.tsx)
 
 <a id="cu-06"></a>
 
@@ -462,11 +462,11 @@ flowchart TD
   control -->|No| rechazo["Informar la excepción descrita; no completar la operación"]
   paso1["Revisar asignación y confirmar la acción requerida"]
   control -->|Sí| paso1
-  paso2["Agregar etiquetas desde el input de selección"]
+  paso2["Agregar ETIQUETAS desde el input de selección"]
   paso1 --> paso2
   paso3["Ejecutar transición permitida"]
   paso2 --> paso3
-  paso4["Exigir etiqueta antes de resolver"]
+  paso4["Exigir fn_obtenerEtiqueta antes de resolver"]
   paso3 --> paso4
 ```
 
@@ -486,8 +486,8 @@ Indirecto: TB_TICKET, TB_TK_TICKET_CONTROL, TB_TICKET_TAG y TB_TICKET_TAG_REL; c
 - [src/api/hooks/useRemoveTagFromTicket.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/api/hooks/useRemoveTagFromTicket.ts)
 - [src/app/api/ticket-tag-catalog/route.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/app/api/ticket-tag-catalog/route.ts)
 - [src/app/api/ticket-tags/[ticketId]/route.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/app/api/ticket-tags/%5BticketId%5D/route.ts)
-- [src/features/tickets/pantallas/AssignmentsWorkspace.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/AssignmentsWorkspace.tsx)
-- [src/features/tickets/pantallas/Tickets/TicketView.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Tickets/TicketView.tsx)
+- [src/features/tickets/pantallas/EspacioAsignaciones.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/AssignmentsWorkspace.tsx)
+- [src/features/tickets/pantallas/Tickets/VistaTicket.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Tickets/TicketView.tsx)
 
 <a id="cu-07"></a>
 
@@ -542,7 +542,7 @@ Indirecto: ADMAUTEMETRA, ADMEMETRAIDENTIDAD.TB_TK_USUARIO_ROL/TB_TK_USUARIO_PERM
 - [src/views/Configuration/Configuration.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Configuration/Configuration.module.scss)
 - [src/views/Configuration/Configuration.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Configuration/Configuration.tsx)
 - [src/views/Configuration/index.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Configuration/index.tsx)
-- [src/features/accesos/pantallas/AccessWorkspace.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/AccessWorkspace.tsx)
+- [src/features/accesos/pantallas/EspacioAcceso.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/AccessWorkspace.tsx)
 - [src/views/Users/Users.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Users/Users.module.scss)
 - [src/views/Users/Users.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Users/Users.tsx)
 - [src/views/Users/index.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Users/index.tsx)
@@ -643,10 +643,10 @@ Indirecto: ADMEMETRAIT.TB_TK_ACTIVIDADES y equipos de plataforma.
 
 **Archivos involucrados**
 
-- [src/features/calendario/servicios/calendar.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/platform/calendar.ts)
-- [src/compartido/plataforma/dates.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/platform/dates.ts)
-- [src/features/calendario/pantallas/CalendarWorkspace.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/CalendarWorkspace.module.scss)
-- [src/features/calendario/pantallas/CalendarWorkspace.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/CalendarWorkspace.tsx)
+- [src/features/calendario/servicios/calendario.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/platform/calendar.ts)
+- [src/compartido/plataforma/fechas.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/platform/dates.ts)
+- [src/features/calendario/pantallas/EspacioCalendario.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/CalendarWorkspace.module.scss)
+- [src/features/calendario/pantallas/EspacioCalendario.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/CalendarWorkspace.tsx)
 
 <a id="cu-10"></a>
 
@@ -695,7 +695,7 @@ Indirecto: ADMINSIAF.TB_EMPLEADOS, TB_ASIGNACION_PROGRAMATICA y TB_UNIDADES_P; e
 - [src/app/(dashboard)/equipo/page.tsx](https://github.com/EMETRA/Sistema-tickets/blob/db60d821fdbc9b5e2cee31f98cc7422626a4ff22/src/app/%28dashboard%29/equipo/page.tsx)
 - [src/app/api/departments/route.ts](https://github.com/EMETRA/Sistema-tickets/blob/db60d821fdbc9b5e2cee31f98cc7422626a4ff22/src/app/api/departments/route.ts)
 - [src/app/api/perfil-equipo/route.ts](https://github.com/EMETRA/Sistema-tickets/blob/db60d821fdbc9b5e2cee31f98cc7422626a4ff22/src/app/api/perfil-equipo/route.ts)
-- [src/features/personas/pantallas/OrganizationWorkspace.tsx](https://github.com/EMETRA/Sistema-tickets/blob/db60d821fdbc9b5e2cee31f98cc7422626a4ff22/src/views/Platform/OrganizationWorkspace.tsx)
+- [src/features/personas/pantallas/EspacioOrganizacion.tsx](https://github.com/EMETRA/Sistema-tickets/blob/db60d821fdbc9b5e2cee31f98cc7422626a4ff22/src/views/Platform/OrganizationWorkspace.tsx)
 - [src/views/Team/Team.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/db60d821fdbc9b5e2cee31f98cc7422626a4ff22/src/views/Team/Team.module.scss)
 - [src/views/Team/Team.tsx](https://github.com/EMETRA/Sistema-tickets/blob/db60d821fdbc9b5e2cee31f98cc7422626a4ff22/src/views/Team/Team.tsx)
 - [src/views/Team/index.tsx](https://github.com/EMETRA/Sistema-tickets/blob/db60d821fdbc9b5e2cee31f98cc7422626a4ff22/src/views/Team/index.tsx)
@@ -754,8 +754,8 @@ Indirecto: ADMEMETRAIT.TB_TK_ACTIVOS, TB_TK_INTERVENCIONES, TB_TK_MOV_ACTIVOS, T
 - [RecordEditor](https://github.com/EMETRA/Sistema-tickets/blob/db60d821fdbc9b5e2cee31f98cc7422626a4ff22/src/components/client/organisms/ResourceWorkspace/RecordEditor.tsx)
 
 - [src/app/(dashboard)/espacio/registro/[type]/[id]/page.tsx](https://github.com/EMETRA/Sistema-tickets/blob/db60d821fdbc9b5e2cee31f98cc7422626a4ff22/src/app/%28dashboard%29/espacio/registro/%5Btype%5D/%5Bid%5D/page.tsx)
-- [src/features/infraestructura/pantallas/NetworkWorkspace.tsx](https://github.com/EMETRA/Sistema-tickets/blob/db60d821fdbc9b5e2cee31f98cc7422626a4ff22/src/views/Platform/NetworkWorkspace.tsx)
-- [src/features/registros/pantallas/RecordPage.tsx](https://github.com/EMETRA/Sistema-tickets/blob/db60d821fdbc9b5e2cee31f98cc7422626a4ff22/src/views/Platform/RecordPage.tsx)
+- [src/features/infraestructura/pantallas/EspacioRed.tsx](https://github.com/EMETRA/Sistema-tickets/blob/db60d821fdbc9b5e2cee31f98cc7422626a4ff22/src/views/Platform/NetworkWorkspace.tsx)
+- [src/features/registros/pantallas/PaginaRegistro.tsx](https://github.com/EMETRA/Sistema-tickets/blob/db60d821fdbc9b5e2cee31f98cc7422626a4ff22/src/views/Platform/RecordPage.tsx)
 
 <a id="cu-12"></a>
 
@@ -779,7 +779,7 @@ flowchart TD
   control{"Entrada y autorización válidas"}
   inicio --> control
   control -->|No| rechazo["Informar la excepción descrita; no completar la operación"]
-  paso1["Leer snapshot y fecha de actualización"]
+  paso1["Leer fn_obtenerInstantanea y fn_obtenerFecha de actualización"]
   control -->|Sí| paso1
   paso2["Seleccionar contenedor y métricas"]
   paso1 --> paso2
@@ -801,8 +801,8 @@ Indirecto: ADMEMETRAIT.TB_TK_SERVIDORES, TB_TK_CONTENEDORES y TB_TK_OBSERVACIONE
 
 **Archivos involucrados**
 
-- [src/features/infraestructura/servicios/monitoring.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/platform/monitoring.ts)
-- [src/features/infraestructura/pantallas/MonitoringWorkspace.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/MonitoringWorkspace.tsx)
+- [src/features/infraestructura/servicios/monitoreo.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/platform/monitoring.ts)
+- [src/features/infraestructura/pantallas/EspacioMonitoreo.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/MonitoringWorkspace.tsx)
 
 <a id="cu-13"></a>
 
@@ -826,7 +826,7 @@ flowchart TD
   control{"Entrada y autorización válidas"}
   inicio --> control
   control -->|No| rechazo["Informar la excepción descrita; no completar la operación"]
-  paso1["Consultar fuentes y filtrar owner o esquema"]
+  paso1["Consultar fuentes y filtrar PROPIETARIO o esquema"]
   control -->|Sí| paso1
   paso2["Elegir repositorio, rama u objeto real"]
   paso1 --> paso2
@@ -850,8 +850,8 @@ Indirecto: metadatos consultados por api-tickets, GitHub REST y registros TB_TK_
 
 - [src/components/organisms/SourceCatalog/SourceCatalog.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/components/client/organisms/SourceCatalog/SourceCatalog.module.scss)
 - [src/components/organisms/SourceCatalog/SourceCatalog.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/components/client/organisms/SourceCatalog/SourceCatalog.tsx)
-- [src/compartido/plataforma/client.ts](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/platform/client.ts)
-- [src/features/infraestructura/pantallas/SystemsWorkspace.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/SystemsWorkspace.tsx)
+- [src/compartido/plataforma/cliente.ts](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/platform/client.ts)
+- [src/features/infraestructura/pantallas/EspacioSistemas.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/SystemsWorkspace.tsx)
 
 <a id="cu-14"></a>
 
@@ -881,7 +881,7 @@ flowchart TD
   paso1 --> paso2
   paso3["Abrir registros que forman el indicador"]
   paso2 --> paso3
-  paso4["Consultar reporte por técnico y etiqueta o auditoría"]
+  paso4["Consultar reporte por técnico y fn_obtenerEtiqueta o auditoría"]
   paso3 --> paso4
 ```
 
@@ -897,12 +897,12 @@ Indirecto: ADMEMETRAAUDITORIA.TB_TK_METRICA_EVENTO/TB_TK_AUDITORIA y tickets/eti
 
 **Archivos involucrados**
 
-- [src/features/metricas/servicios/metrics.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/platform/metrics.ts)
-- [src/features/tickets/servicios/ticket-reports.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/platform/ticket-reports.ts)
-- [src/features/auditoria/pantallas/AuditWorkspace.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/AuditWorkspace.tsx)
-- [src/features/metricas/pantallas/MetricsWorkspace.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/MetricsWorkspace.tsx)
-- [src/features/tickets/pantallas/TicketTagReport.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/TicketTagReport.module.scss)
-- [src/features/tickets/pantallas/TicketTagReport.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/TicketTagReport.tsx)
+- [src/features/metricas/servicios/metricas.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/platform/metrics.ts)
+- [src/features/tickets/servicios/reportesTicket.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/platform/ticket-reports.ts)
+- [src/features/auditoria/pantallas/EspacioAuditoria.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/AuditWorkspace.tsx)
+- [src/features/metricas/pantallas/EspacioMetricas.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/MetricsWorkspace.tsx)
+- [src/features/tickets/pantallas/ReporteEtiquetaTicket.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/TicketTagReport.module.scss)
+- [src/features/tickets/pantallas/ReporteEtiquetaTicket.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/TicketTagReport.tsx)
 
 <a id="cu-15"></a>
 
@@ -930,7 +930,7 @@ flowchart TD
   control -->|Sí| paso1
   paso2["Buscar registros dentro del alcance"]
   paso1 --> paso2
-  paso3["Mostrar estados de carga, ausencia y error"]
+  paso3["Mostrar ESTADOS de carga, ausencia y error"]
   paso2 --> paso3
   paso4["Navegar a ficha o ayuda sin perder contexto"]
   paso3 --> paso4
@@ -950,9 +950,9 @@ Indirecto: registros de ADMEMETRAIT; captura de incidencias mediante api-tickets
 
 - [src/app/(dashboard)/ayuda/page.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/app/%28dashboard%29/ayuda/page.tsx)
 - [src/app/(dashboard)/espacio/[section]/page.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/app/%28dashboard%29/espacio/%5Bsection%5D/page.tsx)
-- [src/compartido/observabilidad/server-incidents.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/observability/server-incidents.ts)
-- [src/features/espacio/pantallas/PlatformRoute.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/PlatformRoute.tsx)
-- [src/features/registros/pantallas/SearchWorkspace.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/SearchWorkspace.tsx)
+- [src/compartido/observabilidad/incidentesServidor.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/observability/server-incidents.ts)
+- [src/features/espacio/pantallas/RutaPlataforma.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/PlatformRoute.tsx)
+- [src/features/registros/pantallas/EspacioBusqueda.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/SearchWorkspace.tsx)
 
 <a id="cu-16"></a>
 
@@ -1005,7 +1005,7 @@ Indirecto: SAT vía api-tickets; manuales y bitácoras en sus fuentes configurad
 - [src/features/vehiculos/pantallas/ConsultaVehiculos/ConsultaVehiculos.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/ConsultaVehiculos/ConsultaVehiculos.module.scss)
 - [src/features/vehiculos/pantallas/ConsultaVehiculos/ConsultaVehiculos.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/ConsultaVehiculos/ConsultaVehiculos.tsx)
 - [src/features/vehiculos/pantallas/ConsultaVehiculos/index.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/ConsultaVehiculos/index.tsx)
-- [src/features/vehiculos/pantallas/ConsultaVehiculos/types.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/ConsultaVehiculos/types.tsx)
+- [src/features/vehiculos/pantallas/ConsultaVehiculos/tipos.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/ConsultaVehiculos/types.tsx)
 - [src/features/manuales/pantallas/MOD07/MOD07.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/MOD07/MOD07.module.scss)
 - [src/features/manuales/pantallas/MOD07/MOD07.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/MOD07/MOD07.tsx)
 - [src/features/manuales/pantallas/MOD07/index.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/MOD07/index.tsx)
@@ -1111,8 +1111,8 @@ Indirecto: nómina ADMINSIAF; ADMEMETRANOTIFICACIONES.TB_TK_BOLETA_LOTES y TB_TK
 
 **Archivos involucrados**
 
-- [src/features/rrhh/pantallas/PayrollWorkspace.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/PayrollWorkspace.module.scss)
-- [src/features/rrhh/pantallas/PayrollWorkspace.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/PayrollWorkspace.tsx)
+- [src/features/rrhh/pantallas/EspacioNomina.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/PayrollWorkspace.module.scss)
+- [src/features/rrhh/pantallas/EspacioNomina.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/Platform/PayrollWorkspace.tsx)
 
 <a id="cu-19"></a>
 
@@ -1217,7 +1217,7 @@ flowchart LR
   mapa --> ficha["Ficha de responsables al editar"]
 ```
 
-Si falta responsable histórico, mostrar «Sin registro»; con ID conocido y nombre no disponible, «Usuario #ID». No asignar el nombre del autor editorial como sustituto. Objetos indirectos: `ADMEMETRANOTIFICACIONES.TB_NOTICIA` y `ADMAUTEMETRA.TB_USUARIOS` mediante api-tickets/api-portal; el Panel no consulta Oracle. Implementación: [src/components/organisms/NewsActivity/NewsActivity.tsx](https://github.com/EMETRA/Sistema-tickets/blob/55827f0694bf6f736264c3c5d41622b7cc59a88a/src/components/client/organisms/NewsActivity/NewsActivity.tsx), [src/components/organisms/NewsTablePanel/NewsTablePanel.tsx](https://github.com/EMETRA/Sistema-tickets/blob/55827f0694bf6f736264c3c5d41622b7cc59a88a/src/components/client/organisms/NewsTablePanel/NewsTablePanel.tsx), [src/features/comunicacion/pantallas/COM03/NewsFormView/NewsFormView.tsx](https://github.com/EMETRA/Sistema-tickets/blob/55827f0694bf6f736264c3c5d41622b7cc59a88a/src/views/COM03/NewsFormView/NewsFormView.tsx).
+Si falta responsable histórico, mostrar «Sin registro»; con ID conocido y nombre no disponible, «Usuario #ID». No asignar el nombre del autor editorial como sustituto. Objetos indirectos: `ADMEMETRANOTIFICACIONES.TB_NOTICIA` y `ADMAUTEMETRA.TB_USUARIOS` mediante api-tickets/api-portal; el Panel no consulta Oracle. Implementación: [src/components/organisms/NewsActivity/NewsActivity.tsx](https://github.com/EMETRA/Sistema-tickets/blob/55827f0694bf6f736264c3c5d41622b7cc59a88a/src/components/client/organisms/NewsActivity/NewsActivity.tsx), [src/components/organisms/NewsTablePanel/NewsTablePanel.tsx](https://github.com/EMETRA/Sistema-tickets/blob/55827f0694bf6f736264c3c5d41622b7cc59a88a/src/components/client/organisms/NewsTablePanel/NewsTablePanel.tsx), [src/features/comunicacion/pantallas/COM03/VistaFormularioNoticias/VistaFormularioNoticias.tsx](https://github.com/EMETRA/Sistema-tickets/blob/55827f0694bf6f736264c3c5d41622b7cc59a88a/src/views/COM03/NewsFormView/NewsFormView.tsx).
 
 **Excepciones y alternativas**
 
@@ -1233,9 +1233,9 @@ Referencias de implementación relacionadas (incluye dependencias compartidas; e
 
 | Objeto citado | Archivo |
 | --- | --- |
-| `TB_CATEGORIA` | [src/features/comunicacion/pantallas/COM03/NewsFormView/NewsFormView.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/NewsFormView/NewsFormView.tsx) |
-| `TB_NOTICIA` | [src/features/comunicacion/pantallas/COM03/constants.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/constants.ts) |
-| `TB_RECURSO` | [src/features/comunicacion/pantallas/COM03/hooks/useNewsForm.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/hooks/useNewsForm.ts) |
+| `TB_CATEGORIA` | [src/features/comunicacion/pantallas/COM03/VistaFormularioNoticias/VistaFormularioNoticias.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/NewsFormView/NewsFormView.tsx) |
+| `TB_NOTICIA` | [src/features/comunicacion/pantallas/COM03/constantes.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/constants.ts) |
+| `TB_RECURSO` | [src/features/comunicacion/pantallas/COM03/hooks/useFormularioNoticias.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/hooks/useNewsForm.ts) |
 
 **Archivos involucrados**
 
@@ -1251,20 +1251,20 @@ Referencias de implementación relacionadas (incluye dependencias compartidas; e
 - [src/app/api/COM03/recursos/route.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/app/api/COM03/recursos/route.ts)
 - [src/features/comunicacion/pantallas/COM03/COM03.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/COM03.module.scss)
 - [src/features/comunicacion/pantallas/COM03/COM03.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/COM03.tsx)
-- [src/features/comunicacion/pantallas/COM03/NewsFormView/NewsFormView.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/NewsFormView/NewsFormView.module.scss)
-- [src/features/comunicacion/pantallas/COM03/NewsFormView/NewsFormView.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/NewsFormView/NewsFormView.tsx)
-- [src/features/comunicacion/pantallas/COM03/NewsFormView/flowTexts.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/NewsFormView/flowTexts.ts)
-- [src/features/comunicacion/pantallas/COM03/NewsListView/NewsListView.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/NewsListView/NewsListView.module.scss)
-- [src/features/comunicacion/pantallas/COM03/NewsListView/NewsListView.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/NewsListView/NewsListView.tsx)
-- [src/features/comunicacion/pantallas/COM03/constants.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/constants.ts)
-- [src/features/comunicacion/pantallas/COM03/hooks/useNewsForm.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/hooks/useNewsForm.ts)
+- [src/features/comunicacion/pantallas/COM03/VistaFormularioNoticias/VistaFormularioNoticias.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/NewsFormView/NewsFormView.module.scss)
+- [src/features/comunicacion/pantallas/COM03/VistaFormularioNoticias/VistaFormularioNoticias.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/NewsFormView/NewsFormView.tsx)
+- [src/features/comunicacion/pantallas/COM03/VistaFormularioNoticias/textosFlujo.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/NewsFormView/flowTexts.ts)
+- [src/features/comunicacion/pantallas/COM03/VistaListaNoticias/VistaListaNoticias.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/NewsListView/NewsListView.module.scss)
+- [src/features/comunicacion/pantallas/COM03/VistaListaNoticias/VistaListaNoticias.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/NewsListView/NewsListView.tsx)
+- [src/features/comunicacion/pantallas/COM03/constantes.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/constants.ts)
+- [src/features/comunicacion/pantallas/COM03/hooks/useFormularioNoticias.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/hooks/useNewsForm.ts)
 - [src/features/comunicacion/pantallas/COM03/index.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/index.tsx)
-- [src/features/comunicacion/pantallas/COM03/schemas/newsForm.schema.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/schemas/newsForm.schema.ts)
-- [src/features/comunicacion/pantallas/COM03/types.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/types.tsx)
-- [src/features/comunicacion/pantallas/COM03/utils/buildGuardarNoticiaPayload.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/utils/buildGuardarNoticiaPayload.ts)
-- [src/features/comunicacion/pantallas/COM03/utils/claveIdempotente.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/utils/claveIdempotente.ts)
-- [src/features/comunicacion/pantallas/COM03/utils/permisos.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/utils/permisos.ts)
-- [src/features/comunicacion/pantallas/COM03/utils/prepareGuardarNoticiaPayload.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/utils/prepareGuardarNoticiaPayload.ts)
+- [src/features/comunicacion/pantallas/COM03/esquemas/formularioNoticias.esquema.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/schemas/newsForm.schema.ts)
+- [src/features/comunicacion/pantallas/COM03/tipos.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/types.tsx)
+- [src/features/comunicacion/pantallas/COM03/utilidades/construirCargaGuardarNoticia.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/utils/buildGuardarNoticiaPayload.ts)
+- [src/features/comunicacion/pantallas/COM03/utilidades/claveIdempotente.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/utils/claveIdempotente.ts)
+- [src/features/comunicacion/pantallas/COM03/utilidades/permisos.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/utils/permisos.ts)
+- [src/features/comunicacion/pantallas/COM03/utilidades/prepararCargaGuardarNoticia.ts](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/COM03/utils/prepareGuardarNoticiaPayload.ts)
 - [src/features/notificaciones/pantallas/MOD10/MOD10.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/MOD10/MOD10.module.scss)
 - [src/features/notificaciones/pantallas/MOD10/MOD10.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/MOD10/MOD10.tsx)
 - [src/features/notificaciones/pantallas/MOD10/index.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/MOD10/index.tsx)
@@ -1321,17 +1321,17 @@ Indirecto: dominio judicial ADMEMETRAVEHICULAR mediante api-tickets; archivos pr
 **Archivos involucrados**
 
 - [src/features/juzgado/servicios/graphql/juzgado.ts](https://github.com/EMETRA/Sistema-tickets/blob/b77da403cba653095c8156b0e2c13035a96b606b/src/api/graphql/juzgado.ts)
-- [src/features/juzgado/servicios/graphql/juzgado-vista.ts](https://github.com/EMETRA/Sistema-tickets/blob/cd953b4ea8731336669948645a55032e5f5eabba/src/api/graphql/juzgado-vista.ts)
+- [src/features/juzgado/servicios/graphql/juzgadoVista.ts](https://github.com/EMETRA/Sistema-tickets/blob/cd953b4ea8731336669948645a55032e5f5eabba/src/api/graphql/juzgado-vista.ts)
 - [src/app/api/JUZ01/[...path]/route.ts](https://github.com/EMETRA/Sistema-tickets/blob/b77da403cba653095c8156b0e2c13035a96b606b/src/app/api/JUZ01/%5B...path%5D/route.ts)
 - [src/features/juzgado/pantallas/JUZ01/JUZ01.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/cd953b4ea8731336669948645a55032e5f5eabba/src/views/JUZ01/JUZ01.module.scss)
-- [src/features/juzgado/pantallas/JUZ01/JUZ01.schema.ts](https://github.com/EMETRA/Sistema-tickets/blob/cd953b4ea8731336669948645a55032e5f5eabba/src/views/JUZ01/JUZ01.schema.ts)
+- [src/features/juzgado/pantallas/JUZ01/JUZ01.esquema.ts](https://github.com/EMETRA/Sistema-tickets/blob/cd953b4ea8731336669948645a55032e5f5eabba/src/views/JUZ01/JUZ01.schema.ts)
 - [src/features/juzgado/pantallas/JUZ01/JUZ01.tsx](https://github.com/EMETRA/Sistema-tickets/blob/cd953b4ea8731336669948645a55032e5f5eabba/src/views/JUZ01/JUZ01.tsx)
 - [src/features/juzgado/pantallas/JUZ01/index.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/JUZ01/index.tsx)
-- [src/features/juzgado/pantallas/JUZ01Detail/AnalisisEvidencias.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/JUZ01Detail/AnalisisEvidencias.tsx)
-- [src/features/juzgado/pantallas/JUZ01Detail/EvidenciasCaso.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/JUZ01Detail/EvidenciasCaso.tsx)
-- [src/features/juzgado/pantallas/JUZ01Detail/JUZ01Detail.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/cd953b4ea8731336669948645a55032e5f5eabba/src/views/JUZ01Detail/JUZ01Detail.module.scss)
-- [src/features/juzgado/pantallas/JUZ01Detail/JUZ01Detail.tsx](https://github.com/EMETRA/Sistema-tickets/blob/b77da403cba653095c8156b0e2c13035a96b606b/src/views/JUZ01Detail/JUZ01Detail.tsx)
-- [src/features/juzgado/pantallas/JUZ01Detail/types.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/JUZ01Detail/types.tsx)
+- [src/features/juzgado/pantallas/DetalleJUZ01/AnalisisEvidencias.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/JUZ01Detail/AnalisisEvidencias.tsx)
+- [src/features/juzgado/pantallas/DetalleJUZ01/EvidenciasCaso.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/JUZ01Detail/EvidenciasCaso.tsx)
+- [src/features/juzgado/pantallas/DetalleJUZ01/DetalleJUZ01.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/cd953b4ea8731336669948645a55032e5f5eabba/src/views/JUZ01Detail/JUZ01Detail.module.scss)
+- [src/features/juzgado/pantallas/DetalleJUZ01/DetalleJUZ01.tsx](https://github.com/EMETRA/Sistema-tickets/blob/b77da403cba653095c8156b0e2c13035a96b606b/src/views/JUZ01Detail/JUZ01Detail.tsx)
+- [src/features/juzgado/pantallas/DetalleJUZ01/tipos.tsx](https://github.com/EMETRA/Sistema-tickets/blob/926fe45d27922c595c63e8f79e1e82b1594470eb/src/views/JUZ01Detail/types.tsx)
 
 <a id="cu-22"></a>
 
@@ -1434,10 +1434,10 @@ Persistencia remota mediante api-tickets. El Panel no conecta a Oracle ni replic
 
 **Archivos involucrados**
 
-- [src/features/vivi/pantallas/ViviReportsWorkspace.tsx](https://github.com/EMETRA/Sistema-tickets/blob/b29ea52c21307f21bb49041ba2e8f76fb8080f44/src/views/Platform/ViviReportsWorkspace.tsx)
-- [src/features/vivi/pantallas/ViviReportsWorkspace.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/b29ea52c21307f21bb49041ba2e8f76fb8080f44/src/views/Platform/ViviReportsWorkspace.module.scss)
-- [src/features/vivi/servicios/vivi-reports.ts](https://github.com/EMETRA/Sistema-tickets/blob/b29ea52c21307f21bb49041ba2e8f76fb8080f44/src/platform/vivi-reports.ts)
-- [src/compartido/configuracion/app-registry.ts](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/config/app-registry.ts)
+- [src/features/vivi/pantallas/EspacioReportesVivi.tsx](https://github.com/EMETRA/Sistema-tickets/blob/b29ea52c21307f21bb49041ba2e8f76fb8080f44/src/views/Platform/ViviReportsWorkspace.tsx)
+- [src/features/vivi/pantallas/EspacioReportesVivi.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/b29ea52c21307f21bb49041ba2e8f76fb8080f44/src/views/Platform/ViviReportsWorkspace.module.scss)
+- [src/features/vivi/servicios/reportesVivi.ts](https://github.com/EMETRA/Sistema-tickets/blob/b29ea52c21307f21bb49041ba2e8f76fb8080f44/src/platform/vivi-reports.ts)
+- [src/compartido/configuracion/registroApp.ts](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/config/app-registry.ts)
 - [src/app/api/platform/[...path]/route.ts](https://github.com/EMETRA/Sistema-tickets/blob/b29ea52c21307f21bb49041ba2e8f76fb8080f44/src/app/api/platform/%5B...path%5D/route.ts)
 
 <a id="cu-rh-01"></a>
@@ -1488,7 +1488,7 @@ flowchart TD
 
 **Objetos DB indirectos:** ADMINSIAF.TB_EMPLEADOS; ADMAUTEMETRA.TB_USUARIOS; ADMEMETRAIT.TB_TK_RH_CAMPANAS, TB_TK_RH_DESTINOS y TB_TK_RH_ENTREGAS; catálogo, permisos, confirmaciones, comandos y auditoría de la plataforma. Solo el API consulta/aplica datos corporativos.
 
-**Archivos:** [src/features/rrhh/pantallas/HrProfileWorkspace.tsx](https://github.com/EMETRA/Sistema-tickets/blob/d4bd5264975a6663e3399bdc155f65141b38d7d9/src/views/Platform/HrProfileWorkspace.tsx), [src/features/rrhh/pantallas/HrCampaignsWorkspace.tsx](https://github.com/EMETRA/Sistema-tickets/blob/d4bd5264975a6663e3399bdc155f65141b38d7d9/src/views/Platform/HrCampaignsWorkspace.tsx), [src/features/rrhh/pantallas/HrDeliveryHistory.tsx](https://github.com/EMETRA/Sistema-tickets/blob/d4bd5264975a6663e3399bdc155f65141b38d7d9/src/views/Platform/HrDeliveryHistory.tsx), [src/features/rrhh/servicios/hr-notifications.tsx](https://github.com/EMETRA/Sistema-tickets/blob/d4bd5264975a6663e3399bdc155f65141b38d7d9/src/platform/hr-notifications.tsx), [src/features/rrhh/servicios/hr.ts](https://github.com/EMETRA/Sistema-tickets/blob/d4bd5264975a6663e3399bdc155f65141b38d7d9/src/platform/hr.ts), [src/app/api/platform/[...path]/route.ts](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/app/api/platform/[...path]/route.ts). Preparación QA: [sql/rrhh/README.md](https://github.com/EMETRA/api-tickets/blob/68f2223df8324c0ec39dac4e0e521c4ff29a240e/sql/rrhh/README.md); arquitectura y contratos: [manual técnico](manual-t%C3%A9cnico.md#rrhh-personal).
+**Archivos:** [src/features/rrhh/pantallas/EspacioPerfilRrhh.tsx](https://github.com/EMETRA/Sistema-tickets/blob/d4bd5264975a6663e3399bdc155f65141b38d7d9/src/views/Platform/HrProfileWorkspace.tsx), [src/features/rrhh/pantallas/EspacioCampanasRrhh.tsx](https://github.com/EMETRA/Sistema-tickets/blob/d4bd5264975a6663e3399bdc155f65141b38d7d9/src/views/Platform/HrCampaignsWorkspace.tsx), [src/features/rrhh/pantallas/HistorialEntregaRrhh.tsx](https://github.com/EMETRA/Sistema-tickets/blob/d4bd5264975a6663e3399bdc155f65141b38d7d9/src/views/Platform/HrDeliveryHistory.tsx), [src/features/rrhh/servicios/rrhh-notifications.tsx](https://github.com/EMETRA/Sistema-tickets/blob/d4bd5264975a6663e3399bdc155f65141b38d7d9/src/platform/hr-notifications.tsx), [src/features/rrhh/servicios/rrhh.ts](https://github.com/EMETRA/Sistema-tickets/blob/d4bd5264975a6663e3399bdc155f65141b38d7d9/src/platform/hr.ts), [src/app/api/platform/[...path]/route.ts](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/app/api/platform/[...path]/route.ts). Preparación QA: [sql/rrhh/README.md](https://github.com/EMETRA/api-tickets/blob/68f2223df8324c0ec39dac4e0e521c4ff29a240e/sql/rrhh/README.md); arquitectura y contratos: [manual técnico](manual-t%C3%A9cnico.md#rrhh-personal).
 
 **Datos complementarios de este mismo caso**
 
@@ -1529,7 +1529,7 @@ flowchart TD
 
 **Objetos DB indirectos:** Fuentes de remisiones, vehículos, conductores y reglamento en BASEDATOS; saldo y empleados en ADMINSIAF; empalme de agentes y función de días hábiles en ADMEMETRA; SEMANA_HABIL; catálogo y permisos de Tickets. Solo api-tickets abre estas fuentes. Detalle del contrato y reglas: [manual técnico](manual-t%C3%A9cnico.md#reimpresion-n).
 
-**Archivos:** [src/features/juzgado/pantallas/TransitReprintsWorkspace.tsx](https://github.com/EMETRA/Sistema-tickets/blob/670c69364feb7e84dff997dc8e9644277a9d43f5/src/views/Platform/TransitReprintsWorkspace.tsx), [src/features/juzgado/pantallas/TransitReprintsWorkspace.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/670c69364feb7e84dff997dc8e9644277a9d43f5/src/views/Platform/TransitReprintsWorkspace.module.scss), [src/features/juzgado/servicios/transit-reprints.ts](https://github.com/EMETRA/Sistema-tickets/blob/670c69364feb7e84dff997dc8e9644277a9d43f5/src/platform/transit-reprints.ts), [src/compartido/configuracion/app-registry.ts](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/config/app-registry.ts), [src/compartido/plataforma/client.ts](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/platform/client.ts), [src/app/api/platform/[...path]/route.ts](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/app/api/platform/[...path]/route.ts). Pruebas: [test/integracion/reimpresion-n.test.cjs](https://github.com/EMETRA/Sistema-tickets/blob/670c69364feb7e84dff997dc8e9644277a9d43f5/test/integracion/reimpresion-n.test.cjs) y [test/integracion/reimpresion-n-browser.cjs](https://github.com/EMETRA/Sistema-tickets/blob/670c69364feb7e84dff997dc8e9644277a9d43f5/test/integracion/reimpresion-n-browser.cjs). La habilitación del catálogo y los permisos corresponde a api-tickets; no depende de modificar el catálogo dummy en el servidor.
+**Archivos:** [src/features/juzgado/pantallas/EspacioReimpresionesTransito.tsx](https://github.com/EMETRA/Sistema-tickets/blob/670c69364feb7e84dff997dc8e9644277a9d43f5/src/views/Platform/TransitReprintsWorkspace.tsx), [src/features/juzgado/pantallas/EspacioReimpresionesTransito.module.scss](https://github.com/EMETRA/Sistema-tickets/blob/670c69364feb7e84dff997dc8e9644277a9d43f5/src/views/Platform/TransitReprintsWorkspace.module.scss), [src/features/juzgado/servicios/reimpresionesTransito.ts](https://github.com/EMETRA/Sistema-tickets/blob/670c69364feb7e84dff997dc8e9644277a9d43f5/src/platform/transit-reprints.ts), [src/compartido/configuracion/registroApp.ts](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/config/app-registry.ts), [src/compartido/plataforma/cliente.ts](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/platform/client.ts), [src/app/api/platform/[...path]/route.ts](https://github.com/EMETRA/Sistema-tickets/blob/020eba03b650968a7490f7fae5b9d5856d32e3a8/src/app/api/platform/[...path]/route.ts). Pruebas: [test/integracion/reimpresion-n.test.cjs](https://github.com/EMETRA/Sistema-tickets/blob/670c69364feb7e84dff997dc8e9644277a9d43f5/test/integracion/reimpresion-n.test.cjs) y [test/integracion/reimpresion-n-browser.cjs](https://github.com/EMETRA/Sistema-tickets/blob/670c69364feb7e84dff997dc8e9644277a9d43f5/test/integracion/reimpresion-n-browser.cjs). La habilitación del catálogo y los permisos corresponde a api-tickets; no depende de modificar el catálogo dummy en el servidor.
 
 <a id="operaciones"></a>
 

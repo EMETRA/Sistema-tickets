@@ -1,4 +1,4 @@
-import { fn_responderFalloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/respuestaModulo";
 /**
  * Route Handler: GET /api/MOD05/reporteRhEstatusOpciones
  *
@@ -6,9 +6,9 @@ import { fn_responderFalloModulo } from "@/compartido/api/graphql/module-respons
  */
 
 import { NextResponse } from "next/server";
-import { fn_solicitarGraphql } from "@/compartido/api/graphql/client";
-import { CONSULTA_OBTENER_REPORTE_RH_ESTATUS_OPCIONES } from "@/features/rrhh/servicios/graphql/MOD05/getReporteRhEstatusOpciones";
-import type { RespuestaObtenerReporteRhEstatusOpciones } from "@/features/rrhh/servicios/graphql/MOD05/types";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/cliente";
+import { CONSULTA_OBTENER_REPORTE_RH_ESTATUS_OPCIONES } from "@/features/rrhh/servicios/graphql/MOD05/obtenerReporteRhEstatusOpciones";
+import type { RespuestaObtenerReporteRhEstatusOpciones } from "@/features/rrhh/servicios/graphql/MOD05/tipos";
 
 export async function GET() {
     try {

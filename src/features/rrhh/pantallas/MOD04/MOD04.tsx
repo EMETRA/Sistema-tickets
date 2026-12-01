@@ -1,15 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import { Titulo } from "../../../../components/atoms/Title";
-import { CampoFormulario } from "../../../../components/molecules/FormField";
-import { Entrada } from "../../../../components/atoms/Input";
-import { Boton } from "../../../../components/atoms/Button";
-import { Texto } from "../../../../components/atoms/Text";
+import { Titulo } from "../../../../components/atoms/Titulo";
+import { CampoFormulario } from "../../../../components/molecules/CampoFormulario";
+import { Entrada } from "../../../../components/atoms/Entrada";
+import { Boton } from "../../../../components/atoms/Boton";
+import { Texto } from "../../../../components/atoms/Texto";
 
-import { ContenidoModal } from "@/components/molecules/ModalContent";
+import { ContenidoModal } from "@/components/molecules/ContenidoModal";
 
-import { useObtenerExportacionVisaNominaExcel } from "@/features/rrhh/hooks/useGetVisaNominaExportExcel";
+import { useObtenerExportacionVisaNominaExcel } from "@/features/rrhh/hooks/useObtenerExportacionVisaNominaExcel";
 
 import styles from "./MOD04.module.scss";
 

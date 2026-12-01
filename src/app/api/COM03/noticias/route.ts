@@ -4,8 +4,8 @@ import {
     fn_obtenerJsonCms,
     ENCABEZADOS_CMS_PRIVADOS,
     ErrorHttpCms,
-} from "@/features/comunicacion/servicios/cms/client.server";
-import { fn_mapearNoticia, type DtoNoticiasCms } from "@/features/comunicacion/servicios/cms/mappers";
+} from "@/features/comunicacion/servicios/cms/cliente.server";
+import { fn_mapearNoticia, type DtoNoticiasCms } from "@/features/comunicacion/servicios/cms/mapeadores";
 export async function GET(request: NextRequest) {
     try {
         const v_parametros = request.nextUrl.searchParams;

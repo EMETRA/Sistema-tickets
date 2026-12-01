@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
-import { usePlataforma } from "@/compartido/plataforma/context";
-import { fn_iniciarRecorrido } from "@/features/recorrido/servicios/tour";
-import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
+import { usePlataforma } from "@/compartido/plataforma/contexto";
+import { fn_iniciarRecorrido } from "@/features/recorrido/servicios/recorrido";
+import styles from "@/components/templates/PaginaPlataforma/PaginaPlataforma.module.scss";
 export default function PaginaAyuda() {
     const { data: v_datos } = usePlataforma();
     return (

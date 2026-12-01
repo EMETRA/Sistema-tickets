@@ -1,4 +1,4 @@
-import Perfil from "@/features/personas/pantallas/Profile";
+import Perfil from "@/features/personas/pantallas/Perfil";
 
 export default async function PaginaMiembro({ params }: { params: Promise<{ id: string }> }) {
     const { id: v_id } = await params;

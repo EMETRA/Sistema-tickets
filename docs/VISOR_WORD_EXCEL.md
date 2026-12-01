@@ -14,9 +14,9 @@ y la descarga del archivo original.
   descargar el original o reintentar. La descarga sigue disponible si falla la
   conversión.
 
-`FileViewer` obtiene el archivo mediante la ruta privada existente y solicita
+`VisorArchivo` obtiene el archivo mediante la ruta privada existente y solicita
 `/api/platform/tickets/:ticketId/files/:fileId/preview` para Office. El BFF conserva
-la autorización y no cachea el JSON. `OfficePreview`, dentro del organismo del
+la autorización y no cachea el JSON. `VistaPreviaOficina`, dentro del organismo del
 visor, presenta Word en un iframe sin permisos y con CSP restrictiva. Excel usa
 una tabla con desplazamiento interno, sin insertar HTML de celdas.
 

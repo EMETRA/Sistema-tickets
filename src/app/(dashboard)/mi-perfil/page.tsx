@@ -1,4 +1,4 @@
-import { EspacioPerfilRrhh } from "@/features/rrhh/pantallas/HrProfileWorkspace";
+import { EspacioPerfilRrhh } from "@/features/rrhh/pantallas/EspacioPerfilRrhh";
 export default async function PaginaMiPerfil({
     searchParams,
 }: {

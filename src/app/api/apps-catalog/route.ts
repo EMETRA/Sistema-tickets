@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
-import { fn_encolarIncidentePanel } from "@/compartido/observabilidad/server-incidents";
+import { fn_encolarIncidentePanel } from "@/compartido/observabilidad/incidentesServidor";
 import {
     ErrorCatalogoApps,
     fn_obtenerCatalogoApps,
-} from "@/compartido/api/graphql/aplicaciones/getAppsCatalog";
+} from "@/compartido/api/graphql/aplicaciones/obtenerCatalogoApps";
 export const dynamic = "force-dynamic";
 
 export async function GET() {

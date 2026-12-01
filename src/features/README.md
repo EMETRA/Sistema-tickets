@@ -5,7 +5,7 @@ El Panel combina **Atomic Design global** con **feature first**:
 | Capa | Carpeta | Qué contiene | Puede importar |
 | --- | --- | --- | --- |
 | **Páginas** | `src/app` | Rutas de Next (`page.tsx`, `layout.tsx`) y BFF (`app/api`). Delgadas: solo componen. | Todo lo demás. |
-| **Sistema de diseño** | `src/components/{atoms,molecules,organisms,templates}` | Piezas visuales reutilizables, sin datos de un área: botones, campos, avisos (`StateNotice`), `Skeleton`, plantillas. | `src/compartido`, otras piezas del sistema de diseño. |
+| **Sistema de diseño** | `src/components/{atoms,molecules,organisms,templates}` | Piezas visuales reutilizables, sin datos de un área: botones, campos, avisos (`AvisoEstado`), `Esqueleto`, plantillas. | `src/compartido`, otras piezas del sistema de diseño. |
 | **Áreas** | `src/features/<área>` | Todo lo de un área de negocio, junto. | El sistema de diseño, `src/compartido` y, con moderación, otras áreas. |
 | **Compartido** | `src/compartido/<tema>` | Infraestructura que usan varias áreas. | El sistema de diseño solo si es inevitable. |
 
@@ -26,7 +26,7 @@ Crea solo las subcarpetas que el área necesite.
 | Carpeta | Contenido |
 | --- | --- |
 | `api` | Cliente GraphQL, errores, catálogo de aplicaciones y contratos de varias áreas |
-| `plataforma` | Cliente del API de plataforma (`usePlatformQuery`, `platformFetch`), contexto, formularios, fechas |
+| `plataforma` | Cliente del API de plataforma (`useConsultaPlataforma`, `fn_consultarPlataforma`), contexto, formularios, fechas |
 | `configuracion` | Registro de aplicaciones, rutas protegidas y permisos por rol |
 | `autenticacion` | Adaptadores de identidad y recuperación de acceso |
 | `estado` / `contexto` | Estado global (Zustand) y proveedores de React |

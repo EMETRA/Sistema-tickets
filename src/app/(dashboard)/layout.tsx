@@ -1,10 +1,10 @@
-import { ProveedorNotificacionesRrhh } from "@/compartido/plataforma/hr-notifications";
-import { PlantillaSistema } from "@/components/templates/SystemLayout";
-import { ProveedorPlataforma } from "@/compartido/plataforma/context";
-import { ProveedorConsulta } from "@/compartido/plataforma/query";
-import { ProveedorCatalogoApps } from "@/compartido/contexto/AppsCatalogContext";
-import { IncidentesEntorno } from "@/compartido/observabilidad/RuntimeIncidents";
-import { ProveedorVistaEspacio } from "@/compartido/plataforma/presentation-context";
+import { ProveedorNotificacionesRrhh } from "@/compartido/plataforma/notificacionesRrhh";
+import { PlantillaSistema } from "@/components/templates/PlantillaSistema";
+import { ProveedorPlataforma } from "@/compartido/plataforma/contexto";
+import { ProveedorConsulta } from "@/compartido/plataforma/consulta";
+import { ProveedorCatalogoApps } from "@/compartido/contexto/ContextoCatalogoApps";
+import { IncidentesEntorno } from "@/compartido/observabilidad/IncidentesEntorno";
+import { ProveedorVistaEspacio } from "@/compartido/plataforma/contextoPresentacion";
 
 export default function PlantillaPanel({ children }: { children: React.ReactNode }) {
     return (

@@ -1,4 +1,4 @@
-import { fn_responderFalloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/respuestaModulo";
 /**
  * Route Handler: GET /api/MOD08/reporteAnuladosExcel
  *
@@ -32,16 +32,16 @@ import { fn_responderFalloModulo } from "@/compartido/api/graphql/module-respons
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { fn_solicitarGraphql } from "@/compartido/api/graphql/client";
-import { CONSULTA_OBTENER_REPORTE_ANULADOS_EXCEL } from "@/features/financiero/servicios/graphql/MOD08/getReporteAnuladosExcel";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/cliente";
+import { CONSULTA_OBTENER_REPORTE_ANULADOS_EXCEL } from "@/features/financiero/servicios/graphql/MOD08/obtenerReporteAnuladosExcel";
 import {
     TipoReporteAnulado,
     TipoReporteAnulado as TipoReporteAnuladoEnum,
-} from "@/features/financiero/servicios/graphql/MOD08/types";
+} from "@/features/financiero/servicios/graphql/MOD08/tipos";
 import type {
     RespuestaObtenerReporteAnuladosExcel,
     EntradaReporteAnulados,
-} from "@/features/financiero/servicios/graphql/MOD08/types";
+} from "@/features/financiero/servicios/graphql/MOD08/tipos";
 
 /**
  * Valida el formato de una fecha YYYY-MM-DD

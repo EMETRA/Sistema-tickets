@@ -1,11 +1,11 @@
-import { fn_responderFalloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/respuestaModulo";
 import { NextRequest, NextResponse } from "next/server";
-import { fn_solicitarGraphql } from "@/compartido/api/graphql/client";
-import { CONSULTA_OBTENER_EXPORTACION_VISA_NOMINA_EXCEL } from "@/features/rrhh/servicios/graphql/MOD04/getVisaNominaExportExcel";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/cliente";
+import { CONSULTA_OBTENER_EXPORTACION_VISA_NOMINA_EXCEL } from "@/features/rrhh/servicios/graphql/MOD04/obtenerExportacionVisaNominaExcel";
 import type {
     RespuestaObtenerExportacionVisaNominaExcel,
     EntradaVisaNomina,
-} from "@/features/rrhh/servicios/graphql/MOD04/types";
+} from "@/features/rrhh/servicios/graphql/MOD04/tipos";
 
 function fn_obtenerCamposFaltantes(params: URLSearchParams): string[] {
     return ["empresa", "tipoNomina", "maestroNomina", "tipoPago", "unidadPresupuestaria"].filter(

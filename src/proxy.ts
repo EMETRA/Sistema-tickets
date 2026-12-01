@@ -4,10 +4,10 @@ import {
     RUTAS_PUBLICAS,
     RUTAS_SIN_REGISTRO,
     RUTAS_SOLO_SESION,
-} from "@/compartido/configuracion/protected-routes";
-import { fn_obtenerSesionDesdeSolicitud } from "@/compartido/autenticacion/session";
-import { fn_puedeAccederRuta } from "@/compartido/configuracion/route-access";
-import { fn_obtenerDestinoAplicacionHeredado } from "@/compartido/configuracion/apps-catalog";
+} from "@/compartido/configuracion/rutasProtegidas";
+import { fn_obtenerSesionDesdeSolicitud } from "@/compartido/autenticacion/sesion";
+import { fn_puedeAccederRuta } from "@/compartido/configuracion/accesoRuta";
+import { fn_obtenerDestinoAplicacionHeredado } from "@/compartido/configuracion/catalogoApps";
 
 function fn_esRutaInterna(pathname: string) {
     return pathname.startsWith("/_next") || pathname.startsWith("/api") || pathname === "/favicon.ico";

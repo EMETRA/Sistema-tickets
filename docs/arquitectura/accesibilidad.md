@@ -29,7 +29,7 @@ revisar Tema, Texto y Contraste. Hoy está en modo `todo` (avisa sin bloquear); 
   se ajustaron; los fondos azules con texto blanco usan `--tickets-primary-fill`.
 - Nada de `opacity` para «apagar» elementos con texto (actividades pasadas, sistemas sin monitoreo):
   se usan colores secundarios legibles.
-- Iniciales de avatar en blanco u oscuro según el color de fondo (`avatarInk`).
+- Iniciales de avatar en blanco u oscuro según el color de fondo (`fn_obtenerTintaAvatar`).
 - El tema y la letra se aplican antes del primer pintado y las transiciones se habilitan después
-  (`ThemeAttributes`), para que el modo oscuro no «destelle».
+  (`AtributosTema`), para que el modo oscuro no «destelle».
 - Nombres accesibles = texto visible (calendario semanal, mapa de red con `<desc>` para el tipo).

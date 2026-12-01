@@ -7,8 +7,8 @@ const base = () => ({ titulo:'QA Noticias', resumen:'Prueba', autor:'Comunicaci�
 const file = name => new File(['imagen'], name, {type:'image/png'});
 const media = f => ({id:'nuevo-'+f.name,name:f.name,sizeBytes:f.size,mimeType:f.type,file:f});
 function setup(fn_consultarApi, fn_obtenerClienteSolicitudGraphql = async () => { throw new Error('Mutación inesperada'); }) {
- const load = makeLoader(root, { [path.join(root,'src/compartido/api/graphql/client.ts')]: {fn_consultarApi, fn_obtenerClienteSolicitudGraphql} });
- return {load, ...load('src/features/comunicacion/pantallas/COM03/utils/prepareGuardarNoticiaPayload.ts'), accion: load('src/features/comunicacion/servicios/graphql/COM03/types.ts').AccionNoticia.BORRADOR};
+ const load = makeLoader(root, { [path.join(root,'src/compartido/api/graphql/cliente.ts')]: {fn_consultarApi, fn_obtenerClienteSolicitudGraphql} });
+ return {load, ...load('src/features/comunicacion/pantallas/COM03/utilidades/prepararCargaGuardarNoticia.ts'), accion: load('src/features/comunicacion/servicios/graphql/COM03/tipos.ts').AccionNoticia.BORRADOR};
 }
 
 test('conserva portada, imagen de sección y orden de galería; reutiliza IDs al reintentar', async () => {
@@ -45,10 +45,10 @@ test('editar solo imágenes conserva el HTML, autores y categorías adicionales 
  assert.equal(payload.variables.input.secciones[0].contenidoHtml,'<p><strong>Hola</strong></p>');assert.deepEqual(payload.variables.input.categoriasIds,[1,2,4]);assert.equal(payload.variables.input.autores.length,2);
 });
 test('permisos ausentes o no confirmados no habilitan editar o publicar',()=>{
- const p=makeLoader(root)('src/features/comunicacion/pantallas/COM03/utils/permisos.ts');assert.deepEqual(p.fn_obtenerPermisosParaUI(null),{puedeLeer:false,puedeEditar:false,puedePublicar:false});assert.equal(p.fn_obtenerPermisosParaUI(['VIVI_NOTICIAS_PUBLICAR']).puedePublicar,false);
+ const p=makeLoader(root)('src/features/comunicacion/pantallas/COM03/utilidades/permisos.ts');assert.deepEqual(p.fn_obtenerPermisosParaUI(null),{puedeLeer:false,puedeEditar:false,puedePublicar:false});assert.equal(p.fn_obtenerPermisosParaUI(['VIVI_NOTICIAS_PUBLICAR']).puedePublicar,false);
 });
 test('misma carga conserva la clave idempotente; un cambio recibe otra clave',()=>{
- const p=makeLoader(root)('src/features/comunicacion/pantallas/COM03/utils/claveIdempotente.ts');const first=p.fn_obtenerClaveParaIntento(null,'contenido',()=> 'qa-primera');assert.equal(p.fn_obtenerClaveParaIntento(first,'contenido',()=>{throw Error('No debe crear clave');}),first);assert.equal(p.fn_obtenerClaveParaIntento(first,'cambio',()=> 'qa-nueva').clave,'qa-nueva');
+ const p=makeLoader(root)('src/features/comunicacion/pantallas/COM03/utilidades/claveIdempotente.ts');const first=p.fn_obtenerClaveParaIntento(null,'contenido',()=> 'qa-primera');assert.equal(p.fn_obtenerClaveParaIntento(first,'contenido',()=>{throw Error('No debe crear clave');}),first);assert.equal(p.fn_obtenerClaveParaIntento(first,'cambio',()=> 'qa-nueva').clave,'qa-nueva');
 });
 
 test('un ID de imagen sin URL confirmada no se confunde con una subida completa',async()=>{

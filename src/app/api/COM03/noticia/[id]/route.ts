@@ -4,13 +4,13 @@ import {
     fn_obtenerJsonCms,
     fn_obtenerNoticiaId,
     ENCABEZADOS_CMS_PRIVADOS,
-} from "@/features/comunicacion/servicios/cms/client.server";
+} from "@/features/comunicacion/servicios/cms/cliente.server";
 import {
     fn_mapearCategoria,
     fn_mapearDetalle,
     type DtoNoticiasCms,
     type DtoCategoriaCms,
-} from "@/features/comunicacion/servicios/cms/mappers";
+} from "@/features/comunicacion/servicios/cms/mapeadores";
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
         const v_id = fn_obtenerNoticiaId((await params).id);

@@ -3,7 +3,7 @@ import {
     fn_obtenerUrlBaseCms,
     fn_obtenerFalloCms,
     ErrorHttpCms,
-} from "@/features/comunicacion/servicios/cms/client.server";
+} from "@/features/comunicacion/servicios/cms/cliente.server";
 
 /** Solo imágenes (y videos MP4 de noticias antiguas): un HTML o SVG subido al CMS no debe ejecutarse en el origen del Panel. */
 const POR_EXTENSION: Record<string, string> = {

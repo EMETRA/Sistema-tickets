@@ -3,7 +3,7 @@ import {
     fn_obtenerFalloCms,
     fn_obtenerJsonCms,
     ENCABEZADOS_CMS_PRIVADOS,
-} from "@/features/comunicacion/servicios/cms/client.server";
+} from "@/features/comunicacion/servicios/cms/cliente.server";
 export async function GET(request: NextRequest) {
     try {
         const v_datos = await fn_obtenerJsonCms<{ id: number; nombre: string; slug: string }[]>(

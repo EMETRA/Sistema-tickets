@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MENSAJES } from "@/compartido/plataforma/forms";
+import { MENSAJES } from "@/compartido/plataforma/formularios";
 export type FilaCct = Record<string, string | null>;
 export type PaginaCct = {
     items: FilaCct[];
@@ -128,7 +128,7 @@ export function fn_obtenerEtiquetaCct(key: string) {
 }
 export function fn_obtenerConsultaCct(data: Record<string, string>) {
     const v_p = new URLSearchParams();
-    for (const [k, v] of Object.entries(data)) if (v !== "") v_p.set(k, v);
+    for (const [v_k, v_v] of Object.entries(data)) if (v_v !== "") v_p.set(v_k, v_v);
     return v_p.toString();
 }
 export function fn_obtenerCsvCct(rows: FilaCct[]) {

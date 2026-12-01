@@ -2,8 +2,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const load = require("./load-ts.cjs")(path.resolve(__dirname, "../.."));
-const c = load("src/features/calendario/servicios/calendar.ts");
-const access = load("src/compartido/plataforma/access-navigation.ts");
+const c = load("src/features/calendario/servicios/calendario.ts");
+const access = load("src/compartido/plataforma/navegacionAcceso.ts");
 const activity = (id, inicio, fin, extra = {}) => ({
   id,
   nombre: id,

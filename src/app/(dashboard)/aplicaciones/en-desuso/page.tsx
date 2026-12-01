@@ -1,5 +1,5 @@
 import Link from "next/link";
-import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
+import styles from "@/components/templates/PaginaPlataforma/PaginaPlataforma.module.scss";
 export default function AplicacionRetirada() {
     return (
         <section className={styles.card}>

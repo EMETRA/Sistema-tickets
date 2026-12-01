@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import { SCRIPT_ARRANQUE_TEMA } from "@/compartido/plataforma/theme";
-import { AtributosTema } from "@/compartido/plataforma/theme-attributes";
+import { SCRIPT_ARRANQUE_TEMA } from "@/compartido/plataforma/tema";
+import { AtributosTema } from "@/compartido/plataforma/atributosTema";
 
 // const geistSans = Geist({
 //     variable: "--font-geist-sans",

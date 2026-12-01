@@ -1,8 +1,8 @@
 "use client";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { ErrorCargaAplicacion } from "@/components/organisms/ApplicationLoadError/ApplicationLoadError";
-import { fn_reportarIncidenteEntorno } from "@/compartido/observabilidad/RuntimeIncidents";
+import { ErrorCargaAplicacion } from "@/components/organisms/ErrorCargaAplicacion/ErrorCargaAplicacion";
+import { fn_reportarIncidenteEntorno } from "@/compartido/observabilidad/IncidentesEntorno";
 export default function ErrorPanel({ reset }: { reset: () => void }) {
     const v_enrutador = useRouter();
     useEffect(() => {

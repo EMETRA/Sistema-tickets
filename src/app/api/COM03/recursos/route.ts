@@ -4,7 +4,7 @@ import {
     fn_obtenerJsonCms,
     ErrorHttpCms,
     ENCABEZADOS_CMS_PRIVADOS,
-} from "@/features/comunicacion/servicios/cms/client.server";
+} from "@/features/comunicacion/servicios/cms/cliente.server";
 export async function POST(request: NextRequest) {
     try {
         if (!request.headers.get("content-type")?.startsWith("multipart/form-data;"))

@@ -1,16 +1,16 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { useDialogoCrearTicket } from "@/compartido/estado/useCreateTicketDialog";
-import { PanelTablaTickets } from "@/features/tickets/componentes/TicketsTablePanel";
-import { Ticket } from "@/features/tickets/componentes/TicketsTablePanel/types";
-import { useTicketsPorRol } from "@/features/tickets/hooks/useTicketsByRole";
-import { useActualizarTicket } from "@/features/tickets/hooks/useUpdateTicket";
+import { useDialogoCrearTicket } from "@/compartido/estado/useDialogoCrearTicket";
+import { PanelTablaTickets } from "@/features/tickets/componentes/PanelTablaTickets";
+import { Ticket } from "@/features/tickets/componentes/PanelTablaTickets/tipos";
+import { useTicketsPorRol } from "@/features/tickets/hooks/useTicketsPorRol";
+import { useActualizarTicket } from "@/features/tickets/hooks/useActualizarTicket";
 import styles from "./Tickets.module.scss";
 
-import { ManejadorError } from "@/compartido/api/graphql/errors";
+import { ManejadorError } from "@/compartido/api/graphql/errores";
 
-import type { EstadoChip } from "@/features/tickets/componentes/TicketStateChip/types";
+import type { EstadoChip } from "@/features/tickets/componentes/ChipEstadoTicket/tipos";
 
 const Tickets = ({ scope = "role" }: { scope?: "role" | "created" }) => {
     const v_versionCreada = useDialogoCrearTicket((s) => s.createdVersion);

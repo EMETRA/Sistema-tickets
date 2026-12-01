@@ -1,0 +1,1 @@
+export { EncabezadoEspacio } from "./EncabezadoEspacio";

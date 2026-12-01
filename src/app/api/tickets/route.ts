@@ -1,11 +1,11 @@
-import { fn_responderFalloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/respuestaModulo";
 import { NextRequest, NextResponse } from "next/server";
-import { fn_solicitarGraphql } from "@/compartido/api/graphql/client";
-import { CONSULTA_OBTENER_TICKETS } from "@/features/tickets/servicios/graphql/getTickets";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/cliente";
+import { CONSULTA_OBTENER_TICKETS } from "@/features/tickets/servicios/graphql/obtenerTickets";
 import {
     type RespuestaObtenerTickets,
     type EntradaFiltroTicket,
-} from "@/features/tickets/servicios/graphql/types";
+} from "@/features/tickets/servicios/graphql/tipos";
 
 /**
  * GET /api/tickets
@@ -44,16 +44,16 @@ export async function GET(request: NextRequest) {
             "usuarioCreadorId",
         ];
 
-        for (const key of v_clavesFiltro) {
-            const v_valor = v_parametrosBusqueda.get(key);
+        for (const v_clave of v_clavesFiltro) {
+            const v_valor = v_parametrosBusqueda.get(v_clave);
             if (v_valor) {
-                if (v_camposNumericos.has(key)) {
+                if (v_camposNumericos.has(v_clave)) {
                     const v_valorNum = parseInt(v_valor, 10);
                     if (!isNaN(v_valorNum)) {
-                        v_filtros[key] = v_valorNum as never;
+                        v_filtros[v_clave] = v_valorNum as never;
                     }
                 } else {
-                    v_filtros[key] = v_valor as never;
+                    v_filtros[v_clave] = v_valor as never;
                 }
             }
         }

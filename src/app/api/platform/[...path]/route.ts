@@ -1,6 +1,6 @@
-import { fn_encolarIncidentePanel } from "@/compartido/observabilidad/server-incidents";
+import { fn_encolarIncidentePanel } from "@/compartido/observabilidad/incidentesServidor";
 import { NextRequest } from "next/server";
-import { fn_obtenerEndpointGraphql } from "@/compartido/api/config/env";
+import { fn_obtenerEndpointGraphql } from "@/compartido/api/config/entorno";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 async function fn_obtenerProxy(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
@@ -121,9 +121,9 @@ async function fn_obtenerProxy(request: NextRequest, context: { params: Promise<
             "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",
         });
-        for (const key of ["content-type", "content-disposition"]) {
-            const v_valor = v_origen.headers.get(key);
-            if (v_valor) v_encabezadosResultado.set(key, v_valor);
+        for (const v_clave of ["content-type", "content-disposition"]) {
+            const v_valor = v_origen.headers.get(v_clave);
+            if (v_valor) v_encabezadosResultado.set(v_clave, v_valor);
         }
         return new Response(v_origen.body, {
             status: v_origen.status,

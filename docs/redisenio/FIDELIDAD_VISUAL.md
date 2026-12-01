@@ -42,7 +42,7 @@ Los paneles de estadísticas y rendimiento, información, equipos, mantenimiento
 reportes y tickets tienen una superficie explícita: no heredan el fondo del
 lienzo. Las reglas de composición propias del inicio están en
 `src/components/templates/HomeOverview`.
-`WorkspaceIcon` aporta los contornos con acento tenue; `RecentActions` y
+`IconoEspacio` aporta los contornos con acento tenue; `RecentActions` y
 `AgendaPreview` son organismos reutilizables. `HomeWorkspace` adapta los datos
 al perfil, sin incluir valores de ejemplo en el producto.
 
@@ -64,7 +64,7 @@ al perfil, sin incluir valores de ejemplo en el producto.
   la cancelación con opción de deshacer y las acciones existentes por rol.
 - «Aplicaciones y secciones» utiliza tarjetas blancas uniformes, iconos azules
   sobre superficie tenue y «Ingresar» al pie. Conserva el catálogo autorizado y
-  sus rutas de secciones/módulos; no añade accesos por apariencia. `WorkspaceIcon`
+  sus rutas de secciones/módulos; no añade accesos por apariencia. `IconoEspacio`
   incluye los contornos de Jurídico (`gavel-solid`) y Comunicación
   (`file-lines-regular`) de P07; los otros iconos conservan el registro existente.
 

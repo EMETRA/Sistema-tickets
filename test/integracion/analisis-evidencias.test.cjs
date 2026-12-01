@@ -8,9 +8,9 @@ const requireApp = createRequire(path.join(root, 'package.json'));
 const React = requireApp('react');
 const { renderToStaticMarkup } = requireApp('react-dom/server');
 const load = makeLoader(root, {
-  [path.join(root, 'src/features/juzgado/pantallas/JUZ01Detail/JUZ01Detail.module.scss')]: {},
+  [path.join(root, 'src/features/juzgado/pantallas/DetalleJUZ01/DetalleJUZ01.module.scss')]: {},
 });
-const { AnalisisEvidencias } = load('src/features/juzgado/pantallas/JUZ01Detail/AnalisisEvidencias.tsx');
+const { AnalisisEvidencias } = load('src/features/juzgado/pantallas/DetalleJUZ01/AnalisisEvidencias.tsx');
 const base = {
   disponible: true, estado: 'REVISION', modo: 'EXIGIR', esPoliticaConjunto: true,
   criterioMotivo: 'SOBRE_BANQUETA', continuoConObservaciones: true,
@@ -54,7 +54,7 @@ test('un resultado historico no inventa verificacion ni continuacion del aviso',
 function cliente(respuestas) {
   const llamadas = [];
   const loadApi = makeLoader(root, {
-    [path.join(root, 'src/compartido/api/graphql/client.ts')]: {
+    [path.join(root, 'src/compartido/api/graphql/cliente.ts')]: {
       fn_obtenerClienteSolicitudGraphql: async (query, options) => {
         llamadas.push({ query, options });
         const r = respuestas.shift();

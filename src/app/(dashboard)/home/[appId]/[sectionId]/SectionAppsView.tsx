@@ -1,7 +1,7 @@
 "use client";
 
-import type { MetaApp } from "@/compartido/configuracion/apps-catalog";
-import { EspacioArea } from "@/components/organisms/AreaWorkspace";
+import type { MetaApp } from "@/compartido/configuracion/catalogoApps";
+import { EspacioArea } from "@/components/organisms/EspacioArea";
 
 type PropsVistaAppsSeccion = {
     appId: string;

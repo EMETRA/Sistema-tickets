@@ -1,23 +1,23 @@
 "use client";
 import { useState } from "react";
-import { CampoFormulario } from "@/components/molecules/FormField";
-import { Boton } from "@/components/atoms/Button";
-import { Selector } from "@/components/atoms/Select";
-import { useObtenerFuncionesPorUsuarioEmpresas } from "@/features/accesos/hooks/useGetFuncionesPorUsuarioEmpresas";
-import { useObtenerFuncionesPorUsuarioUsuarios } from "@/features/accesos/hooks/useGetFuncionesPorUsuarioUsuarios";
-import { useObtenerFuncionesPorUsuarioAplicaciones } from "@/features/accesos/hooks/useGetFuncionesPorUsuarioAplicaciones";
-import { useObtenerFuncionesPorUsuarioPermisos } from "@/features/accesos/hooks/useGetFuncionesPorUsuarioPermisos";
-import { fn_obtenerClienteSolicitudGraphql } from "@/compartido/api/graphql/client";
+import { CampoFormulario } from "@/components/molecules/CampoFormulario";
+import { Boton } from "@/components/atoms/Boton";
+import { Selector } from "@/components/atoms/Selector";
+import { useObtenerFuncionesPorUsuarioEmpresas } from "@/features/accesos/hooks/useObtenerFuncionesPorUsuarioEmpresas";
+import { useObtenerFuncionesPorUsuarioUsuarios } from "@/features/accesos/hooks/useObtenerFuncionesPorUsuarioUsuarios";
+import { useObtenerFuncionesPorUsuarioAplicaciones } from "@/features/accesos/hooks/useObtenerFuncionesPorUsuarioAplicaciones";
+import { useObtenerFuncionesPorUsuarioPermisos } from "@/features/accesos/hooks/useObtenerFuncionesPorUsuarioPermisos";
+import { fn_obtenerClienteSolicitudGraphql } from "@/compartido/api/graphql/cliente";
 import {
     MUTACION_GUARDAR_FUNCIONES,
     MUTACION_COPIAR_FUNCIONES,
 } from "@/features/accesos/servicios/graphql/MOD06/mutations";
-import { ManejadorError } from "@/compartido/api/graphql/errors";
+import { ManejadorError } from "@/compartido/api/graphql/errores";
 import styles from "./MOD06.module.scss";
 
-import { useAccionesModulo } from "@/components/organisms/ModuleAccessGate/ModuleAccessGate";
-import { OpcionesAcceso } from "@/features/accesos/componentes/AccessChoices/AccessChoices";
-import { Esqueleto } from "@/components/atoms/Skeleton";
+import { useAccionesModulo } from "@/components/organisms/CompuertaAccesoModulo/CompuertaAccesoModulo";
+import { OpcionesAcceso } from "@/features/accesos/componentes/OpcionesAcceso/OpcionesAcceso";
+import { Esqueleto } from "@/components/atoms/Esqueleto";
 
 export default function MOD06() {
     const v_puedeEditar = useAccionesModulo().EDITAR;

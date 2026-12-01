@@ -1,9 +1,9 @@
 'use client';
 
 import { useCallback } from 'react';
-import { fn_crearClaveIdempotencia } from '@/compartido/utilidades/createIdempotencyKey';
+import { fn_crearClaveIdempotencia } from '@/compartido/utilidades/crearClaveIdempotencia';
 import { fn_obtenerEntradaCambioEstado } from "@/features/comunicacion/servicios/graphql/COM03/cambioEstado";
-import { type ElementoListaNoticia } from "@/features/comunicacion/servicios/graphql/COM03/types";
+import { type ElementoListaNoticia } from "@/features/comunicacion/servicios/graphql/COM03/tipos";
 import { useGuardarNoticia } from './useGuardarNoticia';
 
 /**

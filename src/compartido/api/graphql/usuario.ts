@@ -2,7 +2,7 @@
  * Query: Obtener perfil del usuario autenticado
  */
 
-import type { UsuarioPerfil } from "./aplicaciones/types";
+import type { UsuarioPerfil } from "./aplicaciones/tipos";
 
 export const CONSULTA_OBTENER_USUARIO = `
   query GetUser {

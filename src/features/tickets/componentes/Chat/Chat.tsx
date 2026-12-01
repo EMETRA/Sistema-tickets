@@ -2,18 +2,18 @@
 
 import React, { useEffect, useRef } from "react";
 
-import { TextoMensaje } from "@/features/tickets/componentes/MessageText";
-import { EnviarMensaje } from "@/features/tickets/componentes/SendMessage";
-import { VisorArchivo, type ArchivoVisto } from "@/components/organisms/FileViewer/FileViewer";
+import { TextoMensaje } from "@/features/tickets/componentes/TextoMensaje";
+import { EnviarMensaje } from "@/features/tickets/componentes/EnviarMensaje";
+import { VisorArchivo, type ArchivoVisto } from "@/components/organisms/VisorArchivo/VisorArchivo";
 import { useState } from "react";
 
 import styles from "./Chat.module.scss";
-import { PropsChat } from "./types";
+import { PropsChat } from "./tipos";
 
-import { useObtenerMensajesTicket } from "@/features/tickets/hooks/useGetTicketMessages";
-import { useEnviarMensajeTicket } from "@/features/tickets/hooks/useSendTicketMessage";
-import { useAlmacenAutenticacion } from "@/compartido/estado/useAuthStore";
-import { Esqueleto } from "@/components/atoms/Skeleton";
+import { useObtenerMensajesTicket } from "@/features/tickets/hooks/useObtenerMensajesTicket";
+import { useEnviarMensajeTicket } from "@/features/tickets/hooks/useEnviarMensajeTicket";
+import { useAlmacenAutenticacion } from "@/compartido/estado/useAlmacenAutenticacion";
+import { Esqueleto } from "@/components/atoms/Esqueleto";
 
 const Chat: React.FC<PropsChat> = ({ ticketId, classname, onOpenFile }) => {
     const [v_archivoVisto, fn_asignarArchivoVisto] = useState<ArchivoVisto | null>(null);

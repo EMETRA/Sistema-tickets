@@ -4,12 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { MENSAJES, fn_crearEsquemaTexto } from "@/compartido/plataforma/forms";
-import { Boton } from "@/components/atoms/Button";
-import { fn_obtenerClienteSolicitudGraphql } from "@/compartido/api/graphql/client";
-import { useEnviarNotificacionCorreo } from "@/features/notificaciones/hooks/useSendEmailNotification";
-import type { EntradaEnviarNotificacionCorreo } from "@/features/vehiculos/servicios/graphql/types";
-import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
+import { MENSAJES, fn_crearEsquemaTexto } from "@/compartido/plataforma/formularios";
+import { Boton } from "@/components/atoms/Boton";
+import { fn_obtenerClienteSolicitudGraphql } from "@/compartido/api/graphql/cliente";
+import { useEnviarNotificacionCorreo } from "@/features/notificaciones/hooks/useEnviarNotificacionCorreo";
+import type { EntradaEnviarNotificacionCorreo } from "@/features/vehiculos/servicios/graphql/tipos";
+import styles from "@/components/templates/PaginaPlataforma/PaginaPlataforma.module.scss";
 type Area = {
     codigo: string;
     etiqueta: string;

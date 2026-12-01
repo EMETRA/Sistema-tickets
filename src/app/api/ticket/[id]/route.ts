@@ -1,8 +1,8 @@
-import { fn_responderFalloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/respuestaModulo";
 import { NextRequest, NextResponse } from "next/server";
-import { fn_solicitarGraphql } from "@/compartido/api/graphql/client";
-import { CONSULTA_OBTENER_TICKET_POR_ID } from "@/features/tickets/servicios/graphql/ticketById";
-import { type RespuestaObtenerTicketPorId } from "@/features/tickets/servicios/graphql/types";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/cliente";
+import { CONSULTA_OBTENER_TICKET_POR_ID } from "@/features/tickets/servicios/graphql/ticketPorId";
+import { type RespuestaObtenerTicketPorId } from "@/features/tickets/servicios/graphql/tipos";
 
 interface ParametrosRuta {
     params: Promise<{

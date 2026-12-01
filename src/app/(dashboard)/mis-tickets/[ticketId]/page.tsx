@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { VistaTicket } from "@/features/tickets/pantallas/Tickets/TicketView";
+import { VistaTicket } from "@/features/tickets/pantallas/Tickets/VistaTicket";
 
 export default async function PaginaTicket({
     params,

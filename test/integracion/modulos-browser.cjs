@@ -55,7 +55,7 @@ async function run() {
   let instance,browser,page;
   try {
     instance=await start({port:4005,file:path.join(temp,'estado.json'),compiled:true,graphql});
-    const { CATALOGO_FICTICIO_APPS } = require('./load-ts.cjs')(root)('src/compartido/api/graphql/aplicaciones/appsCatalog.dummy.ts');
+    const { CATALOGO_FICTICIO_APPS } = require('./load-ts.cjs')(root)('src/compartido/api/graphql/aplicaciones/catalogoApps.ficticio.ts');
     await instance.lab.state.change(s => { s.applicationCatalog = CATALOGO_FICTICIO_APPS; s.moduleAccess = { 7: { mod06: { allowed: true, actions: { LEER: true, INSERTAR: false, EDITAR: false, ELIMINAR: false } } } }; });
     browser=await chromium.launch({executablePath:process.env.QA_CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
     page=await browser.newPage({viewport:{width:1440,height:1100}});page.setDefaultTimeout(25000);

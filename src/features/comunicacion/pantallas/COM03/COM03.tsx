@@ -2,14 +2,14 @@
 
 import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useObtenerPermisosNoticias } from "@/features/comunicacion/hooks/useGetPermisosNoticias";
-import { Titulo } from "@/components/atoms/Title";
-import { TarjetaResultadoNoticias } from "@/features/comunicacion/componentes/NewsResultCard";
-import VistaListaNoticias from "./NewsListView/NewsListView";
-import VistaFormularioNoticias from "./NewsFormView/NewsFormView";
-import { fn_obtenerPermisosParaUI } from "./utils/permisos";
+import { useObtenerPermisosNoticias } from "@/features/comunicacion/hooks/useObtenerPermisosNoticias";
+import { Titulo } from "@/components/atoms/Titulo";
+import { TarjetaResultadoNoticias } from "@/features/comunicacion/componentes/TarjetaResultadoNoticias";
+import VistaListaNoticias from "./VistaListaNoticias/VistaListaNoticias";
+import VistaFormularioNoticias from "./VistaFormularioNoticias/VistaFormularioNoticias";
+import { fn_obtenerPermisosParaUI } from "./utilidades/permisos";
 import styles from "./COM03.module.scss";
-import { Esqueleto } from "@/components/atoms/Skeleton";
+import { Esqueleto } from "@/components/atoms/Esqueleto";
 
 /**
  * Pantallas sin permiso. TODO [COM03-FLUJO]: textos y diseño propuestos (no están en el Figma).

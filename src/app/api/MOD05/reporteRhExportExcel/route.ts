@@ -1,4 +1,4 @@
-import { fn_responderFalloModulo } from "@/compartido/api/graphql/module-response";
+import { fn_responderFalloModulo } from "@/compartido/api/graphql/respuestaModulo";
 /**
  * Route Handler: GET /api/MOD05/reporteRhExportExcel
  *
@@ -6,17 +6,17 @@ import { fn_responderFalloModulo } from "@/compartido/api/graphql/module-respons
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { fn_solicitarGraphql } from "@/compartido/api/graphql/client";
-import { CONSULTA_OBTENER_EXPORTACION_REPORTE_RH_EXCEL } from "@/features/rrhh/servicios/graphql/MOD05/getReporteRhExportExcel";
+import { fn_solicitarGraphql } from "@/compartido/api/graphql/cliente";
+import { CONSULTA_OBTENER_EXPORTACION_REPORTE_RH_EXCEL } from "@/features/rrhh/servicios/graphql/MOD05/obtenerExportacionReporteRhExcel";
 import {
     EstatusEmpleadoRh,
     EstatusEmpleadoRh as EstatusEmpleadoRhEnum,
     CampoEmpleadoRh,
-} from "@/features/rrhh/servicios/graphql/MOD05/types";
+} from "@/features/rrhh/servicios/graphql/MOD05/tipos";
 import type {
     RespuestaObtenerExportacionReporteRhExcel,
     EntradaReporteRh,
-} from "@/features/rrhh/servicios/graphql/MOD05/types";
+} from "@/features/rrhh/servicios/graphql/MOD05/tipos";
 
 function fn_esFormatoFechaValido(dateString: string): boolean {
     const v_regexFecha = /^\d{4}-\d{2}-\d{2}$/;

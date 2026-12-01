@@ -17,8 +17,8 @@ async function fixture(run) {
     };
     console.error = value => logs.push(JSON.parse(value));
     const route = require('./load-ts.cjs')(root, {
-        '@/compartido/api/config/env': { fn_obtenerEndpointGraphql: () => 'https://tickets.example.invalid/web/graphql' },
-        '@/compartido/observabilidad/server-incidents': { fn_encolarIncidentePanel: async (...args) => { queued.push(args); return nueva; } },
+        '@/compartido/api/config/entorno': { fn_obtenerEndpointGraphql: () => 'https://tickets.example.invalid/web/graphql' },
+        '@/compartido/observabilidad/incidentesServidor': { fn_encolarIncidentePanel: async (...args) => { queued.push(args); return nueva; } },
     })('src/app/api/JUZ01/[...path]/route.ts');
     const request = (method = 'POST', routePath = 'resoluciones/4/documento/generar', auth = true) =>
         route[method](new NextRequest('https://panel.example.invalid/api/JUZ01/' + routePath, {

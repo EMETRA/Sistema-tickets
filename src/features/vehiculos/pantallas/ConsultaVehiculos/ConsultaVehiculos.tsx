@@ -1,15 +1,15 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { CampoFormulario } from "@/components/molecules/FormField";
-import { Entrada } from "@/components/atoms/Input";
-import { Boton } from "@/components/atoms/Button";
-import { Selector } from "@/components/atoms/Select";
+import { CampoFormulario } from "@/components/molecules/CampoFormulario";
+import { Entrada } from "@/components/atoms/Entrada";
+import { Boton } from "@/components/atoms/Boton";
+import { Selector } from "@/components/atoms/Selector";
 import { useConsultaVehiculoMuni } from "@/features/vehiculos/hooks/useConsultaVehiculoMuni";
-import { ManejadorError } from "@/compartido/api/graphql/errors";
-import type { TipoUsoVehiculo, VehiculoMuni } from "@/features/vehiculos/servicios/graphql/types";
-import { OPCIONES_USO_VEHICULO } from "./types";
+import { ManejadorError } from "@/compartido/api/graphql/errores";
+import type { TipoUsoVehiculo, VehiculoMuni } from "@/features/vehiculos/servicios/graphql/tipos";
+import { OPCIONES_USO_VEHICULO } from "./tipos";
 import styles from "./ConsultaVehiculos.module.scss";
-import { Esqueleto } from "@/components/atoms/Skeleton";
+import { Esqueleto } from "@/components/atoms/Esqueleto";
 
 const VEHICULO = [
     { key: "marca", label: "Marca" },

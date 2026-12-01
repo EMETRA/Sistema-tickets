@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const load = require("./load-ts.cjs")(path.resolve(__dirname, "../.."));
-const { fn_crearEsquemaDatos, fn_crearEsquemaTexto } = load("src/compartido/plataforma/forms.ts");
+const { fn_crearEsquemaDatos, fn_crearEsquemaTexto } = load("src/compartido/plataforma/formularios.ts");
 
 const campos = [
     { key: "inicio", label: "Inicio", type: "datetime", required: true },
@@ -61,7 +61,7 @@ test("los nombres no aceptan solo espacios", () => {
 });
 
 test("recuperación y colocación CCT aplican las reglas del API", () => {
-    const { CLAVE_RECUPERACION, CODIGO_RECUPERACION } = load("src/compartido/autenticacion/recovery-rules.ts");
+    const { CLAVE_RECUPERACION, CODIGO_RECUPERACION } = load("src/compartido/autenticacion/reglasRecuperacion.ts");
     assert.equal(CODIGO_RECUPERACION.safeParse("12345").success, false);
     assert.equal(CODIGO_RECUPERACION.safeParse("123456").success, true);
     assert.equal(CLAVE_RECUPERACION.safeParse("Clave2026!").success, true);
@@ -88,7 +88,7 @@ test("recuperación y colocación CCT aplican las reglas del API", () => {
 });
 
 test("el nombre de un registro se mide en bytes como VARCHAR2(200 BYTE)", () => {
-    const { fn_crearEsquemaTexto, fn_contarBytesUtf8 } = load("src/compartido/plataforma/forms.ts");
+    const { fn_crearEsquemaTexto, fn_contarBytesUtf8 } = load("src/compartido/plataforma/formularios.ts");
     const nombre = fn_crearEsquemaTexto("Nombre", { requerido: true, max: 200, bytes: 200 });
     assert.equal(fn_contarBytesUtf8("Peñón"), 7);
     assert.equal(nombre.safeParse("a".repeat(200)).success, true);

@@ -1,7 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const path=require('node:path');
-const {fn_obtenerConsultaReporteTicket,fn_obtenerCsvReporteTicket}=require('./load-ts.cjs')(path.resolve(__dirname,'../..'))('src/features/tickets/servicios/ticket-reports.ts');
+const {fn_obtenerConsultaReporteTicket,fn_obtenerCsvReporteTicket}=require('./load-ts.cjs')(path.resolve(__dirname,'../..'))('src/features/tickets/servicios/reportesTicket.ts');
 const filters={from:'2026-11-01',to:'2026-11-10',tecnicoId:'4',etiqueta:'2'};
 test('el reporte usa fechas inclusivas de Guatemala y vincula técnico/etiqueta a la consulta',()=>{
  const query=new URL('http://localhost'+fn_obtenerConsultaReporteTicket(filters,50)).searchParams;

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { fn_obtenerSeccion } from "@/compartido/configuracion/apps-catalog";
-import { fn_exigirCatalogoApp } from "@/compartido/configuracion/require-app-catalog";
+import { fn_obtenerSeccion } from "@/compartido/configuracion/catalogoApps";
+import { fn_exigirCatalogoApp } from "@/compartido/configuracion/exigirCatalogoApp";
 import { VistaAppsSeccion } from "./SectionAppsView";
 
 type PropsPagina = {

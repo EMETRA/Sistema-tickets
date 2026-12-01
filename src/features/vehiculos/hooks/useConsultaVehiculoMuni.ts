@@ -1,12 +1,12 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { fn_obtenerClienteSolicitudGraphql } from '@/compartido/api/graphql/client';
+import { fn_obtenerClienteSolicitudGraphql } from '@/compartido/api/graphql/cliente';
 import type {
     EntradaConsultaVehiculoMuni,
     RespuestaConsultaVehiculoMuni,
     VehiculoMuni,
-} from '@/features/vehiculos/servicios/graphql/types';
+} from '@/features/vehiculos/servicios/graphql/tipos';
 import { CONSULTA_VEHICULO_MUNI } from '../servicios/graphql/consultaVehiculoMuni';
 
 export function useConsultaVehiculoMuni() {

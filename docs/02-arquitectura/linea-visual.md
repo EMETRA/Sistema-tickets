@@ -119,9 +119,8 @@ en pantallas estrechas. Requiere compilar primero y Chromium local.
 
 ### Despliegue
 
-Actualizar el frontend después de aprobar la PR hacia Dev y reconstruirlo con
-`scripts/actualizar-servicio-preservando.py`, usando el contenedor real del Panel.
-Se conservan Compose, redes y montajes actuales. La ampliación compatible de `/platform/metrics` en api-tickets añade
+Actualizar el frontend después de aprobar la PR hacia Dev, según
+[despliegue](../04-operacion/despliegue.md). La ampliación compatible de `/platform/metrics` en api-tickets añade
 `pendientesRespuesta`, `sinAsignar`, `sinPrimeraAtencion`, nombres de aplicaciones y
 `actividadTickets` cuando se pide `inicio=true`. El inicio del usuario consulta
 `scope=creados`. Pendientes de respuesta significa solicitudes en estado 1/2 sin
@@ -218,7 +217,5 @@ La auditoría de funciones utiliza la tabla existente de
 usan la misma transacción y conexión: un fallo de auditoría revierte la escritura.
 El API ya no devuelve éxito sin esa bitácora cuando está habilitada.
 
-Integrar primero la PR del API hacia QA y después la del Panel hacia Dev; usar
-el actualizador `scripts/actualizar-servicio-preservando.py` de cada repositorio
-con el nombre real de su contenedor. La actualización de servicios debe conservar
-los Compose, certificados, redes y montajes actuales. Estas PR no despliegan.
+Integrar primero la PR del API hacia QA y después la del Panel hacia Dev; actualizar cada servicio con Docker Compose
+([despliegue](../04-operacion/despliegue.md)), conservando certificados, redes y montajes. Estas PR no despliegan.

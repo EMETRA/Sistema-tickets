@@ -8,7 +8,7 @@ Ordenada por lo que necesitas hacer. Cada carpeta tiene su índice; los document
 | [01-inicio](01-inicio/laboratorio.md) | Levantar el Panel en tu equipo y probarlo sin la red institucional | [Laboratorio](01-inicio/laboratorio.md) y [CONTRIBUTING](../CONTRIBUTING.md) |
 | [02-arquitectura](02-arquitectura/README.md) | Cómo está construido: capas, estructura, consultas, formularios, seguridad, accesibilidad y línea visual | [Visión general](02-arquitectura/general.md) |
 | [03-modulos](03-modulos/README.md) | Qué hace cada área y sus casos de uso (CU) | [Índice de módulos](03-modulos/README.md) |
-| [04-operacion](04-operacion/configuracion.md) | Configurar, operar y mantener en los servidores | [Configuración](04-operacion/configuracion.md) |
+| [04-operacion](04-operacion/configuracion.md) | Desplegar, configurar, operar y mantener en los servidores | [Despliegue](04-operacion/despliegue.md) y [configuración](04-operacion/configuracion.md) |
 | [05-decisiones](05-decisiones/README.md) | Por qué se eligió cada enfoque | [Registro de decisiones](05-decisiones/README.md) |
 
 ## Reglas para documentar

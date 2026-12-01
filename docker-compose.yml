@@ -1,6 +1,9 @@
-# Compose 2.24 o posterior. El perfil qa se dirige al servicio panel.
-# Variables: un solo .env (ver .env.example). .env.tickets se sigue leyendo si existe,
-# para no romper despliegues anteriores; pnpm entorno:check avisa para unirlo a .env.
+# Compose 2.24 o posterior. El .env de cada servidor dice qué levantar, así que basta con
+#   docker compose up -d --build
+#   COMPOSE_PROJECT_NAME  nombre del proyecto (el mismo de siempre: conserva contenedor y volumen)
+#   COMPOSE_PROFILES      produccion (sistema-tickets-web) o qa (panel → panel-vivi-qa)
+# Ver docs/04-operacion/despliegue.md. Variables: un solo .env (ver .env.example);
+# .env.tickets se sigue leyendo si existe, y pnpm entorno:check avisa para unirlo a .env.
 x-entorno-panel: &entorno-panel
   - path: .env
     required: false
@@ -11,6 +14,7 @@ services:
   # Nombres fijos para los comandos: docker logs sistema-tickets-web (producción) o
   # docker logs panel-vivi-qa (perfil qa). Las imágenes: sistema-tickets:prod / :qa.
   sistema-tickets-web:
+    profiles: [produccion]
     container_name: sistema-tickets-web
     build:
       context: .

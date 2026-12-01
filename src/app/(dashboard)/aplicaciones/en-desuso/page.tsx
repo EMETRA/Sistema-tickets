@@ -1,5 +1,5 @@
 import Link from "next/link";
-import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
+import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 export default function RetiredApplication() {
     return (
         <section className={styles.card}>

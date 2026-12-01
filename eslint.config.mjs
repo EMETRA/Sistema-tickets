@@ -43,7 +43,7 @@ const eslintConfig = defineConfig([
     {
         // Sistema de diseño (Atomic Design): átomos, moléculas y organismos son
         // presentacionales y no dependen de las áreas de negocio (src/features).
-        files: ["src/components/client/{atoms,molecules,organisms}/**/*.{ts,tsx}"],
+        files: ["src/components/{atoms,molecules,organisms}/**/*.{ts,tsx}"],
         ignores: ["**/*.stories.tsx"],
         rules: {
             "no-restricted-imports": [

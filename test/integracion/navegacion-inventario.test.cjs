@@ -1,7 +1,7 @@
 const test=require('node:test');const assert=require('node:assert/strict');const path=require('node:path');const loader=require('./load-ts.cjs');
 const root=path.resolve(__dirname,'../..');
-const {RESOURCE_PRESENTATION,resourceValue}=loader(root)('src/platform/resources.ts');
-const {homeNavigation}=loader(root)('src/platform/navigation.ts');
+const {RESOURCE_PRESENTATION,resourceValue}=loader(root)('src/compartido/plataforma/resources.ts');
+const {homeNavigation}=loader(root)('src/compartido/plataforma/navigation.ts');
 test('cada sección usa nombres de personas, bienes y red sin ambigüedad',()=>{
  const d={actor:{admin:false,mode:'TECNICO'},capabilities:{teamMetrics:false},definitions:{activos:{group:'inventario'},dispositivos:{group:'red'},equipos:{group:'organizacion'}},teams:[],memberships:[]};
  const menu=homeNavigation(d),all=[...menu.primary,...menu.secondary];assert.equal(all.find(x=>x.path==='/espacio/inventario').label,'Activos y mantenimiento');assert.equal(all.find(x=>x.path==='/espacio/red').label,'Red y cableado');assert.equal(all.find(x=>x.path==='/espacio/organizacion').label,'Personal y equipos');

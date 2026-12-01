@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
-import { getGraphqlEndpoint, GRAPHQL_PROXY_TIMEOUT_MS } from "@/api/config/env";
-import { queuePanelIncident } from "@/observability/server-incidents";
+import { getGraphqlEndpoint, GRAPHQL_PROXY_TIMEOUT_MS } from "@/compartido/api/config/env";
+import { queuePanelIncident } from "@/compartido/observabilidad/server-incidents";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

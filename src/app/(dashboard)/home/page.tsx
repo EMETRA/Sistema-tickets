@@ -1,11 +1,11 @@
 "use client";
 
-import { usePlatform } from "@/platform/context";
-import { useWorkspaceView } from "@/platform/presentation-context";
-import { LaunchpadHome } from "@/views/Platform/LaunchpadHome";
-import { Skeleton } from "@/components/client/atoms/Skeleton";
-import { StateNotice } from "@/components/client/molecules/StateNotice";
-import launchpad from "@/views/Platform/LaunchpadHome.module.scss";
+import { usePlatform } from "@/compartido/plataforma/context";
+import { useWorkspaceView } from "@/compartido/plataforma/presentation-context";
+import { LaunchpadHome } from "@/features/inicio/pantallas/LaunchpadHome";
+import { Skeleton } from "@/components/atoms/Skeleton";
+import { StateNotice } from "@/components/molecules/StateNotice";
+import launchpad from "@/features/inicio/pantallas/LaunchpadHome.module.scss";
 
 export default function HomePage() {
     const platform = usePlatform();

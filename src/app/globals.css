@@ -1,5 +1,5 @@
-@import "../theme/tokens.css";
-@import "../theme/accessibility.css";
+@import "../compartido/tema/tokens.css";
+@import "../compartido/tema/accessibility.css";
 
 :root {
   --background: #ffffff;

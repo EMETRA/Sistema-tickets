@@ -1,4 +1,4 @@
-import { falloModulo } from "@/api/graphql/module-response";
+import { falloModulo } from "@/compartido/api/graphql/module-response";
 /**
  * Route Handler: GET /api/MOD07/manualesDisponibles
  *
@@ -15,10 +15,16 @@ import { falloModulo } from "@/api/graphql/module-response";
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { graphqlRequest } from "@/api/graphql/client";
-import { GET_MANUALES_DISPONIBLES_QUERY } from "@/api/graphql/MOD07/getManualesDisponibles";
-import { CategoriaManual, CategoriaManual as CategoriaManualENUM } from "@/api/graphql/MOD07/types";
-import type { GetManualesDisponiblesResponse, ManualesFilterInput } from "@/api/graphql/MOD07/types";
+import { graphqlRequest } from "@/compartido/api/graphql/client";
+import { GET_MANUALES_DISPONIBLES_QUERY } from "@/features/manuales/servicios/graphql/MOD07/getManualesDisponibles";
+import {
+    CategoriaManual,
+    CategoriaManual as CategoriaManualENUM,
+} from "@/features/manuales/servicios/graphql/MOD07/types";
+import type {
+    GetManualesDisponiblesResponse,
+    ManualesFilterInput,
+} from "@/features/manuales/servicios/graphql/MOD07/types";
 
 function isValidCategoria(categoria: string): categoria is CategoriaManual {
     return Object.values(CategoriaManualENUM).includes(categoria as CategoriaManual);

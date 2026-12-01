@@ -2,8 +2,8 @@ const test = require('node:test'), assert = require('node:assert/strict'), path 
 const loader = require('./load-ts.cjs');
 const root = path.resolve(__dirname, '../..');
 const load = loader(root);
-const { publicAppsCatalog } = load('src/config/apps-catalog.ts');
-const { canAccessAppPath } = load('src/config/apps-access.ts');
+const { publicAppsCatalog } = load('src/compartido/configuracion/apps-catalog.ts');
+const { canAccessAppPath } = load('src/compartido/configuracion/apps-access.ts');
 const item = id => ({ id, label: id, title: id, iconName: 'clipboard-solid' });
 const app = (id, ids, section = 'reportes') => ({ meta: item(id), sections: { [section]: { meta: item(section), modules: ids.map(item) } } });
 
@@ -45,7 +45,7 @@ test('no duplica el caso durante una actualización entre API y Panel', () => {
 });
 
 test('el catálogo de respaldo ofrece la misma ubicación y no anuncia reportes retirados', () => {
-    const result = publicAppsCatalog(load('src/api/graphql/home/appsCatalog.dummy.ts').APPS_CATALOG_DUMMY);
+    const result = publicAppsCatalog(load('src/compartido/api/graphql/aplicaciones/appsCatalog.dummy.ts').APPS_CATALOG_DUMMY);
     assert.equal(result.juridico.sections.juz01, undefined);
     assert.deepEqual(result.informatica.sections.reportes.modules.map(m => m.id), ['vivi-reportes']);
     assert.equal(result.juzgado.sections.consultas.modules[0].id, 'juz01');

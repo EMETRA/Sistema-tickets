@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cmsFailure, cmsJson, CmsHttpError, privateCmsHeaders } from "@/api/cms/client.server";
+import {
+    cmsFailure,
+    cmsJson,
+    CmsHttpError,
+    privateCmsHeaders,
+} from "@/features/comunicacion/servicios/cms/client.server";
 export async function POST(request: NextRequest) {
     try {
         if (!request.headers.get("content-type")?.startsWith("application/json"))

@@ -1,4 +1,4 @@
-import { HrNotificationsPage } from "@/platform/hr-notifications";
+import { HrNotificationsPage } from "@/compartido/plataforma/hr-notifications";
 export default function NotificationsPage() {
     return <HrNotificationsPage />;
 }

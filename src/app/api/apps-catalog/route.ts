@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
-import { queuePanelIncident } from "@/observability/server-incidents";
-import { AppsCatalogError, getAppsCatalog } from "@/api/graphql/home/getAppsCatalog";
+import { queuePanelIncident } from "@/compartido/observabilidad/server-incidents";
+import { AppsCatalogError, getAppsCatalog } from "@/compartido/api/graphql/aplicaciones/getAppsCatalog";
 export const dynamic = "force-dynamic";
 
 export async function GET() {

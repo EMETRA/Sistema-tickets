@@ -1,8 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { reportRuntimeIncident } from "@/observability/RuntimeIncidents";
-import { ApplicationLoadError } from "@/components/client/organisms/ApplicationLoadError/ApplicationLoadError";
+import { reportRuntimeIncident } from "@/compartido/observabilidad/RuntimeIncidents";
+import { ApplicationLoadError } from "@/components/organisms/ApplicationLoadError/ApplicationLoadError";
 export default function ApplicationError({ reset }: { reset: () => void }) {
     const router = useRouter();
     useEffect(() => {

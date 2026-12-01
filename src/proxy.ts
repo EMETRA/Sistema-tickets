@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { protectedRoutes, publicRoutes, nologRoutes, sessionOnlyRoutes } from "@/config/protected-routes";
-import { getSessionFromRequest } from "@/auth/session";
-import { canAccessPath } from "@/config/route-access";
-import { legacyApplicationDestination } from "@/config/apps-catalog";
+import {
+    protectedRoutes,
+    publicRoutes,
+    nologRoutes,
+    sessionOnlyRoutes,
+} from "@/compartido/configuracion/protected-routes";
+import { getSessionFromRequest } from "@/compartido/autenticacion/session";
+import { canAccessPath } from "@/compartido/configuracion/route-access";
+import { legacyApplicationDestination } from "@/compartido/configuracion/apps-catalog";
 
 function isInternalPath(pathname: string) {
     return pathname.startsWith("/_next") || pathname.startsWith("/api") || pathname === "/favicon.ico";

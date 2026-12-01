@@ -1,4 +1,4 @@
-import { HrProfileWorkspace } from "@/views/Platform/HrProfileWorkspace";
+import { HrProfileWorkspace } from "@/features/rrhh/pantallas/HrProfileWorkspace";
 export default async function MyProfilePage({
     searchParams,
 }: {

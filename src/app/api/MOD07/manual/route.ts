@@ -1,4 +1,4 @@
-import { falloModulo } from "@/api/graphql/module-response";
+import { falloModulo } from "@/compartido/api/graphql/module-response";
 /**
  * Route Handler: GET /api/MOD07/manual
  *
@@ -14,9 +14,9 @@ import { falloModulo } from "@/api/graphql/module-response";
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { graphqlRequest } from "@/api/graphql/client";
-import { GET_MANUAL_QUERY } from "@/api/graphql/MOD07/getManual";
-import type { GetManualResponse } from "@/api/graphql/MOD07/types";
+import { graphqlRequest } from "@/compartido/api/graphql/client";
+import { GET_MANUAL_QUERY } from "@/features/manuales/servicios/graphql/MOD07/getManual";
+import type { GetManualResponse } from "@/features/manuales/servicios/graphql/MOD07/types";
 
 export async function GET(request: NextRequest) {
     try {

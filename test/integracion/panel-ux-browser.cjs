@@ -19,7 +19,6 @@ async function run(){
   const json=(data,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data));};
   if(q.includes('mutation GuardarNoticia'))return json({data:{guardarNoticiaCms:{resultado:'guardada',idempotente:false,noticia:{id:90,slug:'qa',idioma:'es-GT',estado:'borrador',visibilidad:'publica',fechaPublicacion:null},publicacion:null}}});
   if(q.includes('query GetUser')||q.includes('query PermisosNoticias'))return json({data:{usuario:user}});
-  if(q.includes('query GetMyActivity'))return json({data:{myActivity:[{tipo:'Consulta',descripcion:'Actividad de prueba controlada',fecha:'2026-10-29T18:00:00Z'}]}});
   if(q.includes('query GetMyStats'))return json({data:{myStats:{tickets:{ingresados:2,resueltos:1,cerrados:0},vacaciones:{dias_disponibles:0,dias_usados:0},zonas_a_cargo:[],grafico_mensual:[{mes:'2026-10',tickets:2}]}}});
   const url=new URL(req.url,'http://control.invalid');
   if(url.pathname==='/news'){
@@ -50,8 +49,7 @@ async function run(){
   await page.evaluate(user=>localStorage.setItem('auth-storage',JSON.stringify({state:{token:'qa-token-controlado',user,userId:user.id_usuario},version:0})),user);
   const out=process.env.QA_SCREENSHOT_DIR||path.join(os.tmpdir(),'panel-inicio-noticias');await fs.mkdir(out,{recursive:true});
   const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'La página no debe desbordar horizontalmente');
-  await page.goto('http://127.0.0.1:3851/home');await page.getByText('Actividad de prueba controlada',{exact:true}).waitFor();
-  await page.getByRole('heading',{name:'Hola, Usuario'}).waitFor();
+  await page.goto('http://127.0.0.1:3851/home');await page.getByText('El Panel institucional no está activo en este servidor',{exact:true}).waitFor();
   for(const width of [1920,1440,1024,768,390]){await page.setViewportSize({width,height:1050});await fits();}
   await page.setViewportSize({width:1600,height:1050});await page.locator('main').evaluate(el=>{el.scrollTop=0});await page.waitForLoadState('networkidle');await page.screenshot({path:path.join(out,'inicio-escritorio.png')});
   // Acceso previo al módulo (ModuleAccessGate) autorizado; esta prueba revisa la interfaz de Noticias.

@@ -8,16 +8,16 @@ test('cada reintento documental revisa y confirma de nuevo sin reutilizar un com
     const storage = new Map(), reviews = [], confirms = [];
     global.sessionStorage = { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) };
     const load = require('./load-ts.cjs')(root, {
-        [path.join(root, 'src/platform/runtime.ts')]: { getPlatformRuntime: () => ({ actor: { admin: true } }) },
-        '@/store/useAuthStore': { useAuthStore: { getState: () => ({ user: { id_usuario: '1' } }) } },
-        '@/api/administrative-confirmation': { confirmAdministrativeChange: async change => { await change.onReview(); await change.onConfirm(); } },
-        [path.join(root, 'src/platform/client.ts')]: { platformFetch: async (url, options) => {
+        [path.join(root, 'src/compartido/plataforma/runtime.ts')]: { getPlatformRuntime: () => ({ actor: { admin: true } }) },
+        '@/compartido/estado/useAuthStore': { useAuthStore: { getState: () => ({ user: { id_usuario: '1' } }) } },
+        '@/compartido/api/administrative-confirmation': { confirmAdministrativeChange: async change => { await change.onReview(); await change.onConfirm(); } },
+        [path.join(root, 'src/compartido/plataforma/client.ts')]: { platformFetch: async (url, options) => {
             if (url === '/confirmations/review') { reviews.push(JSON.parse(options.body)); return { id: 'revision-' + reviews.length }; }
             confirms.push(url); return { paso: 2 };
         } },
     });
     try {
-        const { legacyProof, completeLegacy } = load('src/platform/legacy-proof.ts');
+        const { legacyProof, completeLegacy } = load('src/compartido/plataforma/legacy-proof.ts');
         const endpoint = '/legacy/vivi/juzgado/resoluciones/4/documento/generar';
         const first = await legacyProof(endpoint, {}, 'Generar PDF');
         const second = await legacyProof(endpoint, {}, 'Reintentar PDF');

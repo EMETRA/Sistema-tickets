@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { TicketView } from "@/views/Tickets/TicketView";
+import { TicketView } from "@/features/tickets/pantallas/Tickets/TicketView";
 
 export default async function TicketPage({
     params,

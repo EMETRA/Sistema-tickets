@@ -1,8 +1,8 @@
 "use client";
 
-import { Title } from "@/components/client/atoms/Title";
-import { Text } from "@/components/client/atoms/Text";
-import { Button } from "@/components/client/atoms/Button";
+import { Title } from "@/components/atoms/Title";
+import { Text } from "@/components/atoms/Text";
+import { Button } from "@/components/atoms/Button";
 import { useRouter } from "next/navigation";
 import styles from "./not-found.module.scss";
 

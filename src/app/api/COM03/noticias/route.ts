@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cmsFailure, cmsJson, privateCmsHeaders, CmsHttpError } from "@/api/cms/client.server";
-import { mapNoticia, type CmsNewsDto } from "@/api/cms/mappers";
+import {
+    cmsFailure,
+    cmsJson,
+    privateCmsHeaders,
+    CmsHttpError,
+} from "@/features/comunicacion/servicios/cms/client.server";
+import { mapNoticia, type CmsNewsDto } from "@/features/comunicacion/servicios/cms/mappers";
 export async function GET(request: NextRequest) {
     try {
         const params = request.nextUrl.searchParams;

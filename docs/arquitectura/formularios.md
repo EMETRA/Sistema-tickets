@@ -1,7 +1,7 @@
 # Formularios: react-hook-form + zod
 
 La validación usa **zod** con mensajes propios, cortos y concretos («Completa «Nombre».»), definidos en
-`src/platform/forms.ts`. Los mismos ayudantes sirven para todos los formularios y reflejan lo que valida
+`src/compartido/plataforma/forms.ts`. Los mismos ayudantes sirven para todos los formularios y reflejan lo que valida
 el API, así el error aparece antes de enviar y con el mismo texto en todas las pantallas.
 
 ## Formularios de campos fijos → react-hook-form
@@ -30,8 +30,8 @@ edición de colocación CCT (`CctEditCepo`) y notificaciones por correo (`MOD10`
 juzgado (`JUZ01`) ya validaban con zod.
 
 Cuando el servidor del front también valida (recuperación), las reglas viven en un solo módulo
-(`src/auth/recovery-rules.ts`) que usan el formulario y la ruta, para que ambos acepten lo mismo.
-Las reglas de colocación CCT (`cctEditSchema` en `src/platform/cct.ts`) copian `cct/contract.ts` del API.
+(`src/compartido/autenticacion/recovery-rules.ts`) que usan el formulario y la ruta, para que ambos acepten lo mismo.
+Las reglas de colocación CCT (`cctEditSchema` en `src/features/cct/servicios/cct.ts`) copian `cct/contract.ts` del API.
 
 ## Editor genérico de registros → esquema dinámico
 
@@ -39,7 +39,7 @@ Las reglas de colocación CCT (`cctEditSchema` en `src/platform/cct.ts`) copian 
 `esquemaDatos(fields)` (número con mínimo y máximo, fecha, opción de la lista, enlace, obligatorios) y
 muestra el mensaje debajo de cada campo (`PlatformField error=…`), enfocando el primero con error.
 
-## Ayudantes (`src/platform/forms.ts`)
+## Ayudantes (`src/compartido/plataforma/forms.ts`)
 
 | Ayudante | Uso |
 | --- | --- |

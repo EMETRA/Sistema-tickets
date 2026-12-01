@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
-import { usePlatform } from "@/platform/context";
-import { startTour } from "@/platform/tour";
-import styles from "@/components/client/templates/PlatformPage/PlatformPage.module.scss";
+import { usePlatform } from "@/compartido/plataforma/context";
+import { startTour } from "@/features/recorrido/servicios/tour";
+import styles from "@/components/templates/PlatformPage/PlatformPage.module.scss";
 export default function HelpPage() {
     const { data } = usePlatform();
     return (

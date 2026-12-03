@@ -5,6 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { fn_obtenerClavePlataforma } from "@/compartido/plataforma/consulta";
 import { fn_consultarPlataforma } from "@/compartido/plataforma/cliente";
 import { useAlmacenAutenticacion } from "@/compartido/estado/useAlmacenAutenticacion";
+import { useDialogoCrearTicket } from "@/compartido/estado/useDialogoCrearTicket";
+import { VALORES_SOLICITUD_ACCESO } from "@/compartido/configuracion/solicitudAcceso";
 import { Boton } from "@/components/atoms/Boton";
 import Link from "next/link";
 import { Esqueleto } from "@/components/atoms/Esqueleto";
@@ -31,6 +33,7 @@ export function CompuertaAccesoModulo({
 }) {
     const v_token = useAlmacenAutenticacion((s) => s.token),
         v_estaHidratado = useAlmacenAutenticacion((s) => s.isHydrated);
+    const fn_mostrarCreacionConValores = useDialogoCrearTicket((s) => s.showWithValues);
     // El acceso depende de la sesión: la clave incluye el token para no reutilizar el de otra cuenta.
     const v_tieneAcceso = useQuery({
         queryKey: [...fn_obtenerClavePlataforma("/module-access/" + moduleId), v_token],
@@ -81,7 +84,9 @@ export function CompuertaAccesoModulo({
                 description="Tu cuenta no tiene los permisos necesarios para realizar este proceso. Puedes solicitar acceso a Informática."
                 actions={
                     <>
-                        <Link href="/espacio/solicitudes">Solicitar acceso</Link>
+                        <Boton onClick={() => fn_mostrarCreacionConValores(VALORES_SOLICITUD_ACCESO)}>
+                            Solicitar acceso
+                        </Boton>
                         <Link href="/aplicaciones">Volver a aplicaciones</Link>
                     </>
                 }

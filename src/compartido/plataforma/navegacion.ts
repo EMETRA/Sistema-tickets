@@ -39,10 +39,14 @@ export const SECCIONES_PLATAFORMA = [
 ];
 export function fn_obtenerSeccionesPlataforma(data: DatosContextoPlataforma) {
     return SECCIONES_PLATAFORMA.filter((s) => {
-        if (["calendario", "metricas", "asignacion", "busqueda"].includes(s.id)) return true;
+        if (["calendario", "metricas", "busqueda"].includes(s.id)) return true;
+        // Sin asignar ni atender, la bandeja solo lista los tickets propios: es «Mis solicitudes».
+        if (s.id === "asignacion")
+            return data.actor.admin || data.capabilities.assign || data.capabilities.attend;
         if (s.id === "accesos") return data.actor.admin || data.capabilities.corporateAccess;
         if (s.id === "auditoria") return data.capabilities.audit;
-        if (s.id === "solicitudes") return !!data.definitions.solicitudes;
+        // Las solicitudes de acceso las atiende administración; el resto pide acceso con un ticket.
+        if (s.id === "solicitudes") return data.actor.admin && !!data.definitions.solicitudes;
         return Object.values(data.definitions).some((d) => d.group === s.id);
     });
 }

@@ -120,14 +120,8 @@ test("administración reúne funciones corporativas, los cinco catálogos y soli
     "/espacio/accesos?tab=profiles",
   );
 });
-test("solicitudes de un usuario no administrador no muestran enlaces de administración", () => {
-  assert.deepEqual(access.fn_obtenerNavegacionAcceso(false), [
-    {
-      id: "requests",
-      label: "Solicitudes de acceso",
-      href: "/espacio/solicitudes",
-    },
-  ]);
+test("un usuario no administrador no ve accesos ni solicitudes de acceso: pide acceso con un ticket", () => {
+  assert.deepEqual(access.fn_obtenerNavegacionAcceso(false), []);
 });
 test("un enlace directo válido conserva la pestaña y los valores desconocidos caen en Usuarios", () => {
   for (const tab of ["corporate", "users", "profiles", "roles", "modules", "permissions"])

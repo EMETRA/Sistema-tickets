@@ -15,6 +15,7 @@ import { useContextoCatalogoApps } from "@/compartido/contexto/ContextoCatalogoA
 import { fn_construirRutaModulo } from "@/compartido/configuracion/catalogoApps";
 import { fn_obtenerAcentoArea, fn_obtenerNombreArea } from "@/compartido/configuracion/areasApp";
 import { useDialogoCrearTicket } from "@/compartido/estado/useDialogoCrearTicket";
+import { VALORES_SOLICITUD_ACCESO } from "@/compartido/configuracion/solicitudAcceso";
 import { usePaletaComando } from "@/compartido/estado/usePaletaComando";
 import styles from "./InicioLanzador.module.scss";
 import { Esqueleto } from "@/components/atoms/Esqueleto";
@@ -87,6 +88,7 @@ export function InicioLanzador() {
     const { data: v_datos } = usePlataforma();
     const { catalog: v_catalogo } = useContextoCatalogoApps();
     const fn_mostrarCreacion = useDialogoCrearTicket((s) => s.show);
+    const fn_mostrarCreacionConValores = useDialogoCrearTicket((s) => s.showWithValues);
     const v_versionCreada = useDialogoCrearTicket((s) => s.createdVersion);
     const fn_mostrarPaleta = usePaletaComando((s) => s.show);
     const v_recientes = useRecientes();
@@ -322,7 +324,10 @@ export function InicioLanzador() {
                             Cuando Informática habilite Financiero, Recaudación, Juzgado u otros sistemas para
                             tu perfil, aparecerán aquí.
                         </p>
-                        <button type="button" onClick={fn_mostrarCreacion}>
+                        <button
+                            type="button"
+                            onClick={() => fn_mostrarCreacionConValores(VALORES_SOLICITUD_ACCESO)}
+                        >
                             Solicitar acceso a una aplicación
                         </button>
                     </div>

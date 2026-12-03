@@ -36,15 +36,15 @@ export type PestanaAcceso = (typeof PESTANAS_ACCESO)[number]["id"];
 export function fn_obtenerPestanaAcceso(value: string | null): PestanaAcceso {
     return PESTANAS_ACCESO.find((tab) => tab.id === value)?.id || "users";
 }
+/** Solo administración gestiona accesos y sus solicitudes; el resto pide acceso con un ticket. */
 export function fn_obtenerNavegacionAcceso(admin: boolean) {
+    if (!admin) return [];
     return [
-        ...(admin
-            ? PESTANAS_ACCESO.map((tab) => ({
-                  id: tab.id,
-                  label: tab.label,
-                  href: "/espacio/accesos?tab=" + tab.id,
-              }))
-            : []),
+        ...PESTANAS_ACCESO.map((tab) => ({
+            id: tab.id,
+            label: tab.label,
+            href: "/espacio/accesos?tab=" + tab.id,
+        })),
         {
             id: "requests",
             label: "Solicitudes de acceso",

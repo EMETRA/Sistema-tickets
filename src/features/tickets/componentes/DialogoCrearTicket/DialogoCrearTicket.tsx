@@ -18,6 +18,8 @@ type Creado = { id: string; label: string };
 export function DialogoCrearTicket() {
     const {
         open: v_estaAbierto,
+        initialValues: v_valoresIniciales,
+        openedVersion: v_versionApertura,
         hide: fn_ocultar,
         notifyCreated: fn_notificarCreado,
     } = useDialogoCrearTicket();
@@ -88,8 +90,9 @@ export function DialogoCrearTicket() {
                     </p>
                 )}
                 <PanelCreacionTicket
-                    key={v_claveFormulario}
+                    key={`${v_claveFormulario}-${v_versionApertura}`}
                     variant="dialog"
+                    initialValues={v_valoresIniciales ?? undefined}
                     departments={DEPARTAMENTOS_TICKET}
                     onSubmit={fn_manejarEnvio}
                     onCancel={fn_cerrar}

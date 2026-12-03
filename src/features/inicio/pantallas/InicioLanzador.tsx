@@ -8,7 +8,7 @@ import { DetalleTicket } from "@/features/tickets/componentes/DetalleTicket";
 import { usePlataforma } from "@/compartido/plataforma/contexto";
 import { fn_consultarPlataforma } from "@/compartido/plataforma/cliente";
 import { fn_obtenerDiaGuatemala } from "@/compartido/plataforma/fechas";
-import { useRecientes } from "@/compartido/plataforma/recientes";
+import { fn_filtrarRecientesDelCatalogo, useRecientes } from "@/compartido/plataforma/recientes";
 import { FlotaServidores } from "@/features/infraestructura/componentes/FlotaServidores";
 import type { ResultadoPagina, RegistroPlataforma } from "@/compartido/plataforma/tipos";
 import { useContextoCatalogoApps } from "@/compartido/contexto/ContextoCatalogoApps";
@@ -91,7 +91,7 @@ export function InicioLanzador() {
     const fn_mostrarCreacionConValores = useDialogoCrearTicket((s) => s.showWithValues);
     const v_versionCreada = useDialogoCrearTicket((s) => s.createdVersion);
     const fn_mostrarPaleta = usePaletaComando((s) => s.show);
-    const v_recientes = useRecientes();
+    const v_recientes = fn_filtrarRecientesDelCatalogo(useRecientes(), v_catalogo);
     // «Actualizar» del estado de la plataforma (solo la flota de servidores).
     const [v_revision, fn_asignarRevision] = useState(0);
     const v_clienteConsulta = useQueryClient();

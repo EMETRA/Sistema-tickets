@@ -5,7 +5,8 @@ import { Icono } from "@/components/atoms/Icono";
 import { IconoEspacio } from "@/components/atoms/IconoEspacio/IconoEspacio";
 import { DetalleTicket } from "@/features/tickets/componentes/DetalleTicket";
 import { useConsultaPlataforma } from "@/compartido/plataforma/consulta";
-import { fn_leerRecientes } from "@/compartido/plataforma/recientes";
+import { fn_filtrarRecientesDelCatalogo, fn_leerRecientes } from "@/compartido/plataforma/recientes";
+import { useContextoCatalogoApps } from "@/compartido/contexto/ContextoCatalogoApps";
 import { usePaletaComando } from "@/compartido/estado/usePaletaComando";
 import styles from "./PaletaComando.module.scss";
 
@@ -67,6 +68,7 @@ export function PaletaComando({ items, ticketScope }: { items: ElementoPaleta[];
     const v_dialogo = useRef<HTMLDialogElement>(null);
     const v_entrada = useRef<HTMLInputElement>(null);
     const v_lista = useRef<HTMLUListElement>(null);
+    const { catalog: v_catalogo } = useContextoCatalogoApps();
 
     useEffect(() => {
         const fn_manejarTecla = (event: KeyboardEvent) => {
@@ -112,7 +114,9 @@ export function PaletaComando({ items, ticketScope }: { items: ElementoPaleta[];
             run: () => fn_asignarIdTicket(String(t.id)),
         }));
         if (!v_terminos.length) {
-            const v_recientes: ElementoPaleta[] = (v_estaAbierto ? fn_leerRecientes() : [])
+            const v_recientes: ElementoPaleta[] = (
+                v_estaAbierto ? fn_filtrarRecientesDelCatalogo(fn_leerRecientes(), v_catalogo) : []
+            )
                 .slice(0, 4)
                 .map((r) => ({
                     id: "reciente-" + r.path,
@@ -139,7 +143,7 @@ export function PaletaComando({ items, ticketScope }: { items: ElementoPaleta[];
                 if (acc.filter((i) => i.group === item.group).length < 6) acc.push(item);
                 return acc;
             }, []);
-    }, [items, v_consulta, v_tickets, v_estaAbierto]);
+    }, [items, v_consulta, v_tickets, v_estaAbierto, v_catalogo]);
 
     const v_grupos = ORDEN.map((group) => ({
         group,

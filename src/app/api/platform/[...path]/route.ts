@@ -39,6 +39,7 @@ async function fn_obtenerProxy(request: NextRequest, context: { params: Promise<
             "inventory",
             "boletas",
             "vivi-reports",
+            "apprem-soporte",
             "worker-notifications",
             "vivi-pmt",
             "cct",

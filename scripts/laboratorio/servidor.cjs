@@ -424,6 +424,40 @@ async function fn_crearLab(file, options = {}) {
     const v_acciones = { LEER:!!(a.admin || v_estaVisible), INSERTAR:!!a.admin, EDITAR:!!a.admin, ELIMINAR:!!a.admin };
     return { moduloId:id, allowed:v_acciones.LEER && (!['proc01','mod01','mod10'].includes(id) || v_acciones.INSERTAR), actions: v_acciones };
   }
+  // Bitácora ficticia de APP REM (api-tickets platform/apprem-soporte). Sin datos reales.
+  function fn_obtenerSoporteAppRem(a, partes, consulta) {
+    if (!a.admin) fn_fallar(403, "No tienes permiso para consultar el soporte de APP REM");
+    const v_ahora = Date.now(), v_hora = 3600000;
+    const v_eventos = [
+      { id:"3", fecha:new Date(v_ahora - 0.2*v_hora).toISOString(), solicitud:"c0a8012e-0000-4000-8000-000000000003", origen:"APP", tipo:"APP", operacion:"payment", resultado:"ERROR", agente:"4321", usuario:null, idEmpleado:77, duracionMs:null, error:"Sin conexión con el servidor. Verifica tu conexión a internet.", appVersion:"2.0.1", dispositivo:"Teléfono · Ejemplo X1 · Android 15" },
+      { id:"2", fecha:new Date(v_ahora - 0.5*v_hora).toISOString(), solicitud:"c0a8012e-0000-4000-8000-000000000002", origen:"API", tipo:"MUTATION", operacion:"payment", resultado:"RECHAZO", agente:"4321", usuario:null, idEmpleado:77, duracionMs:412, error:"NO SE COMPLETÓ EL PAGO: Caja cerrada para el usuario", appVersion:"2.0.1", dispositivo:"Teléfono · Ejemplo X1 · Android 15" },
+      { id:"1", fecha:new Date(v_ahora - 2*v_hora).toISOString(), solicitud:"c0a8012e-0000-4000-8000-000000000001", origen:"API", tipo:"MUTATION", operacion:"createInfraction", resultado:"OK", agente:"4321", usuario:null, idEmpleado:77, duracionMs:980, error:null, appVersion:"2.0.1", dispositivo:"Teléfono · Ejemplo X1 · Android 15" },
+      { id:"4", fecha:new Date(v_ahora - 3*v_hora).toISOString(), solicitud:"c0a8012e-0000-4000-8000-000000000004", origen:"API", tipo:"MUTATION", operacion:"login", resultado:"OK", agente:"5000", usuario:"agente.ejemplo", idEmpleado:78, duracionMs:150, error:null, appVersion:"2.0.0", dispositivo:"Sunmi P2" },
+    ];
+    if (partes[1] === "agentes") {
+      const v_q = (consulta.get("q") || "").trim();
+      const v_agentes = [...new Set(v_eventos.map(e => e.agente))].map(ag => {
+        const v_suyos = v_eventos.filter(e => e.agente === ag);
+        return { agente:ag, usuario:v_suyos.find(e=>e.usuario)?.usuario || null, idEmpleado:v_suyos[0].idEmpleado, total:v_suyos.length, rechazos:v_suyos.filter(e=>e.resultado==="RECHAZO").length, errores:v_suyos.filter(e=>e.resultado==="ERROR").length, ultimaActividad:v_suyos[0].fecha, appVersion:v_suyos[0].appVersion, dispositivo:v_suyos[0].dispositivo };
+      }).filter(x => (!v_q || x.agente === v_q) && (consulta.get("conFallos") !== "S" || x.rechazos + x.errores > 0));
+      return { items:v_agentes, offset:0, limite:50, hayMas:false };
+    }
+    if (partes[1] === "eventos" && partes[2]) {
+      const v_e = v_eventos.find(e => e.id === partes[2]);
+      if (!v_e) fn_fallar(404, "El evento no existe o ya venció");
+      return { ...v_e, ip:null,
+        entrada: v_e.operacion === "login" ? { input:{ username:"agente.ejemplo", password:"[OCULTO]" } } : { input:{ placa:"P000AAA", remision:"N-0000001", monto:150, numeroTarjeta:"[OCULTO]" } },
+        respuesta: v_e.resultado === "RECHAZO" ? { payment:{ success:false, message:"NO SE COMPLETÓ EL PAGO", response:"Caja cerrada para el usuario" } } : null,
+        detalle: v_e.resultado === "OK" ? null : "Causa: ORA-20012: El usuario no tiene caja abierta\n    at InfractionService.aplicarPagoSp (ejemplo)",
+        relacionados: [] };
+    }
+    if (partes[1] === "eventos") {
+      const v_lista = v_eventos.filter(e => ["agente","resultado","operacion","origen","solicitud"].every(k => !consulta.get(k) || e[k] === consulta.get(k) || (k === "resultado" && consulta.get(k) === "FALLOS" && e.resultado !== "OK")));
+      const v_ops = [...new Set(v_lista.map(e => e.operacion))].map(op => ({ operacion:op, cantidad:v_lista.filter(e=>e.operacion===op).length, fallos:v_lista.filter(e=>e.operacion===op && e.resultado!=="OK").length }));
+      return { resumen:{ total:v_lista.length, ok:v_lista.filter(e=>e.resultado==="OK").length, rechazos:v_lista.filter(e=>e.resultado==="RECHAZO").length, errores:v_lista.filter(e=>e.resultado==="ERROR").length, operaciones:v_ops }, items:v_lista, offset:0, limite:50, hayMas:false };
+    }
+    fn_fallar(404, "Ruta no disponible");
+  }
   function fn_despachar(s, a, req, url, body, upload) {
     const v_p = url.pathname.replace(/^\/platform/, ""),
       v_partes = v_p.split("/").filter(Boolean),
@@ -435,6 +469,7 @@ async function fn_crearLab(file, options = {}) {
     }
     if (v_p === "/catalog") return s.applicationCatalog || {}; // Catálogo ficticio explícito de los recorridos; sin trámites externos.
     if (v_partes[0] === 'module-access') return fn_obtenerAccesoModulo(s, a, v_partes[1]);
+    if (v_partes[0] === 'apprem-soporte') return fn_obtenerSoporteAppRem(a, v_partes, v_consulta);
     if (v_p === "/people")
       return s.users
         .filter(

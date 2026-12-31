@@ -16,6 +16,7 @@ El código de cada área está en `src/features/<área>` ([estructura](../02-arq
 | [Comunicación](comunicacion.md) | CU-20 |
 | [Juzgado](juzgado.md) | CU-21, CU-24 |
 | [VIVI](vivi.md) | CU-23 |
+| [APP REM: soporte](apprem-soporte.md) | — |
 | [PMT](pmt.md) | CU-PMT-01, CU-PMT-02 |
 | [CCT](cct.md) | CU-CCT-ASIG, CU-25 a CU-28 |
 | [Operaciones y rutas](operaciones-y-rutas.md) | Índice transversal y criterios de cobertura |

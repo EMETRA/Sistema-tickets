@@ -3,6 +3,7 @@ import { EspacioPmtVivi } from "@/features/pmt/pantallas/EspacioPmtVivi";
 import { CctConsultas, CctFormularios, CctReportes } from "@/features/cct/pantallas/EspacioCct";
 import { EspacioReimpresionesTransito } from "@/features/juzgado/pantallas/EspacioReimpresionesTransito";
 import { EspacioReportesVivi } from "@/features/vivi/pantallas/EspacioReportesVivi";
+import { EspacioSoporteAppRem } from "@/features/apprem/pantallas/EspacioSoporteAppRem";
 import { EspacioNomina } from "@/features/rrhh/pantallas/EspacioNomina";
 import { EspacioCampanasRrhh } from "@/features/rrhh/pantallas/EspacioCampanasRrhh";
 import type { ComponentType } from "react";
@@ -30,6 +31,7 @@ export const REGISTRO_APP: Record<string, ComponentType> = {
     "rh-boletas": EspacioNomina,
     "rh-datos": EspacioCampanasRrhh,
     "vivi-reportes": EspacioReportesVivi,
+    "apprem-soporte": EspacioSoporteAppRem,
     "worker-notificaciones": EspacioNotificacionesTrabajador,
     "pmt-avisame": EspacioPmtVivi,
     "cct-consultas": CctConsultas,

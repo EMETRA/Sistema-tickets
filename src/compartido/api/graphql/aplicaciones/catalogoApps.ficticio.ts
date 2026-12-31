@@ -28,6 +28,22 @@ export const CATALOGO_FICTICIO_APPS: CatalogoApps = {
                     },
                 ],
             },
+            soporte: {
+                meta: {
+                    id: "soporte",
+                    label: "SOPORTE",
+                    title: "Soporte",
+                    iconName: "clipboard-list-solid",
+                },
+                modules: [
+                    {
+                        id: "apprem-soporte",
+                        label: "APP REM",
+                        title: "APP REM: soporte",
+                        iconName: "clipboard-list-solid",
+                    },
+                ],
+            },
             permisos: {
                 meta: {
                     id: "permisos",
